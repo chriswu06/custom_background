@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "UnderlayCore"),
-        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore"]),
+        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore"], exclude: ["Support/Info.plist"]),
         .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore"]),
     ],
     swiftLanguageModes: [.v6]
