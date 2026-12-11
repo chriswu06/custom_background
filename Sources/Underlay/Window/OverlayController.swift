@@ -13,7 +13,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
 
     var visibility: OverlayVisibility = .hidden {
-        didSet { applyVisibility() }
+        didSet { applyVisibility(from: oldValue) }
     }
 
     init(settings: AppSettings, store: CalendarStore, rootView: AnyView) {
@@ -78,7 +78,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     /// The primary screen (the one with the menu bar), not `NSScreen.main`, which follows the key window.
     private static func primaryVisibleFrame() -> CGRect {
-        (NSScreen.screens.first ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        NSScreen.screens.first?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     }
 
     private func saveFrame() {
@@ -87,12 +87,13 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     private func revalidateFrame() {
-        let frame = resolvePanelFrame(saved: panel.frame, visibleFrame: Self.primaryVisibleFrame())
+        // Resolve from the saved frame and do not persist the result, so a temporarily missing
+        // display does not overwrite the user's choice. Only user moves and resizes save.
+        let frame = resolvePanelFrame(saved: settings.panelFrame, visibleFrame: Self.primaryVisibleFrame())
         guard frame != panel.frame else { return }
         isSettingFrame = true
         panel.setFrame(frame, display: true)
         isSettingFrame = false
-        settings.panelFrame = frame
     }
 
     private func refreshAfterWake() {
@@ -100,9 +101,14 @@ final class OverlayController: NSObject, NSWindowDelegate {
         refreshNow()
     }
 
-    private func applyVisibility() {
+    private func applyVisibility(from previous: OverlayVisibility) {
         settings.visibility = visibility
         panel.alphaValue = visibility.effectiveOpacity(userOpacity: settings.opacity)
+        if previous == .front, visibility != .front, panel.isKeyWindow {
+            // Give focus back to the previously active app; Desktop is "ordered front, never key".
+            panel.resignKey()
+            NSApp.deactivate()
+        }
         switch visibility {
         case .hidden:
             panel.orderOut(nil)
@@ -115,8 +121,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
             panel.level = .floating
             panel.makeKeyAndOrderFront(nil)
             NSApp.activate()
-            store.startPolling()
-            refreshNow()
+            store.startPolling() // from Hidden this starts with a refresh
+            if previous != .hidden { refreshNow() }
         }
     }
 }

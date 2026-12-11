@@ -29,7 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.store = store
         self.controller = controller
         menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, showsSignIn: !demo)
-        hotKey = HotKey { [weak controller] in controller?.cycle() }
+        let hotKey = HotKey { [weak controller] in controller?.cycle() }
+        self.hotKey = hotKey
+        menuBar?.hotKey = hotKey
         controller.visibility = settings.visibility
     }
 

@@ -7,6 +7,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let controller: OverlayController
     private let auxWindows: AuxWindows
     private let showsSignIn: Bool
+    /// Set after creation; when its registration failed the menu does not advertise the shortcut.
+    var hotKey: HotKey?
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
@@ -55,7 +57,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let current = controller.visibility
         for (state, item) in visibilityItems {
             item.state = state == current ? .on : .off
-            if state == current.next {
+            if state == current.next, hotKey?.isRegistered ?? true {
                 item.keyEquivalent = "k"
                 item.keyEquivalentModifierMask = [.command, .option]
             } else {

@@ -18,6 +18,7 @@ final class AuxWindows {
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
             panel.isReleasedWhenClosed = false
             panel.level = .floating
+            panel.hidesOnDeactivate = false
             panel.title = title
             panel.contentView = NSHostingView(rootView: content)
             panel.center()

@@ -5,5 +5,5 @@ MainActor.assumeIsolated {
     app.setActivationPolicy(.accessory)
     let delegate = AppDelegate(demo: CommandLine.arguments.contains("--demo"))
     app.delegate = delegate
-    app.run()
+    withExtendedLifetime(delegate) { app.run() }
 }
