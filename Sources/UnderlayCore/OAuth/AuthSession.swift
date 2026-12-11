@@ -33,6 +33,22 @@ public actor AuthSession {
         self.now = now
     }
 
+    /// Test hook: starts with an access token already cached.
+    init(
+        config: OAuthClientConfig,
+        store: RefreshTokenStore,
+        transport: HTTPTransport,
+        now: @Sendable @escaping () -> Date = Date.init,
+        seededAccessToken: String,
+        expiresAt: Date
+    ) {
+        self.config = config
+        self.store = store
+        self.transport = transport
+        self.now = now
+        cached = (seededAccessToken, expiresAt)
+    }
+
     public var isSignedIn: Bool {
         (try? store.load()) != nil
     }
