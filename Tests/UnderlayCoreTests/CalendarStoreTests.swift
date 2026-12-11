@@ -247,6 +247,54 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
         #expect(!store.isLoading)
     }
 
+    @Test func weekChangeRefreshSupersededByWriteIsReissued() async {
+        let x = event("X", "a", nycDate(2026, 12, 9, 10, 0), nycDate(2026, 12, 9, 11, 0))
+        let weekB = event("weekB", "a", nycDate(2026, 12, 15, 9, 0), nycDate(2026, 12, 15, 10, 0))
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [x, weekB])
+        let store = makeStore(fake)
+        await store.refresh()
+
+        await fake.hold(.events)
+        store.showNextWeek()
+        await fake.waitUntilWaiting(.events)
+        await store.move(x, toStart: nycDate(2026, 12, 9, 15, 0), end: nycDate(2026, 12, 9, 16, 0),
+                         scope: .thisEvent, sendUpdates: .none)
+        await fake.release(.events)
+        #expect(await waitUntil { store.events.map(\.id) == ["weekB"] && !store.isLoading })
+    }
+
+    @Test func firstLoadSupersededByCreateStillLoads() async {
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")])
+        let store = makeStore(fake)
+        await fake.hold(.events)
+        let load = Task { await store.refresh() }
+        await fake.waitUntilWaiting(.events)
+        await store.create(EventDraft.new(start: nycDate(2026, 12, 8, 14, 0), calendarID: "a"), sendUpdates: .none)
+        await fake.release(.events)
+        await load.value
+        #expect(store.calendars.map(\.id) == ["a"])
+        #expect(store.events.map(\.id) == ["server-1"])
+        #expect(!store.isLoading)
+    }
+
+    @Test func seriesDeleteRemovesInstancesFetchedMidDelete() async {
+        let i1 = event("s_1", "a", nycDate(2026, 12, 7, 9, 0), nycDate(2026, 12, 7, 10, 0), recurringEventId: "s")
+        let i2 = event("s_2", "a", nycDate(2026, 12, 14, 9, 0), nycDate(2026, 12, 14, 10, 0), recurringEventId: "s")
+        let other = event("o", "a", nycDate(2026, 12, 15, 12, 0), nycDate(2026, 12, 15, 13, 0))
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [i1, i2, other])
+        let store = makeStore(fake)
+        await store.refresh()
+
+        await fake.hold(.delete)
+        let delete = Task { await store.delete(i1, scope: .allEvents, sendUpdates: .none) }
+        await fake.waitUntilWaiting(.delete)
+        store.showNextWeek()  // Google still has the series
+        #expect(await waitUntil { Set(store.events.map(\.id)) == ["s_2", "o"] })
+        await fake.release(.delete)
+        await delete.value
+        #expect(store.events.map(\.id) == ["o"])
+    }
+
     @Test func successfulDeleteStaysDeletedAfterOverlappingRefresh() async {
         let x = event("X", "a", nycDate(2026, 12, 9, 10, 0), nycDate(2026, 12, 9, 11, 0))
         let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [x])

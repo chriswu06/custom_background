@@ -66,8 +66,8 @@ public final class CalendarStore {
     // MARK: Sync
 
     /// Fetches calendars, colors and every calendar's events for the week, then swaps them in together.
-    /// The result is dropped if the week changed, a newer refresh started or a write completed meanwhile:
-    /// it may predate that write, and the next refresh reconciles.
+    /// The result is dropped if the week changed, a newer refresh started or a write completed meanwhile,
+    /// since it may predate that write. A refresh dropped only because of a write is issued again.
     public func refresh() async {
         generation += 1
         let started = generation
@@ -90,14 +90,14 @@ public final class CalendarStore {
                 for try await (index, chunk) in group { byCalendar[index] = chunk }
                 return byCalendar.flatMap { $0 }
             }
-            guard isCurrent() else { return discarded() }
+            guard isCurrent() else { return await superseded() }
             self.calendars = calendars
             self.eventColors = colors
             self.events = events
             isLoading = false
             if bannerIsLoadFailure { dismissBanner() }
         } catch {
-            guard isCurrent() else { return discarded() }
+            guard isCurrent() else { return await superseded() }
             isLoading = false
             if error is CancellationError || Task.isCancelled {
                 return  // stopPolling() cancelled it; nothing went wrong.
@@ -109,9 +109,16 @@ public final class CalendarStore {
             }
         }
 
-        /// Only a write superseded it, so no newer refresh will clear the spinner.
-        func discarded() {
-            if started == latestRefresh { isLoading = false }
+        /// A newer refresh owns the result. Otherwise a write landed (the week can't have changed:
+        /// `show(week:)` always starts a newer refresh), and this may be the week's only fetch,
+        /// so fetch again unless polling was stopped.
+        func superseded() async {
+            guard started == latestRefresh else { return }
+            if Task.isCancelled {
+                isLoading = false
+            } else {
+                await refresh()
+            }
         }
     }
 
@@ -202,22 +209,19 @@ public final class CalendarStore {
     }
 
     public func delete(_ event: CalendarEvent, scope: RecurrenceScope, sendUpdates: SendUpdates) async {
-        let targetID: String
-        let removedIDs: [String]
-        if scope == .allEvents, let seriesID = event.recurringEventId {
-            targetID = seriesID
-            removedIDs = events.filter { $0.id == event.id || $0.recurringEventId == seriesID }.map(\.id)
-        } else {
-            targetID = event.id
-            removedIDs = [event.id]
+        let seriesID = scope == .allEvents ? event.recurringEventId : nil
+        let targetID = seriesID ?? event.id
+        func isRemoved(_ candidate: CalendarEvent) -> Bool {
+            candidate.id == event.id || (seriesID != nil && candidate.recurringEventId == seriesID)
         }
-        let snapshot = snapshot(ids: removedIDs)
-        events.removeAll { removedIDs.contains($0.id) }
+        let snapshot = snapshot(ids: events.filter(isRemoved).map(\.id))
+        events.removeAll(where: isRemoved)
         do {
             try await service.delete(eventID: targetID, calendarID: event.calendarID, sendUpdates: sendUpdates)
             writeLanded()
-            // A refresh that read Google before the delete landed may have put them back.
-            events.removeAll { removedIDs.contains($0.id) }
+            // A refresh that read Google before the delete landed may have put them back,
+            // including instances from a week fetched meanwhile.
+            events.removeAll(where: isRemoved)
         } catch {
             rollBack(snapshot, after: error)
         }
@@ -321,8 +325,8 @@ public final class CalendarStore {
     }
 
     /// Restores only the snapshotted ids, so events a refresh updated meanwhile are kept.
+    /// A failed write changed nothing on Google, so refreshes in flight stay valid.
     private func rollBack(_ snapshot: [Snapshot], after error: any Error) {
-        writeLanded()
         for entry in snapshot {
             if let original = entry.original {
                 upsert(original)
