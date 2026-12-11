@@ -1,7 +1,7 @@
 # Desktop Calendar Overlay ("Underlay") — Design
 
 Date: 2026-12-11
-Status: Draft, awaiting approval
+Status: Approved with changes (drag move/resize in v1; ⌥⌘K three-state cycle)
 
 ## Intent
 
@@ -22,10 +22,10 @@ is built for now.
 - RSVP (Yes/No/Maybe) to events the user was invited to.
 - Changes made elsewhere (phone, web) show up within about a minute.
 - Show multiple calendars in their Google colors, with a per-calendar on/off toggle.
+- Drag events to move them (within and across days) and drag the bottom edge to resize them.
 
 ## Non-goals (v1)
 
-- Drag to move or resize events. Times are edited in the form; drag can come later.
 - "This and following events" edits on a recurring series. v1 offers "This event" or "All events" only.
 - Offline editing, and a disk cache of events.
 - Multiple Google accounts, and multiple monitors (v1 uses the main display only).
@@ -71,8 +71,8 @@ is built for now.
   - `scripts/build-app.sh` builds in release mode and assembles `build/Underlay.app` (an Info.plist with
     `LSUIElement=YES`), then ad-hoc signs it. `open Package.swift` still works for editing in Xcode.
 - Minimum macOS 14, built in Swift 6 language mode.
-- The app runs as a menu bar app with no Dock icon. The menu offers: Show/Hide overlay, Bring to Front
-  (global hotkey ⌥⌘K), Refresh, Calendars…, Settings… (opacity, launch at login), Sign In/Out, and Quit.
+- The app runs as a menu bar app with no Dock icon. The menu offers: the visibility states
+  Hidden/Desktop/Front (global hotkey ⌥⌘K cycles them), Refresh, Calendars…, Settings… (opacity, launch at login), Sign In/Out, and Quit.
 
 ### Overlay window
 
@@ -83,8 +83,16 @@ is built for now.
   in ⌘Tab or Mission Control as a window.
 - Background is an `NSVisualEffectView` (`.hudWindow` material, `.behindWindow` blending) with a user opacity
   slider (default 85%), so the Aerial wallpaper stays visible through it.
-- **Bring to Front** (hotkey or menu) raises the panel to `.floating` and makes it key, for when windows cover the
-  desktop. Pressing Esc, clicking outside, or the hotkey again drops it back to desktop level.
+- **Visibility cycle (⌥⌘K, also in the menu):** three states that cycle in order
+  **Hidden → Desktop → Front → Hidden**.
+  - *Hidden:* the panel is ordered out, and nothing is drawn or polled (sync pauses).
+  - *Desktop:* translucent at desktop level (above wallpaper/icons, below windows), using the user's opacity
+    (default 85%). Clickable when uncovered.
+  - *Front:* the panel is raised to `.floating` and made key, so it sits above all windows. Opacity is raised to
+    max(user opacity, 95%) so it stays readable over busy windows.
+  - Esc while in Front drops it back to Desktop (a shortcut, not part of the cycle). Clicking outside does **not**
+    change the state.
+  - The state is remembered across launches; the app starts in Desktop if no state is saved.
 
 ### Week view (SwiftUI)
 
@@ -96,6 +104,18 @@ is built for now.
   events are dimmed, and an event awaiting the user's response gets a dashed outline.
 - Clicking an event opens a detail popover with title, time, location, description, Meet "Join" button,
   guests with their RSVP status, and the user's own RSVP buttons, plus Edit and Delete.
+- **Drag to move:** dragging an event's body moves it, snapping to 15 minutes. Timed events can be dragged vertically
+  and across day columns while keeping their duration. All-day events can be dragged across days within the all-day row.
+  Moving between the timed grid and the all-day row is not supported (use the editor for that).
+- **Drag to resize:** dragging the bottom edge of a timed event (a 6 pt hit zone) changes its end time, snapping to
+  15 minutes, with a minimum length of 15 minutes. Only the bottom edge resizes.
+- While dragging, a ghost preview shows the new time label. On release, the change is committed as an optimistic
+  `events.patch` of start/end only. A plain click without movement (under 4 pt) still opens the detail popover.
+- Dropping a recurring instance or an event that has guests asks the same "This event / All events" and "Send
+  updates?" questions as the editor. Cancelling either one moves the event back. "All events" shifts the series
+  by the same offset by patching the series master's start and end.
+- Events the user can't edit (they're not the organizer and `guestsCanModify` is false, or the calendar is
+  read-only) can't be dragged.
 - Clicking an empty slot opens the editor pre-filled with that hour and a one-hour duration. A "+" button in the
   header opens a blank editor.
 
@@ -148,8 +168,8 @@ is built for now.
 - Unit tests (`swift test`): PKCE and state generation, building the auth URL, parsing the token response and
   the refresh logic (with a stubbed `URLProtocol`), encoding and decoding events (timed, all-day, Meet, attendees,
   recurring instances), building requests for each endpoint (method, path, query, body), the layout algorithm for
-  overlapping events, the RRULE mapping, and the store's rollback on failure.
-- Manual checks: the window sits above the wallpaper and below windows on every Space, Bring to Front works,
+  overlapping events, the drag math (converting a pixel offset to a snapped time, moving across days, the minimum length), the series-offset calculation, the RRULE mapping, and the store's rollback on failure.
+- Manual checks: the window sits above the wallpaper and below windows on every Space, the ⌥⌘K cycle goes Hidden → Desktop → Front → Hidden, dragging to move and resize persists to Google,
   and the full sign-in, create (with a guest and Meet), edit, RSVP and delete flow against the real account.
 
 ## Left to the builder
