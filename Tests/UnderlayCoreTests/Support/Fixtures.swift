@@ -94,3 +94,11 @@ enum Fixtures {
     }
     """.utf8)
 }
+
+func timedEvent(_ id: String, _ start: Date, _ end: Date, status: String? = nil) -> CalendarEvent {
+    CalendarEvent(id: id, status: status, start: EventDateTime(dateTime: start), end: EventDateTime(dateTime: end))
+}
+
+func allDayEvent(_ id: String, _ startDate: String, _ endDate: String) -> CalendarEvent {
+    CalendarEvent(id: id, start: EventDateTime(date: startDate), end: EventDateTime(date: endDate))
+}
