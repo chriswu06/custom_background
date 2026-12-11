@@ -4,11 +4,20 @@ public struct EventDateTime: Codable, Equatable, Sendable {
     public var dateTime: Date?
     public var date: String?
     public var timeZone: String?
+    /// Write-side only (not decoded, not compared): encode explicit nulls for the other form,
+    /// so a PATCH switching timed/all-day doesn't merge into the stale one.
+    public var clearsOtherForm: Bool = false
 
-    public init(dateTime: Date? = nil, date: String? = nil, timeZone: String? = nil) {
+    public init(dateTime: Date? = nil, date: String? = nil, timeZone: String? = nil,
+                clearsOtherForm: Bool = false) {
         self.dateTime = dateTime
         self.date = date
         self.timeZone = timeZone
+        self.clearsOtherForm = clearsOtherForm
+    }
+
+    public static func == (a: EventDateTime, b: EventDateTime) -> Bool {
+        a.dateTime == b.dateTime && a.date == b.date && a.timeZone == b.timeZone
     }
 
     private enum CodingKeys: String, CodingKey { case dateTime, date, timeZone }
@@ -30,6 +39,14 @@ public struct EventDateTime: Codable, Equatable, Sendable {
         }
         try c.encodeIfPresent(date, forKey: .date)
         try c.encodeIfPresent(timeZone, forKey: .timeZone)
+        if clearsOtherForm {
+            if date != nil {
+                if dateTime == nil { try c.encodeNil(forKey: .dateTime) }
+                if timeZone == nil { try c.encodeNil(forKey: .timeZone) }
+            } else if dateTime != nil {
+                try c.encodeNil(forKey: .date)
+            }
+        }
     }
 
     public var isAllDay: Bool { dateTime == nil && date != nil }

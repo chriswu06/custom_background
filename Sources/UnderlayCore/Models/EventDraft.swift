@@ -14,10 +14,12 @@ public struct EventDraft: Equatable, Sendable {
     public var guests: [String]
     public var addMeet: Bool
     public var hasExistingMeet: Bool
+    /// An instance of a recurring series; its rule lives on the series and is never rewritten here.
+    public var isRecurringInstance: Bool
 
     public init(title: String, calendarID: String, isAllDay: Bool, start: Date, end: Date,
                 repeatRule: SimpleRepeat?, location: String, notes: String, guests: [String],
-                addMeet: Bool, hasExistingMeet: Bool) {
+                addMeet: Bool, hasExistingMeet: Bool, isRecurringInstance: Bool = false) {
         self.title = title
         self.calendarID = calendarID
         self.isAllDay = isAllDay
@@ -29,6 +31,7 @@ public struct EventDraft: Equatable, Sendable {
         self.guests = guests
         self.addMeet = addMeet
         self.hasExistingMeet = hasExistingMeet
+        self.isRecurringInstance = isRecurringInstance
     }
 
     public static func new(start: Date, calendarID: String) -> EventDraft {
@@ -46,10 +49,12 @@ public struct EventDraft: Equatable, Sendable {
         }
         let hasMeet = event.meetURL != nil
         self.init(title: event.summary ?? "", calendarID: event.calendarID, isAllDay: allDay,
-                  start: start, end: end, repeatRule: SimpleRepeat(recurrence: event.recurrence),
+                  start: start, end: end,
+                  repeatRule: event.recurringEventId != nil ? nil : SimpleRepeat(recurrence: event.recurrence),
                   location: event.location ?? "", notes: event.description ?? "",
                   guests: (event.attendees ?? []).filter { $0.isSelf != true }.map(\.email),
-                  addMeet: hasMeet, hasExistingMeet: hasMeet)
+                  addMeet: hasMeet, hasExistingMeet: hasMeet,
+                  isRecurringInstance: event.recurringEventId != nil)
     }
 
     private var normalizedGuests: [String] {
@@ -77,9 +82,15 @@ public struct EventDraft: Equatable, Sendable {
 
         body.recurrence = repeatRule?.recurrence
 
+        if let original, original.isAllDay != isAllDay {
+            body.start?.clearsOtherForm = true
+            body.end?.clearsOtherForm = true
+        }
+
         // Keep the user's own entry (never listed in `guests`) so a patch doesn't drop them.
         let originalAttendees = original?.attendees ?? []
-        let emails = normalizedGuests
+        let selfEmails = Set(originalAttendees.filter { $0.isSelf == true }.map { $0.email.lowercased() })
+        let emails = normalizedGuests.filter { !selfEmails.contains($0) }
         if !emails.isEmpty || !originalAttendees.isEmpty {
             let kept = originalAttendees.filter { $0.isSelf == true }
             let guestList = emails.map { email in

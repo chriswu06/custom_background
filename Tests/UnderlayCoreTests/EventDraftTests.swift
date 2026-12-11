@@ -135,3 +135,46 @@ private let nycTimedEnd = EventDateTime(dateTime: nycDate(2026,12,11,11,0), time
     let obj = try JSONSerialization.jsonObject(with: JSONEncoder.google.encode(b)) as! [String: Any]
     #expect(Set(obj.keys) == ["end", "start"])
 }
+
+@Test func recurringInstanceKeepsSeriesRule() throws {
+    let e = try JSONDecoder.google.decode(CalendarEvent.self, from: Fixtures.recurringInstance)
+    let d = EventDraft(event: e, calendar: .nyc)
+    #expect(d.isRecurringInstance)
+    #expect(d.repeatRule == nil)
+    #expect(!(try json(d.body(original: e, calendar: .nyc, requestID: { "r" })).contains("recurrence")))
+    #expect(!EventDraft.new(start: Date(), calendarID: "p").isRecurringInstance)
+}
+
+@Test func switchingTimedToAllDayNullsDateTime() throws {
+    let e = event(start: nycTimed, end: nycTimedEnd)
+    var d = EventDraft(event: e, calendar: .nyc)
+    d.isAllDay = true
+    let j = try json(d.body(original: e, calendar: .nyc, requestID: { "r" }))
+    #expect(j.contains("\"date\":\"2026-12-11\""))
+    #expect(j.components(separatedBy: "\"dateTime\":null").count == 3)
+    #expect(j.components(separatedBy: "\"timeZone\":null").count == 3)
+}
+
+@Test func switchingAllDayToTimedNullsDate() throws {
+    let e = event(start: .init(date: "2026-12-11"), end: .init(date: "2026-12-12"))
+    var d = EventDraft(event: e, calendar: .nyc)
+    d.isAllDay = false
+    d.end = d.start.addingTimeInterval(3600)
+    let j = try json(d.body(original: e, calendar: .nyc, requestID: { "r" }))
+    #expect(j.components(separatedBy: "\"date\":null").count == 3)
+    #expect(j.contains("\"dateTime\":\""))
+}
+
+@Test func unchangedFormHasNoNullDateKeys() throws {
+    let e = event(start: nycTimed, end: nycTimedEnd)
+    let d = EventDraft(event: e, calendar: .nyc)
+    #expect(!(try json(d.body(original: e, calendar: .nyc, requestID: { "r" })).contains("null")))
+}
+
+@Test func ownAddressAsGuestIsNotDuplicated() {
+    let me = Attendee(email: "me@x.com", isSelf: true)
+    let e = event(start: nycTimed, end: nycTimedEnd, attendees: [me])
+    var d = EventDraft(event: e, calendar: .nyc)
+    d.guests = ["ME@x.com", "a@x.com"]
+    #expect(d.body(original: e, calendar: .nyc, requestID: { "r" }).attendees?.map(\.email) == ["me@x.com", "a@x.com"])
+}
