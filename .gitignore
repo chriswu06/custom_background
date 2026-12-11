@@ -64,3 +64,6 @@ fastlane/test_output
 build/
 client_secret*.json
 .swiftpm/
+
+# Claude Code personal settings
+.claude/settings.local.json
