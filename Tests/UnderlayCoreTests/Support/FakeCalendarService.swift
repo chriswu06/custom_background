@@ -23,7 +23,7 @@ actor FakeCalendarService: CalendarService {
     var masters: [String: CalendarEvent] = [:]
     /// Makes the next insert, patch or delete throw (checked after its gate opens).
     var failNext: GoogleAPIError?
-    /// Makes every `calendars()` call throw while set.
+    /// Makes every `calendars()` call throw while set (checked after its gate opens).
     var readError: (any Error)?
 
     private(set) var calls: [Method: Int] = [:]
@@ -89,14 +89,17 @@ actor FakeCalendarService: CalendarService {
         return colors
     }
 
+    /// Reads the server state when the call arrives, so a held call returns what Google had
+    /// before any write that lands while it is held.
     func events(calendarID: String, in range: DateInterval) async throws -> [CalendarEvent] {
-        await enter(.events)
         let cal = Calendar.nyc
-        return stored.filter {
+        let snapshot = stored.filter {
             $0.calendarID == calendarID
                 && $0.start.resolvedDate(in: cal) < range.end
                 && $0.end.resolvedDate(in: cal) > range.start
         }
+        await enter(.events)
+        return snapshot
     }
 
     func event(calendarID: String, eventID: String) async throws -> CalendarEvent {

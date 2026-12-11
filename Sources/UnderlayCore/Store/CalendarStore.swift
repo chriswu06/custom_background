@@ -20,7 +20,13 @@ public final class CalendarStore {
     @ObservationIgnored private let geometry: WeekGeometry
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let pollInterval: Duration
+    /// Bumped by every refresh start and every completed write; a refresh writes state only if
+    /// nothing bumped it while it was in flight.
     @ObservationIgnored private var generation = 0
+    /// The generation of the newest refresh, which owns `isLoading`.
+    @ObservationIgnored private var latestRefresh = 0
+    /// Whether `banner` reports a failed load (cleared by the next good refresh) rather than a failed save.
+    @ObservationIgnored private var bannerIsLoadFailure = false
     @ObservationIgnored private var pollTask: Task<Void, Never>?
 
     public init(service: any CalendarService, geometry: WeekGeometry,
@@ -54,15 +60,18 @@ public final class CalendarStore {
 
     public func dismissBanner() {
         banner = nil
+        bannerIsLoadFailure = false
     }
 
     // MARK: Sync
 
     /// Fetches calendars, colors and every calendar's events for the week, then swaps them in together.
-    /// The result is dropped if the week changed or a newer refresh started meanwhile.
+    /// The result is dropped if the week changed, a newer refresh started or a write completed meanwhile:
+    /// it may predate that write, and the next refresh reconciles.
     public func refresh() async {
         generation += 1
         let started = generation
+        latestRefresh = started
         let week = weekStart
         let range = geometry.interval(from: week)
         let service = service
@@ -81,13 +90,14 @@ public final class CalendarStore {
                 for try await (index, chunk) in group { byCalendar[index] = chunk }
                 return byCalendar.flatMap { $0 }
             }
-            guard isCurrent() else { return }
+            guard isCurrent() else { return discarded() }
             self.calendars = calendars
             self.eventColors = colors
             self.events = events
             isLoading = false
+            if bannerIsLoadFailure { dismissBanner() }
         } catch {
-            guard isCurrent() else { return }
+            guard isCurrent() else { return discarded() }
             isLoading = false
             if error is CancellationError || Task.isCancelled {
                 return  // stopPolling() cancelled it; nothing went wrong.
@@ -95,7 +105,13 @@ public final class CalendarStore {
                 onSignedOut?()
             } else {
                 banner = "Couldn't load from Google: \(Self.message(for: error))."
+                bannerIsLoadFailure = true
             }
+        }
+
+        /// Only a write superseded it, so no newer refresh will clear the spinner.
+        func discarded() {
+            if started == latestRefresh { isLoading = false }
         }
     }
 
@@ -140,6 +156,7 @@ public final class CalendarStore {
         events.append(placeholder)
         do {
             let created = try await service.insert(body, calendarID: draft.calendarID, sendUpdates: sendUpdates)
+            writeLanded()
             events.removeAll { $0.id == placeholder.id }
             upsert(created)
         } catch {
@@ -155,8 +172,10 @@ public final class CalendarStore {
         apply(body, toEventWithID: event.id)
         do {
             guard scope == .allEvents, let seriesID = event.recurringEventId else {
-                upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
-                                               body: body, sendUpdates: sendUpdates))
+                let patched = try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                                      body: body, sendUpdates: sendUpdates)
+                writeLanded()
+                upsert(patched)
                 return
             }
             let master = try await service.event(calendarID: event.calendarID, eventID: seriesID)
@@ -175,6 +194,7 @@ public final class CalendarStore {
             }
             _ = try await service.patch(eventID: seriesID, calendarID: event.calendarID,
                                         body: seriesBody, sendUpdates: sendUpdates)
+            writeLanded()
             await refresh()
         } catch {
             rollBack(snapshot, after: error)
@@ -195,6 +215,9 @@ public final class CalendarStore {
         events.removeAll { removedIDs.contains($0.id) }
         do {
             try await service.delete(eventID: targetID, calendarID: event.calendarID, sendUpdates: sendUpdates)
+            writeLanded()
+            // A refresh that read Google before the delete landed may have put them back.
+            events.removeAll { removedIDs.contains($0.id) }
         } catch {
             rollBack(snapshot, after: error)
         }
@@ -210,8 +233,10 @@ public final class CalendarStore {
         let snapshot = snapshot(ids: [event.id])
         apply(body, toEventWithID: event.id)
         do {
-            upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
-                                           body: body, sendUpdates: .all))
+            let patched = try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                                  body: body, sendUpdates: .all)
+            writeLanded()
+            upsert(patched)
         } catch {
             rollBack(snapshot, after: error)
         }
@@ -226,8 +251,10 @@ public final class CalendarStore {
         apply(body, toEventWithID: event.id)
         do {
             guard scope == .allEvents, let seriesID = event.recurringEventId else {
-                upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
-                                               body: body, sendUpdates: sendUpdates))
+                let patched = try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                                      body: body, sendUpdates: sendUpdates)
+                writeLanded()
+                upsert(patched)
                 return
             }
             let master = try await service.event(calendarID: event.calendarID, eventID: seriesID)
@@ -236,6 +263,7 @@ public final class CalendarStore {
                 master: master, instance: event, newStart: toStart, newEnd: end, allDay: event.isAllDay)
             _ = try await service.patch(eventID: seriesID, calendarID: event.calendarID,
                                         body: seriesBody, sendUpdates: sendUpdates)
+            writeLanded()
             await refresh()
         } catch {
             rollBack(snapshot, after: error)
@@ -243,6 +271,11 @@ public final class CalendarStore {
     }
 
     // MARK: Helpers
+
+    /// Discards any refresh in flight: it may have read Google before this write landed.
+    private func writeLanded() {
+        generation += 1
+    }
 
     static let placeholderPrefix = "local-"
 
@@ -289,6 +322,7 @@ public final class CalendarStore {
 
     /// Restores only the snapshotted ids, so events a refresh updated meanwhile are kept.
     private func rollBack(_ snapshot: [Snapshot], after error: any Error) {
+        writeLanded()
         for entry in snapshot {
             if let original = entry.original {
                 upsert(original)
@@ -297,6 +331,7 @@ public final class CalendarStore {
             }
         }
         banner = "Couldn't save to Google: \(Self.message(for: error)). Showing what Google has."
+        bannerIsLoadFailure = false
     }
 
     private func apply(_ body: EventBody, toEventWithID id: String) {
@@ -310,39 +345,5 @@ public final class CalendarStore {
         } else {
             events.append(event)
         }
-    }
-}
-
-extension CalendarEvent {
-    /// A new confirmed event built from a write body.
-    init(id: String, body: EventBody, calendarID: String) {
-        self.init(id: id, status: "confirmed", start: body.start ?? EventDateTime(),
-                  end: body.end ?? body.start ?? EventDateTime(), calendarID: calendarID)
-        self = applying(body)
-    }
-
-    /// This event with a write body's fields merged in, the way a PATCH would change it.
-    func applying(_ body: EventBody) -> CalendarEvent {
-        var event = self
-        if let summary = body.summary { event.summary = summary }
-        if let description = body.description { event.description = description.isEmpty ? nil : description }
-        if let location = body.location { event.location = location.isEmpty ? nil : location }
-        if var start = body.start {
-            start.clearsOtherForm = false
-            event.start = start
-        }
-        if var end = body.end {
-            end.clearsOtherForm = false
-            event.end = end
-        }
-        if let recurrence = body.recurrence { event.recurrence = recurrence.isEmpty ? nil : recurrence }
-        if let attendees = body.attendees { event.attendees = attendees }
-        if body.removeConference {
-            event.conferenceData = nil
-            event.hangoutLink = nil
-        } else if let conferenceData = body.conferenceData {
-            event.conferenceData = conferenceData
-        }
-        return event
     }
 }

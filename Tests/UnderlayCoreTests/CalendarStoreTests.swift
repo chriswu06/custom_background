@@ -230,6 +230,39 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
         #expect(store.events.first { $0.id == "D" }?.start.date == "2026-12-11")
     }
 
+    @Test func successfulMoveWinsOverOverlappingRefresh() async {
+        let x = event("X", "a", nycDate(2026, 12, 9, 10, 0), nycDate(2026, 12, 9, 11, 0))
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [x])
+        let store = makeStore(fake)
+        await store.refresh()
+
+        await fake.hold(.events)
+        let refresh = Task { await store.refresh() }
+        await fake.waitUntilWaiting(.events)  // this refresh has read X at 10:00
+        await store.move(x, toStart: nycDate(2026, 12, 9, 15, 0), end: nycDate(2026, 12, 9, 16, 0),
+                         scope: .thisEvent, sendUpdates: .none)
+        await fake.release(.events)
+        await refresh.value
+        #expect(store.events.first { $0.id == "X" }?.start.dateTime == nycDate(2026, 12, 9, 15, 0))
+        #expect(!store.isLoading)
+    }
+
+    @Test func successfulDeleteStaysDeletedAfterOverlappingRefresh() async {
+        let x = event("X", "a", nycDate(2026, 12, 9, 10, 0), nycDate(2026, 12, 9, 11, 0))
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [x])
+        let store = makeStore(fake)
+        await store.refresh()
+
+        await fake.hold(.delete)
+        let delete = Task { await store.delete(x, scope: .thisEvent, sendUpdates: .none) }
+        await fake.waitUntilWaiting(.delete)
+        await store.refresh()  // Google still has X
+        #expect(store.events.map(\.id) == ["X"])
+        await fake.release(.delete)
+        await delete.value
+        #expect(store.events.isEmpty)
+    }
+
     @Test func failedDeleteReinserts() async {
         let x = event("X", "a", nycDate(2026, 12, 9, 10, 0), nycDate(2026, 12, 9, 11, 0))
         let fake = FakeCalendarService(calendars: [calendarEntry("a")], events: [x])
@@ -402,6 +435,22 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
         #expect(store.banner?.contains("Service Unavailable") == true)
     }
 
+    @Test func refreshClearsLoadBannerButKeepsSaveBanner() async {
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")])
+        let store = makeStore(fake)
+        await fake.update { $0.readError = GoogleAPIError.http(status: 503, message: "Service Unavailable") }
+        await store.refresh()
+        #expect(store.banner == "Couldn't load from Google: Service Unavailable.")
+        await fake.update { $0.readError = nil }
+        await store.refresh()
+        #expect(store.banner == nil)
+
+        await fake.update { $0.failNext = .http(status: 403, message: "Forbidden") }
+        await store.create(EventDraft.new(start: nycDate(2026, 12, 8, 14, 0), calendarID: "a"), sendUpdates: .none)
+        await store.refresh()
+        #expect(store.banner == "Couldn't save to Google: Forbidden. Showing what Google has.")
+    }
+
     @Test func pollingRefreshesOnIntervalAndStops() async {
         let fake = FakeCalendarService(calendars: [calendarEntry("a")])
         let store = makeStore(fake, poll: .milliseconds(50))
@@ -418,7 +467,7 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
 
         store.stopPolling()
         // A refresh already in flight may still reach the service; let it land before counting.
-        try? await Task.sleep(for: .milliseconds(30))
+        #expect(await waitUntil { !store.isLoading })
         let afterStop = await fake.count(.calendars)
         try? await Task.sleep(for: .milliseconds(250))
         #expect(await fake.count(.calendars) == afterStop)
@@ -431,7 +480,8 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
         store.startPolling()
         await fake.waitUntilWaiting(.calendars)
         store.stopPolling()
-        await fake.update { $0.readError = CancellationError() }
+        // What URLSession throws when its task is cancelled; only the store's cancellation check hides it.
+        await fake.update { $0.readError = URLError(.cancelled) }
         await fake.release(.calendars)
         #expect(await waitUntil { !store.isLoading })
         #expect(store.banner == nil)
