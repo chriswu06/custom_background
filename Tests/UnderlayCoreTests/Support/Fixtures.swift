@@ -1,0 +1,96 @@
+import Foundation
+@testable import UnderlayCore
+
+extension Calendar {
+    static let nyc: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/New_York")!
+        c.firstWeekday = 1
+        return c
+    }()
+}
+
+func iso(_ s: String) -> Date {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let d = f.date(from: s) { return d }
+    f.formatOptions = [.withInternetDateTime]
+    return f.date(from: s)!
+}
+
+func nycDate(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date {
+    Calendar.nyc.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+}
+
+enum Fixtures {
+    static let timedMeetEvent = Data("""
+    {
+      "kind": "calendar#event",
+      "id": "evt_timed_1",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=abc",
+      "summary": "Design sync",
+      "description": "Weekly design sync",
+      "location": "Room 4",
+      "colorId": "5",
+      "creator": { "email": "boss@example.com" },
+      "organizer": { "email": "boss@example.com" },
+      "start": { "dateTime": "2026-12-11T10:00:00-05:00", "timeZone": "America/New_York" },
+      "end": { "dateTime": "2026-12-11T11:00:00-05:00", "timeZone": "America/New_York" },
+      "attendees": [
+        { "email": "boss@example.com", "organizer": true, "responseStatus": "accepted" },
+        { "email": "me@example.com", "self": true, "responseStatus": "needsAction", "displayName": "Me" }
+      ],
+      "hangoutLink": "https://meet.google.com/abc-defg-hij",
+      "conferenceData": {
+        "entryPoints": [
+          { "entryPointType": "video", "uri": "https://meet.google.com/abc-defg-hij" },
+          { "entryPointType": "phone", "uri": "tel:+1-555-0100" }
+        ]
+      }
+    }
+    """.utf8)
+
+    static let allDayEvent = Data("""
+    {
+      "kind": "calendar#event",
+      "id": "evt_allday_1",
+      "status": "confirmed",
+      "summary": "Company holiday",
+      "organizer": { "email": "me@example.com", "self": true },
+      "start": { "date": "2026-12-11" },
+      "end": { "date": "2026-12-12" }
+    }
+    """.utf8)
+
+    static let recurringInstance = Data("""
+    {
+      "id": "series123_20261211T150000Z",
+      "status": "confirmed",
+      "summary": "Standup",
+      "recurringEventId": "series123",
+      "organizer": { "email": "me@example.com", "self": true },
+      "start": { "dateTime": "2026-12-11T10:00:00-05:00", "timeZone": "America/New_York" },
+      "end": { "dateTime": "2026-12-11T10:15:00-05:00", "timeZone": "America/New_York" },
+      "originalStartTime": { "dateTime": "2026-12-11T10:00:00-05:00", "timeZone": "America/New_York" }
+    }
+    """.utf8)
+
+    static let cancelledInstance = Data("""
+    {
+      "id": "series123_20261212T150000Z",
+      "status": "cancelled",
+      "recurringEventId": "series123",
+      "originalStartTime": { "dateTime": "2026-12-12T10:00:00-05:00", "timeZone": "America/New_York" }
+    }
+    """.utf8)
+
+    static let fractionalSecondsEvent = Data("""
+    {
+      "id": "evt_frac",
+      "status": "confirmed",
+      "start": { "dateTime": "2026-12-11T15:00:00.000Z" },
+      "end": { "dateTime": "2026-12-11T16:00:00.000Z" }
+    }
+    """.utf8)
+}
