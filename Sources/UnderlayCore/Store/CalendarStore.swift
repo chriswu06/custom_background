@@ -1,0 +1,348 @@
+import Foundation
+import Observation
+
+/// The app's single source of truth: the visible week's calendars and events, kept in sync
+/// with Google by polling, with optimistic writes that roll back per event on failure.
+@MainActor @Observable
+public final class CalendarStore {
+    public private(set) var calendars: [CalendarListEntry] = []
+    public private(set) var eventColors: [String: ColorDefinition] = [:]
+    public private(set) var events: [CalendarEvent] = []
+    public private(set) var weekStart: Date
+    public private(set) var isLoading = false
+    public private(set) var banner: String?
+    /// Calendars the user has switched off. The app persists this.
+    public var hiddenCalendarIDs: Set<String> = []
+
+    @ObservationIgnored public var onSignedOut: (() -> Void)?
+
+    @ObservationIgnored private let service: any CalendarService
+    @ObservationIgnored private let geometry: WeekGeometry
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let pollInterval: Duration
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var pollTask: Task<Void, Never>?
+
+    public init(service: any CalendarService, geometry: WeekGeometry,
+                now: @escaping () -> Date = Date.init, pollInterval: Duration = .seconds(60)) {
+        self.service = service
+        self.geometry = geometry
+        self.now = now
+        self.pollInterval = pollInterval
+        weekStart = geometry.weekStart(containing: now())
+    }
+
+    // MARK: Reading
+
+    public var visibleEvents: [CalendarEvent] {
+        events.filter { !$0.isCancelled && !hiddenCalendarIDs.contains($0.calendarID) }
+    }
+
+    public func calendar(for event: CalendarEvent) -> CalendarListEntry? {
+        calendars.first { $0.id == event.calendarID }
+    }
+
+    public func colorHex(for event: CalendarEvent) -> String {
+        if let colorId = event.colorId, let color = eventColors[colorId] { return color.background }
+        return calendar(for: event)?.backgroundColor ?? "#4285f4"
+    }
+
+    /// Placeholders of in-flight creates have no Google id yet, so they cannot be edited.
+    public func canEdit(_ event: CalendarEvent) -> Bool {
+        !event.id.hasPrefix(Self.placeholderPrefix) && event.canEdit(on: calendar(for: event))
+    }
+
+    public func dismissBanner() {
+        banner = nil
+    }
+
+    // MARK: Sync
+
+    /// Fetches calendars, colors and every calendar's events for the week, then swaps them in together.
+    /// The result is dropped if the week changed or a newer refresh started meanwhile.
+    public func refresh() async {
+        generation += 1
+        let started = generation
+        let week = weekStart
+        let range = geometry.interval(from: week)
+        let service = service
+        isLoading = true
+        func isCurrent() -> Bool { started == generation && week == weekStart }
+
+        do {
+            async let fetchedCalendars = service.calendars()
+            async let fetchedColors = service.eventColors()
+            let (calendars, colors) = try await (fetchedCalendars, fetchedColors)
+            let events = try await withThrowingTaskGroup(of: (Int, [CalendarEvent]).self) { group in
+                for (index, calendar) in calendars.enumerated() {
+                    group.addTask { (index, try await service.events(calendarID: calendar.id, in: range)) }
+                }
+                var byCalendar = [[CalendarEvent]](repeating: [], count: calendars.count)
+                for try await (index, chunk) in group { byCalendar[index] = chunk }
+                return byCalendar.flatMap { $0 }
+            }
+            guard isCurrent() else { return }
+            self.calendars = calendars
+            self.eventColors = colors
+            self.events = events
+            isLoading = false
+        } catch {
+            guard isCurrent() else { return }
+            isLoading = false
+            if error is CancellationError || Task.isCancelled {
+                return  // stopPolling() cancelled it; nothing went wrong.
+            } else if let auth = error as? AuthError, auth == .invalidGrant || auth == .signedOut {
+                onSignedOut?()
+            } else {
+                banner = "Couldn't load from Google: \(Self.message(for: error))."
+            }
+        }
+    }
+
+    public func showNextWeek() { show(week: shiftedWeek(by: 7)) }
+    public func showPreviousWeek() { show(week: shiftedWeek(by: -7)) }
+    public func showToday() { show(week: geometry.weekStart(containing: now())) }
+
+    private func shiftedWeek(by days: Int) -> Date {
+        geometry.calendar.date(byAdding: .day, value: days, to: weekStart) ?? weekStart
+    }
+
+    private func show(week: Date) {
+        weekStart = week
+        Task { await refresh() }
+    }
+
+    /// One loop: refresh, then sleep. Calling it again while it runs does nothing.
+    public func startPolling() {
+        guard pollTask == nil else { return }
+        let interval = pollInterval
+        pollTask = Task { [weak self] in
+            // No strong reference is held across the sleep, so the loop never keeps the store alive.
+            while !Task.isCancelled, self != nil {
+                await self?.refresh()
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    public func stopPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
+
+    // MARK: Writes
+
+    public func create(_ draft: EventDraft, sendUpdates: SendUpdates) async {
+        let body = draft.body(original: nil, calendar: geometry.calendar, requestID: Self.requestID)
+        let placeholder = CalendarEvent(id: Self.placeholderPrefix + UUID().uuidString, body: body,
+                                        calendarID: draft.calendarID)
+        let snapshot = snapshot(ids: [placeholder.id])
+        events.append(placeholder)
+        do {
+            let created = try await service.insert(body, calendarID: draft.calendarID, sendUpdates: sendUpdates)
+            events.removeAll { $0.id == placeholder.id }
+            upsert(created)
+        } catch {
+            rollBack(snapshot, after: error)
+        }
+    }
+
+    public func update(_ event: CalendarEvent, with draft: EventDraft, scope: RecurrenceScope,
+                       sendUpdates: SendUpdates) async {
+        let calendar = geometry.calendar
+        let body = draft.body(original: event, calendar: calendar, requestID: Self.requestID)
+        let snapshot = snapshot(ids: [event.id])
+        apply(body, toEventWithID: event.id)
+        do {
+            guard scope == .allEvents, let seriesID = event.recurringEventId else {
+                upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                               body: body, sendUpdates: sendUpdates))
+                return
+            }
+            let master = try await service.event(calendarID: event.calendarID, eventID: seriesID)
+            var seriesBody = draft.body(original: master, calendar: calendar, requestID: Self.requestID)
+            let newEnd = draft.isAllDay ? (calendar.date(byAdding: .day, value: 1, to: draft.end) ?? draft.end)
+                                        : draft.end
+            let unchanged = draft.isAllDay == event.isAllDay
+                && draft.start == event.start.resolvedDate(in: calendar)
+                && newEnd == event.end.resolvedDate(in: calendar)
+            if unchanged {
+                seriesBody.start = nil
+                seriesBody.end = nil
+            } else {
+                (seriesBody.start, seriesBody.end) = shiftedSeriesTimes(
+                    master: master, instance: event, newStart: draft.start, newEnd: newEnd, allDay: draft.isAllDay)
+            }
+            _ = try await service.patch(eventID: seriesID, calendarID: event.calendarID,
+                                        body: seriesBody, sendUpdates: sendUpdates)
+            await refresh()
+        } catch {
+            rollBack(snapshot, after: error)
+        }
+    }
+
+    public func delete(_ event: CalendarEvent, scope: RecurrenceScope, sendUpdates: SendUpdates) async {
+        let targetID: String
+        let removedIDs: [String]
+        if scope == .allEvents, let seriesID = event.recurringEventId {
+            targetID = seriesID
+            removedIDs = events.filter { $0.id == event.id || $0.recurringEventId == seriesID }.map(\.id)
+        } else {
+            targetID = event.id
+            removedIDs = [event.id]
+        }
+        let snapshot = snapshot(ids: removedIDs)
+        events.removeAll { removedIDs.contains($0.id) }
+        do {
+            try await service.delete(eventID: targetID, calendarID: event.calendarID, sendUpdates: sendUpdates)
+        } catch {
+            rollBack(snapshot, after: error)
+        }
+    }
+
+    /// Patches the full attendee list with only the user's own response changed, notifying the organizer.
+    public func respond(to event: CalendarEvent, with status: ResponseStatus) async {
+        let current = events.first { $0.id == event.id } ?? event
+        guard var attendees = current.attendees,
+              let selfIndex = attendees.firstIndex(where: { $0.isSelf == true }) else { return }
+        attendees[selfIndex].responseStatus = status
+        let body = EventBody(attendees: attendees)
+        let snapshot = snapshot(ids: [event.id])
+        apply(body, toEventWithID: event.id)
+        do {
+            upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                           body: body, sendUpdates: .all))
+        } catch {
+            rollBack(snapshot, after: error)
+        }
+    }
+
+    /// For all-day events `end` is the exclusive end day.
+    public func move(_ event: CalendarEvent, toStart: Date, end: Date, scope: RecurrenceScope,
+                     sendUpdates: SendUpdates) async {
+        let body = EventBody(start: dateTime(toStart, allDay: event.isAllDay),
+                             end: dateTime(end, allDay: event.isAllDay))
+        let snapshot = snapshot(ids: [event.id])
+        apply(body, toEventWithID: event.id)
+        do {
+            guard scope == .allEvents, let seriesID = event.recurringEventId else {
+                upsert(try await service.patch(eventID: event.id, calendarID: event.calendarID,
+                                               body: body, sendUpdates: sendUpdates))
+                return
+            }
+            let master = try await service.event(calendarID: event.calendarID, eventID: seriesID)
+            var seriesBody = EventBody()
+            (seriesBody.start, seriesBody.end) = shiftedSeriesTimes(
+                master: master, instance: event, newStart: toStart, newEnd: end, allDay: event.isAllDay)
+            _ = try await service.patch(eventID: seriesID, calendarID: event.calendarID,
+                                        body: seriesBody, sendUpdates: sendUpdates)
+            await refresh()
+        } catch {
+            rollBack(snapshot, after: error)
+        }
+    }
+
+    // MARK: Helpers
+
+    static let placeholderPrefix = "local-"
+
+    private static func requestID() -> String { UUID().uuidString }
+
+    private static func message(for error: any Error) -> String {
+        if case let GoogleAPIError.http(_, message) = error { return message }
+        return error.localizedDescription
+    }
+
+    private func dateTime(_ date: Date, allDay: Bool) -> EventDateTime {
+        allDay ? .allDay(date, calendar: geometry.calendar) : .timed(date, timeZone: geometry.calendar.timeZone)
+    }
+
+    /// Moves the series by how far the instance's start and end moved, in calendar days plus
+    /// wall-clock minutes, so the series keeps its first occurrence's date and survives DST.
+    private func shiftedSeriesTimes(master: CalendarEvent, instance: CalendarEvent, newStart: Date,
+                                    newEnd: Date, allDay: Bool) -> (EventDateTime, EventDateTime) {
+        let calendar = geometry.calendar
+        let startShift = SeriesShift.between(old: instance.start.resolvedDate(in: calendar), new: newStart,
+                                             geometry: geometry)
+        let endShift = SeriesShift.between(old: instance.end.resolvedDate(in: calendar), new: newEnd,
+                                           geometry: geometry)
+        var start = dateTime(startShift.apply(to: master.start.resolvedDate(in: calendar), geometry: geometry),
+                             allDay: allDay)
+        var end = dateTime(endShift.apply(to: master.end.resolvedDate(in: calendar), geometry: geometry),
+                           allDay: allDay)
+        if master.isAllDay != allDay {
+            start.clearsOtherForm = true
+            end.clearsOtherForm = true
+        }
+        return (start, end)
+    }
+
+    private struct Snapshot {
+        let id: String
+        let original: CalendarEvent?
+    }
+
+    /// The current version of each id, or nil for an id that is not present (removed on rollback).
+    private func snapshot(ids: [String]) -> [Snapshot] {
+        ids.map { id in Snapshot(id: id, original: events.first { $0.id == id }) }
+    }
+
+    /// Restores only the snapshotted ids, so events a refresh updated meanwhile are kept.
+    private func rollBack(_ snapshot: [Snapshot], after error: any Error) {
+        for entry in snapshot {
+            if let original = entry.original {
+                upsert(original)
+            } else {
+                events.removeAll { $0.id == entry.id }
+            }
+        }
+        banner = "Couldn't save to Google: \(Self.message(for: error)). Showing what Google has."
+    }
+
+    private func apply(_ body: EventBody, toEventWithID id: String) {
+        guard let index = events.firstIndex(where: { $0.id == id }) else { return }
+        events[index] = events[index].applying(body)
+    }
+
+    private func upsert(_ event: CalendarEvent) {
+        if let index = events.firstIndex(where: { $0.id == event.id }) {
+            events[index] = event
+        } else {
+            events.append(event)
+        }
+    }
+}
+
+extension CalendarEvent {
+    /// A new confirmed event built from a write body.
+    init(id: String, body: EventBody, calendarID: String) {
+        self.init(id: id, status: "confirmed", start: body.start ?? EventDateTime(),
+                  end: body.end ?? body.start ?? EventDateTime(), calendarID: calendarID)
+        self = applying(body)
+    }
+
+    /// This event with a write body's fields merged in, the way a PATCH would change it.
+    func applying(_ body: EventBody) -> CalendarEvent {
+        var event = self
+        if let summary = body.summary { event.summary = summary }
+        if let description = body.description { event.description = description.isEmpty ? nil : description }
+        if let location = body.location { event.location = location.isEmpty ? nil : location }
+        if var start = body.start {
+            start.clearsOtherForm = false
+            event.start = start
+        }
+        if var end = body.end {
+            end.clearsOtherForm = false
+            event.end = end
+        }
+        if let recurrence = body.recurrence { event.recurrence = recurrence.isEmpty ? nil : recurrence }
+        if let attendees = body.attendees { event.attendees = attendees }
+        if body.removeConference {
+            event.conferenceData = nil
+            event.hangoutLink = nil
+        } else if let conferenceData = body.conferenceData {
+            event.conferenceData = conferenceData
+        }
+        return event
+    }
+}
