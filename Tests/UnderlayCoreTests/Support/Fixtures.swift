@@ -102,3 +102,13 @@ func timedEvent(_ id: String, _ start: Date, _ end: Date, status: String? = nil)
 func allDayEvent(_ id: String, _ startDate: String, _ endDate: String) -> CalendarEvent {
     CalendarEvent(id: id, start: EventDateTime(date: startDate), end: EventDateTime(date: endDate))
 }
+
+extension Fixtures {
+    static let desktopClientJSON = Data("""
+    {"installed":{"client_id":"1234-abc.apps.googleusercontent.com","project_id":"underlay-test","auth_uri":"https://accounts.google.com/o/oauth2/auth","token_uri":"https://oauth2.googleapis.com/token","auth_provider_x509_cert_url":"https://www.googleapis.com/oauth2/v1/certs","client_secret":"GOCSPX-secret","redirect_uris":["http://localhost"]}}
+    """.utf8)
+
+    static let webClientJSON = Data("""
+    {"web":{"client_id":"1234-web.apps.googleusercontent.com","project_id":"underlay-test","auth_uri":"https://accounts.google.com/o/oauth2/auth","token_uri":"https://oauth2.googleapis.com/token","client_secret":"GOCSPX-web","redirect_uris":["http://localhost"]}}
+    """.utf8)
+}
