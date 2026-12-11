@@ -144,3 +144,10 @@ final class TestClock: Sendable {
         current.withLock { $0 += seconds }
     }
 }
+
+let anyWeek = DateInterval(start: nycDate(2026, 12, 6, 0, 0), end: nycDate(2026, 12, 13, 0, 0))
+
+func queryDict(_ r: URLRequest) -> [String: String] {
+    let items = URLComponents(url: r.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+}
