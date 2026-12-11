@@ -32,8 +32,8 @@
 2. HTTP is reached through a small `HTTPTransport` protocol, implemented by `URLSession` and by an in-memory fake in tests, instead of a stubbed `URLProtocol`. This lets Swift Testing run tests in parallel without shared static state.
 
 **Two decisions the spec leaves open, made here:**
-- RSVP patches use `sendUpdates=none`, so the organizer sees the response in their calendar but nobody gets an email.
-- Removing an existing Meet link is not supported in v1. The Meet toggle shows as on and disabled for an event that already has one.
+- RSVP patches use `sendUpdates=all`, so the organizer gets the usual "Accepted: …" email, as when you RSVP on calendar.google.com. Task 16 checks against the real account that only the organizer is emailed. If other guests are emailed too, switch to `none` and note it in the commit.
+- The Meet toggle both adds and removes a link. Turning it off on an event that has Meet sends `"conferenceData": null` in the patch, which Google requires to remove conferencing.
 
 ## Review Focus
 
@@ -179,7 +179,7 @@ git commit -m "feat(core): package scaffold and Google Calendar event models"
     - `init?(recurrence: [String]?)`. It returns `.none` for nil or `[]`, the matching case for exactly one entry equal to `RRULE:FREQ=DAILY|WEEKLY|MONTHLY|YEARLY`, and **nil (complex)** for anything else (`INTERVAL`, `BYDAY`, `COUNT`, `UNTIL`, `EXDATE`/`RDATE` lines, or more than one line).
     - `var recurrence: [String]` (`[]` for `.none`).
   - `public enum SendUpdates: String, Sendable { case all, none }` and `public enum RecurrenceScope: Sendable { case thisEvent, allEvents }`.
-  - `public struct EventBody: Encodable, Equatable, Sendable`, with all fields optional: `summary, description, location, start: EventDateTime?, end: EventDateTime?, recurrence: [String]?, attendees: [Attendee]?, conferenceData: ConferenceData?`. Nil fields are omitted when encoded.
+  - `public struct EventBody: Encodable, Equatable, Sendable`, with all fields optional: `summary, description, location, start: EventDateTime?, end: EventDateTime?, recurrence: [String]?, attendees: [Attendee]?, conferenceData: ConferenceData?`, plus `removeConference: Bool = false`. Nil fields are omitted when encoded. When `removeConference` is true, the encoder writes `"conferenceData": null` explicitly, which needs a custom `encode(to:)`, and `removeConference` itself is never encoded.
   - `public static func EventDateTime.timed(_ date: Date, timeZone: TimeZone) -> EventDateTime` and `.allDay(_ day: Date, calendar: Calendar) -> EventDateTime` (formats `yyyy-MM-dd` in `calendar.timeZone`).
   - `public struct EventDraft: Equatable, Sendable { title, calendarID, isAllDay, start: Date, end: Date, repeatRule: SimpleRepeat? /* nil = complex, left unchanged */, location, notes, guests: [String], addMeet: Bool, hasExistingMeet: Bool }`, with:
     - `static func new(start: Date, calendarID: String) -> EventDraft`, which gives a one-hour duration with `repeatRule .none`.
@@ -223,7 +223,11 @@ func complexRulesAreNil(input: [String]) { #expect(SimpleRepeat(recurrence: inpu
     // original attendees [a accepted, b declined]; draft.guests ["a@x.com","c@x.com"] → body attendees: a (accepted kept), c (no status)
 }
 @Test func removingAllGuestsSendsEmptyArray() { /* original had guests, draft.guests [] → attendees == [] (not nil) */ }
-@Test func existingMeetIsNotRecreated() { /* hasExistingMeet true, addMeet true → conferenceData == nil */ }
+@Test func existingMeetIsNotRecreated() { /* hasExistingMeet true, addMeet true → conferenceData == nil, removeConference false */ }
+@Test func turningOffExistingMeetSendsNull() {
+    // hasExistingMeet true, addMeet false → body.removeConference; encoded JSON contains "\"conferenceData\":null"
+}
+@Test func noMeetNoConferenceKey() { /* hasExistingMeet false, addMeet false → encoded JSON has no "conferenceData" key */ }
 @Test func guestsAreTrimmedLowercasedDeduped() { /* [" A@x.com", "a@x.com"] → ["a@x.com"] */ }
 @Test func validation() {
     // end <= start (timed) → "End must be after start"; all-day end == start → nil (one-day event is valid)
@@ -594,7 +598,7 @@ public final class GoogleCalendarClient: CalendarService { init(auth: AuthSessio
     - `create(_ draft: EventDraft, sendUpdates: SendUpdates) async`. It inserts a placeholder with id `"local-<UUID>"` and replaces it with the server's event on success.
     - `update(_ event: CalendarEvent, with draft: EventDraft, scope: RecurrenceScope, sendUpdates: SendUpdates) async`. `.allEvents` targets `event.recurringEventId` and refreshes on success.
     - `delete(_ event: CalendarEvent, scope: RecurrenceScope, sendUpdates: SendUpdates) async`. `.allEvents` locally removes every instance with the same `recurringEventId`.
-    - `respond(to event: CalendarEvent, with status: ResponseStatus) async`. It patches the full `attendees` array with the self entry changed, using `sendUpdates .none`.
+    - `respond(to event: CalendarEvent, with status: ResponseStatus) async`. It patches the full `attendees` array with the self entry changed, using `sendUpdates .all`.
     - `move(_ event: CalendarEvent, toStart: Date, end: Date, scope: RecurrenceScope, sendUpdates: SendUpdates) async`. A timed event sends `EventDateTime.timed` and an all-day event sends `.allDay`. For `.allEvents`, it calls `service.event` for the master, computes `SeriesShift.between(old: event start, new: toStart)`, applies the shift to the master's start and end, patches the master, then refreshes.
   - The rollback rule: snapshot only the events the write touched, keyed by id. On failure, restore those ids (re-inserting removed ones and removing the placeholder) and set `banner` to `"Couldn't save to Google: <message>. Showing what Google has."`. A refresh that completed in between is **not** overwritten for other events.
 - `public actor DemoCalendarService: CalendarService`, with `init(now: Date, geometry: WeekGeometry)`. It returns 3 calendars (one read-only, colored `#7986cb`, `#33b679`, `#f6bf26`) and a week of fixtures relative to `now`: two overlapping events, one 22:00–01:00 event, a 3-day all-day event, a one-day all-day event, an event with Meet and two guests (self `needsAction`), a declined event, and a recurring instance. Writes mutate its in-memory list and return the result.
@@ -619,7 +623,7 @@ public final class GoogleCalendarClient: CalendarService { init(auth: AuthSessio
 @Test func failedDeleteReinserts() async {}
 @Test func deleteAllEventsRemovesEveryInstanceLocally() async {}
 @Test func respondPatchesFullAttendeeListWithSelfChanged() async {
-    // patch body attendees == original with self.responseStatus .accepted; sendUpdates == .none
+    // patch body attendees == original with self.responseStatus .accepted; sendUpdates == .all
 }
 @Test func moveAllEventsShiftsMaster() async {
     // instance Mon 09:00 moved to Tue 10:30; master start Oct 5 09:00 → patch eventID == recurringEventId, start == Oct 6 10:30
@@ -764,7 +768,7 @@ Cancel at either step aborts.
 **Interfaces:**
 - Consumes: `EventDraft` (`new`, `init(event:calendar:)`, `validationError()`), `SimpleRepeat`, and `CalendarStore.create` and `update`. The calendar picker lists `store.calendars.filter(\.isWritable)`. Clicking an empty slot passes the slot's hour, which is rounded down to the hour.
 
-**Fields:** title; the calendar picker; an all-day toggle; start and end (`DatePicker`, showing date only when all-day); repeat (None/Daily/Weekly/Monthly/Yearly; when `repeatRule == nil` it shows the raw RRULE as read-only text, "Custom repeat (edit in Google Calendar)"); location; description (`TextEditor`); guests (a token field: commit on Return or comma, each token with a ✕); and the "Add Google Meet video conferencing" toggle (on and disabled when `hasExistingMeet`).
+**Fields:** title; the calendar picker; an all-day toggle; start and end (`DatePicker`, showing date only when all-day); repeat (None/Daily/Weekly/Monthly/Yearly; when `repeatRule == nil` it shows the raw RRULE as read-only text, "Custom repeat (edit in Google Calendar)"); location; description (`TextEditor`); guests (a token field: commit on Return or comma, each token with a ✕); and the "Add Google Meet video conferencing" toggle (starts on when `hasExistingMeet`; turning it off removes the link on save).
 
 **Save:**
 1. Show `validationError()` inline and stop if it returns one.
@@ -827,7 +831,8 @@ Cancel at either step aborts.
   - Sign-in opens the browser; after "Advanced → Go to Underlay (unsafe)" and approval, the tab says you can close it and the week loads in Google colors. Holiday calendars load too (Review Focus 1).
   - Creating an event with a guest (a second address you own) and Meet: the guest receives an invitation and the event shows a Meet link on calendar.google.com.
   - An edit made on the phone or web appears within about 60 s. Hiding the overlay stops network activity (`nettop -p Underlay` is quiet).
-  - RSVP on an invited event: the status shows on the web.
+  - RSVP on an invited event: the status shows on the web, and the organizer (use a second account you own) gets the "Accepted" email. Other guests must **not** get an email.
+  - Turning off Meet on an event that has it: the link disappears on the web.
   - Drag-move and resize persist (check the web after a refresh).
   - Delete works. A forced failure (edit an event on a read-only calendar through the editor, if reachable, or turn off Wi-Fi and move an event) shows the banner and snaps the event back.
   - After a rebuild, macOS may ask to let the new ad-hoc-signed binary use the Keychain item. Click **Always Allow**. This is expected for an unsigned app.
