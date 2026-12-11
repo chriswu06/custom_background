@@ -151,3 +151,11 @@ func queryDict(_ r: URLRequest) -> [String: String] {
     let items = URLComponents(url: r.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
     return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
 }
+
+/// A UserDefaults suite with a unique name, emptied before use, so tests never touch `.standard` or each other.
+func freshSuite() -> UserDefaults {
+    let name = "underlay.tests.\(UUID().uuidString)"
+    let d = UserDefaults(suiteName: name)!
+    d.removePersistentDomain(forName: name)
+    return d
+}
