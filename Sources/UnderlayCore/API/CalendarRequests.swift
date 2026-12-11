@@ -31,15 +31,15 @@ public struct CalendarRequests: Sendable {
         request("GET", ["calendars", calendarID, "events", eventID])
     }
 
-    public func insertEvent(calendarID: String, body: EventBody, sendUpdates: SendUpdates) -> URLRequest {
-        request("POST", ["calendars", calendarID, "events"],
-                query: writeQuery(sendUpdates), body: body)
+    public func insertEvent(calendarID: String, body: EventBody, sendUpdates: SendUpdates) throws -> URLRequest {
+        try withJSONBody(request("POST", ["calendars", calendarID, "events"],
+                                 query: writeQuery(sendUpdates)), body)
     }
 
     public func patchEvent(calendarID: String, eventID: String, body: EventBody,
-                           sendUpdates: SendUpdates) -> URLRequest {
-        request("PATCH", ["calendars", calendarID, "events", eventID],
-                query: writeQuery(sendUpdates), body: body)
+                           sendUpdates: SendUpdates) throws -> URLRequest {
+        try withJSONBody(request("PATCH", ["calendars", calendarID, "events", eventID],
+                                 query: writeQuery(sendUpdates)), body)
     }
 
     public func deleteEvent(calendarID: String, eventID: String, sendUpdates: SendUpdates) -> URLRequest {
@@ -72,7 +72,7 @@ public struct CalendarRequests: Sendable {
     }
 
     private func request(_ method: String, _ segments: [String],
-                         query: [URLQueryItem] = [], body: EventBody? = nil) -> URLRequest {
+                         query: [URLQueryItem] = []) -> URLRequest {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
         let encoded = segments.map {
             $0.addingPercentEncoding(withAllowedCharacters: Self.segmentAllowed) ?? $0
@@ -80,12 +80,17 @@ public struct CalendarRequests: Sendable {
         components.percentEncodedPath = ([components.percentEncodedPath] + encoded)
             .joined(separator: "/")
         components.queryItems = query.isEmpty ? nil : query
+        components.percentEncodedQuery = components.percentEncodedQuery?
+            .replacingOccurrences(of: "+", with: "%2B")
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try? JSONEncoder.google.encode(body)
-        }
+        return request
+    }
+
+    private func withJSONBody(_ request: URLRequest, _ body: EventBody) throws -> URLRequest {
+        var request = request
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder.google.encode(body)
         return request
     }
 }

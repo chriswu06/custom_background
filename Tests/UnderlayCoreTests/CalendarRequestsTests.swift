@@ -30,24 +30,38 @@ struct CalendarRequestsTests {
         EventBody(summary: "Lunch", start: .timed(iso("2026-12-11T17:00:00Z"), timeZone: TimeZone(identifier: "America/New_York")!))
     }
 
+    private func expectBody(_ r: URLRequest) throws {
+        let data = try #require(r.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["summary"] as? String == "Lunch")
+        let start = try #require(json["start"] as? [String: Any])
+        #expect(start["timeZone"] as? String == "America/New_York")
+    }
+
+    @Test func plusInQueryValueIsEncoded() {
+        let r = CalendarRequests().calendarList(pageToken: "a+b/c=")
+        #expect(r.url!.query!.contains("pageToken=a%2Bb"))
+        #expect(queryDict(r)["pageToken"] == "a+b/c=")
+    }
+
     @Test func insertHasConferenceVersionAndSendUpdates() throws {
         let body = sampleBody()
-        let r = CalendarRequests().insertEvent(calendarID: "primary", body: body, sendUpdates: .all)
+        let r = try CalendarRequests().insertEvent(calendarID: "primary", body: body, sendUpdates: .all)
         #expect(r.httpMethod == "POST")
         #expect(r.url!.path() == "/calendar/v3/calendars/primary/events")
         #expect(queryDict(r) == ["conferenceDataVersion": "1", "sendUpdates": "all"])
         #expect(r.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(r.httpBody == (try JSONEncoder.google.encode(body)))
+        try expectBody(r)
     }
 
     @Test func patchPathAndQuery() throws {
         let body = sampleBody()
-        let r = CalendarRequests().patchEvent(calendarID: "primary", eventID: "ev1", body: body, sendUpdates: .none)
+        let r = try CalendarRequests().patchEvent(calendarID: "primary", eventID: "ev1", body: body, sendUpdates: .none)
         #expect(r.httpMethod == "PATCH")
         #expect(r.url!.path() == "/calendar/v3/calendars/primary/events/ev1")
         #expect(queryDict(r) == ["conferenceDataVersion": "1", "sendUpdates": "none"])
         #expect(r.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(r.httpBody == (try JSONEncoder.google.encode(body)))
+        try expectBody(r)
     }
 
     @Test func deleteHasSendUpdatesOnly() {
