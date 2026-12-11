@@ -1,4 +1,5 @@
 import Foundation
+import os
 @testable import UnderlayCore
 
 extension Calendar {
@@ -111,4 +112,35 @@ extension Fixtures {
     static let webClientJSON = Data("""
     {"web":{"client_id":"1234-web.apps.googleusercontent.com","project_id":"underlay-test","auth_uri":"https://accounts.google.com/o/oauth2/auth","token_uri":"https://oauth2.googleapis.com/token","client_secret":"GOCSPX-web","redirect_uris":["http://localhost"]}}
     """.utf8)
+
+    /// A token-endpoint success body; `refresh` is omitted from the JSON when nil.
+    static func tokenJSON(access: String, refresh: String? = nil, expiresIn: Int = 3599) -> String {
+        let refreshField = refresh.map { #","refresh_token":"\#($0)""# } ?? ""
+        return #"{"access_token":"\#(access)","expires_in":\#(expiresIn)\#(refreshField),"scope":"https://www.googleapis.com/auth/calendar","token_type":"Bearer"}"#
+    }
+}
+
+/// Decodes an `application/x-www-form-urlencoded` request body into a dictionary.
+func formFields(_ request: URLRequest) -> [String: String] {
+    var out: [String: String] = [:]
+    for pair in String(decoding: request.httpBody ?? Data(), as: UTF8.self).split(separator: "&") {
+        let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
+        out[kv[0]] = kv.count > 1 ? kv[1].removingPercentEncoding : ""
+    }
+    return out
+}
+
+/// A settable clock for code that takes a `now: () -> Date` closure.
+final class TestClock: Sendable {
+    private let current: OSAllocatedUnfairLock<Date>
+
+    init(_ start: Date = iso("2026-12-11T15:00:00Z")) {
+        current = OSAllocatedUnfairLock(initialState: start)
+    }
+
+    var now: Date { current.withLock { $0 } }
+
+    func advance(_ seconds: TimeInterval) {
+        current.withLock { $0 += seconds }
+    }
 }
