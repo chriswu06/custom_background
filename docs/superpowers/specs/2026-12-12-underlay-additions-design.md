@@ -1,22 +1,22 @@
 # Underlay additions: design
 
-Status: **draft, waiting for approval.** Request: `2026-12-12-underlay-additions-request.md`.
+Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
+widgets are never hidden, the blur stays, and there is an Apps panel). Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
 
-Underlay grows from a calendar on the desktop into one place to work from: calendar, terminal, messages, VS Code and
-Claude, one shortcut away. It should be installable by other people later.
+Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, terminal, messages, VS
+Code and Claude, one shortcut away. It should be installable by other people later.
 
-**Anti-goals:** it hides the user's widgets and fails to bring them back; a panel swallows keys the user is typing;
+**Anti-goals:** the background calendar gets in the way of the desktop; a panel swallows keys the user is typing;
 it claims a Messages feature works when it does not; it stores message content or tokens of its own.
 
 ## What was checked on this Mac (macOS 26.6), 2026-12-12
 
 | Question | Finding |
 |---|---|
-| Can widgets be hidden? | Yes. Setting `StageManagerHideWidgets` in `com.apple.WindowManager` removed all 3 widget windows within 0.5 s, and unsetting it brought them back. With Stage Manager off macOS uses `StandardHideWidgets`; that case is not tested. Neither setting is documented for apps. |
-| Where are widgets now? | One window layer above the calendar, so they cover it today. |
+| Window layers | From the bottom: wallpaper, desktop icons, widgets, app windows. The calendar was between icons and widgets. |
 | Real VS Code locally? | Yes. VS Code ships `code serve-web`. Its license forbids bundling the server with another app. |
 | Sending messages | Messages' scripting supports `send` to a person or chat. It has nothing for reactions or edits. |
 | Reactions and edits | Messages has the menu commands "Tapback Last Message…" and "Edit Last Message…". Not tried yet. |
@@ -31,19 +31,21 @@ Renamed from Hidden / Desktop / Front. ⌥⌘K still cycles them in order.
 
 | | Invisible | Translucent | Front |
 |---|---|---|---|
-| Overlay | gone | calendar, behind all windows | last used panel, above all windows |
-| Look | – | see-through, no blur, 10–100% (slider) | fully opaque, ignores the slider |
-| Widgets | shown | hidden | hidden |
-| Moving | – | locked | by the handle and edges |
+| Overlay | gone | calendar, just above the wallpaper | last used panel, above all windows |
+| Above it | – | desktop icons, widgets, all app windows | nothing |
+| Clicks | – | pass through to the desktop | go to the panel |
+| Look | – | today's blur material at 10–100% (slider) | the same material at full strength, ignores the slider |
+| Moving and resizing | – | locked | by the handle and edges |
 
-- Today's background is the system blur material. It is replaced by a plain tint with the same see-through look.
-- The slider fades the whole calendar, text included, as it does today.
+- Desktop widgets are never hidden or changed in any mode.
+- Translucent is for looking only: no buttons are shown, and opening, editing and dragging events happen in Front.
 - Translucent always shows the calendar. Other panels keep running but are only visible in Front.
-- **Widgets:** the user's own values of both settings are saved before the first change and restored on Invisible and on
-  quit. After a crash they are restored at the next launch; until then the widgets stay hidden.
+- The slider fades the whole calendar, text included, as it does today.
+- The background follows the date: when a new week starts and the current week was on screen, it moves to the new one.
 - **Position:** on drop, and when displays change, the frame moves the shortest distance that puts all of it inside
   the nearest screen's visible area, and shrinks only if it is larger than that. The menu gets "Reset Position".
 - The menu bar menu gets "Open Calendar", which goes to Front on the calendar.
+- Signing in happens in its own small window, since the background can't be clicked and Front would cover the browser.
 
 ## Panels and keys
 
@@ -55,6 +57,12 @@ Order and on/off come from settings; the calendar is always there.
 - Front opens with nothing focused, so the plain arrows work right after ⌥⌘K. Clicking a panel or pressing Return
   starts typing in it.
 - Esc leaves Front only when nothing is focused, because terminal programs use it. ⌥⌘K always works.
+
+### Apps
+
+A grid of the apps installed on the Mac (Applications folders of the system and the user) with their icons, and a
+search field. Clicking one, or Return on the selected search result, opens it and drops to Translucent so the app is
+in view. Apps that are running have a dot.
 
 ### Terminal
 
@@ -115,15 +123,12 @@ out for now, which has these effects until they are done:
 
 Each part gets its own task plan when it starts, and works on its own when it ends.
 
-1. **Window and modes:** names, no blur, opaque Front, slider from 10%, lock, on-screen snapping, reset, widgets.
+1. **Window and modes:** names, background layer with click-through, slider from 10%, lock, on-screen snapping, reset,
+   sign-in window.
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
-3. **Terminal.**
-4. **Claude** (reuses the terminal).
-5. **VS Code.**
-6. **Messages:** trial first, then reading and sending, then whatever the trial proved.
-7. **Updates and release:** Sparkle, GitHub release, setup guide.
-
-## Open question
-
-In Translucent, do clicks reach the calendar (open and drag events, as now) or pass through to the desktop? The first
-request said pass through, in a note the second one replaced. This draft keeps the calendar clickable.
+3. **Apps** (the smallest panel, so it proves the switching).
+4. **Terminal.**
+5. **Claude** (reuses the terminal).
+6. **VS Code.**
+7. **Messages:** trial first, then reading and sending, then whatever the trial proved.
+8. **Updates and release:** Sparkle, GitHub release, setup guide.

@@ -47,3 +47,12 @@ mind, but don't set up signing or Google verification yet.
    - General: launch at login, check for updates.
 
 Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Front in the current code.
+
+## Approval message (same day), which overrides the above where they differ
+
+1. Translucent mode is a background layer: the calendar sits just above the wallpaper, with desktop widgets and all app
+   windows above it. Clicks pass through to the desktop. Editing and dragging happen in Front.
+2. Drop widget hiding entirely. Widgets are never hidden in any mode.
+3. Keep today's background look (the current blur material). The translucency slider still applies to Translucent, from 10%.
+4. New panel: Apps, for picking and opening apps on the Mac, in the panel list, its on/off and order settings, and the
+   build order.

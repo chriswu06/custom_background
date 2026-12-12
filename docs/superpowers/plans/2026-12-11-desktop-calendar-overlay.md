@@ -866,14 +866,14 @@ Cancel at either step aborts.
 
 ## After this plan: the additions
 
-Requested 2026-12-12. Design (draft, needs approval): `../specs/2026-12-12-underlay-additions-design.md`. Nothing here
-starts before Task 16 Step 3 has been done with the real account and the design is approved. Each part then gets its
-own task plan in this folder.
+Design (approved 2026-12-12): `../specs/2026-12-12-underlay-additions-design.md`. Each part gets its own task plan in
+this folder.
 
-- [ ] Part 1: window and modes (no blur, opaque Front, slider from 10%, lock, on-screen snapping, reset, widgets)
+- [ ] Part 1: window and modes — `2026-12-12-window-and-modes.md`
 - [ ] Part 2: panel switching, settings window, custom shortcuts, appearance
-- [ ] Part 3: Terminal panel
-- [ ] Part 4: Claude panel (chat and Claude Code sessions)
-- [ ] Part 5: VS Code panel
-- [ ] Part 6: Messages panel (trial of reactions and edits first)
-- [ ] Part 7: in-app updates and the GitHub release
+- [ ] Part 3: Apps panel
+- [ ] Part 4: Terminal panel
+- [ ] Part 5: Claude panel (chat and Claude Code sessions)
+- [ ] Part 6: VS Code panel
+- [ ] Part 7: Messages panel (trial of reactions and edits first)
+- [ ] Part 8: in-app updates and the GitHub release
