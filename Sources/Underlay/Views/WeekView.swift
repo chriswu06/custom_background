@@ -1,19 +1,120 @@
+import AppKit
 import SwiftUI
 import UnderlayCore
 
-/// Placeholder: shows the visible week's range. Replaced by the real week view in a later task.
+/// What the week view asks its host to do. Tasks 13–15 fill these in.
+struct WeekActions {
+    var openDetail: (CalendarEvent, CGRect) -> Void = { _, _ in }
+    /// `nil` opens a blank editor (from the header's "+").
+    var newEvent: (Date?) -> Void = { _ in }
+    var commitDrag: (CalendarEvent, Date, Date) -> Void = { _, _, _ in }
+
+    static var none: WeekActions { WeekActions() }
+}
+
+enum WeekMetrics {
+    static let hourHeight: CGFloat = 48
+    static let gutterWidth: CGFloat = 44
+    static let allDayRowHeight: CGFloat = 20
+    static let sidePadding: CGFloat = 12
+    static let initialHour = 7
+    /// Space above each hour's line inside its row, so that scrolling a row to the top shows its
+    /// whole label (which is centered on the line). Events and the now-line shift down to match.
+    static let hourLineInset: CGFloat = 8
+    /// Below this height a timed block shows its title and time on one line.
+    static let twoLineBlockHeight: CGFloat = 34
+}
+
 struct WeekView: View {
-    let store: CalendarStore
+    @Bindable var store: CalendarStore
+    var actions: WeekActions = .none
+
+    private let geometry = WeekGeometry(calendar: .autoupdatingCurrent)
 
     var body: some View {
-        Text(rangeText)
-            .font(.title2)
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let days = geometry.days(from: store.weekStart)
+        let events = store.visibleEvents
+        VStack(spacing: 0) {
+            if let banner = store.banner {
+                ErrorBannerView(message: banner) { store.dismissBanner() }
+            }
+            header(days: days)
+            GeometryReader { proxy in
+                let dayWidth = max(0, proxy.size.width - WeekMetrics.gutterWidth - WeekMetrics.sidePadding * 2) / 7
+                VStack(spacing: 0) {
+                    dayLabels(days: days, dayWidth: dayWidth)
+                    AllDayRowView(store: store, events: events, days: days, dayWidth: dayWidth,
+                                  geometry: geometry, onOpen: actions.openDetail)
+                    Divider().opacity(0.4)
+                    TimeGridView(store: store, events: events, days: days, dayWidth: dayWidth,
+                                 geometry: geometry, onOpen: actions.openDetail)
+                }
+                .padding(.horizontal, WeekMetrics.sidePadding)
+            }
+        }
+        .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var rangeText: String {
-        let end = Calendar.current.date(byAdding: .day, value: 6, to: store.weekStart) ?? store.weekStart
-        return (store.weekStart..<end).formatted(.interval.day().month(.abbreviated).year())
+    private func header(days: [Date]) -> some View {
+        HStack(spacing: 8) {
+            WindowDragHandle()
+                .frame(width: 28, height: 22)
+                .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))
+                .help("Drag to move")
+            Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
+            Button("Today") { store.showToday() }
+            Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
+            Text(rangeText(days: days)).font(.title3.weight(.semibold)).padding(.leading, 6)
+            Spacer()
+            Button { actions.newEvent(nil) } label: { Image(systemName: "plus") }
+                .help("New event")
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, WeekMetrics.sidePadding)
+        .padding(.vertical, 8)
+    }
+
+    private func rangeText(days: [Date]) -> String {
+        guard let first = days.first, let last = days.last else { return "" }
+        return (first..<last).formatted(.interval.month(.abbreviated).day().year())
+    }
+
+    private func dayLabels(days: [Date], dayWidth: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: WeekMetrics.gutterWidth, height: 0)
+            ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                let isToday = geometry.calendar.isDateInToday(day)
+                VStack(spacing: 2) {
+                    Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(isToday ? Color.red : .secondary)
+                    Text(day.formatted(.dateTime.day()))
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(isToday ? Color.white : .primary)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(isToday ? Color.red : .clear))
+                }
+                .frame(width: dayWidth)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+}
+
+/// A header area that moves the borderless window when dragged.
+private struct WindowDragHandle: NSViewRepresentable {
+    final class HandleView: NSView {
+        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+    }
+
+    func makeNSView(context: Context) -> HandleView { HandleView() }
+    func updateNSView(_ view: HandleView, context: Context) {}
+}
+
+extension Color {
+    init(hex: String, opacity: Double = 1) {
+        let rgb = hexToRGB(hex) ?? (0.26, 0.52, 0.96)
+        self.init(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: opacity)
     }
 }

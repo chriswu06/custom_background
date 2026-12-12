@@ -1,0 +1,81 @@
+import SwiftUI
+import UnderlayCore
+
+struct EventBlockView: View {
+    enum Style {
+        case timed(height: CGFloat)
+        case allDay
+    }
+
+    let event: CalendarEvent
+    let store: CalendarStore
+    let style: Style
+
+    var body: some View {
+        let color = Color(hex: store.colorHex(for: event))
+        let needsAction = event.myResponse == .needsAction
+        let shape = RoundedRectangle(cornerRadius: 4)
+        content
+            .padding(.horizontal, 4)
+            .padding(.vertical, isTwoLine ? 2 : 0)
+            // minHeight 0 keeps the block at the height it is given when its text is taller.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+                   alignment: isTwoLine ? .topLeading : .leading)
+            .foregroundStyle(textColor)
+            .background {
+                if needsAction {
+                    shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                } else {
+                    shape.fill(color.opacity(0.85))
+                }
+            }
+            .clipShape(shape)
+            .opacity(event.myResponse == .declined ? 0.45 : 1)
+            .contentShape(shape)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch style {
+        case .allDay:
+            Text(event.displayTitle).font(.caption.weight(.medium)).lineLimit(1)
+        case .timed where !isTwoLine:
+            HStack(spacing: 4) {
+                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(1).layoutPriority(1)
+                Text(startTime).font(.caption2).opacity(0.85).lineLimit(1)
+            }
+        case .timed:
+            VStack(alignment: .leading, spacing: 0) {
+                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(2)
+                Text(timeRange).font(.caption2).opacity(0.85).lineLimit(1)
+            }
+        }
+    }
+
+    /// The calendar's own text color; white if it has none. A dashed event has no fill, so it uses
+    /// the primary color to stay readable.
+    private var textColor: Color {
+        if event.myResponse == .needsAction { return .primary }
+        guard let hex = store.calendar(for: event)?.foregroundColor else { return .white }
+        return Color(hex: hex)
+    }
+
+    private var isTwoLine: Bool {
+        if case .timed(let height) = style { return height >= WeekMetrics.twoLineBlockHeight }
+        return false
+    }
+
+    private var startTime: String {
+        event.start.resolvedDate(in: .autoupdatingCurrent).formatted(.dateTime.hour().minute())
+    }
+
+    private var timeRange: String {
+        let start = event.start.resolvedDate(in: .autoupdatingCurrent)
+        let end = event.end.resolvedDate(in: .autoupdatingCurrent)
+        // An interval that crosses midnight would spell out both dates, which does not fit a block.
+        guard Calendar.autoupdatingCurrent.isDate(start, inSameDayAs: end) else {
+            let time = Date.FormatStyle.dateTime.hour().minute()
+            return "\(start.formatted(time)) – \(end.formatted(time))"
+        }
+        return (start..<max(start, end)).formatted(.interval.hour().minute())
+    }
+}
