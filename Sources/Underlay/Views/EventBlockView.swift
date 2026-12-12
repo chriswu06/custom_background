@@ -10,6 +10,8 @@ struct EventBlockView: View {
     let event: CalendarEvent
     let store: CalendarStore
     let style: Style
+    /// The preview of a drag always shows the whole time range.
+    var isGhost = false
 
     var body: some View {
         let color = Color(hex: store.colorHex(for: event))
@@ -40,8 +42,10 @@ struct EventBlockView: View {
             Text(event.displayTitle).font(.caption.weight(.medium)).lineLimit(1)
         case .timed where !isTwoLine:
             HStack(spacing: 4) {
-                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(1).layoutPriority(1)
-                Text(startTime).font(.caption2).opacity(0.85).lineLimit(1)
+                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(1)
+                    .layoutPriority(isGhost ? 0 : 1)
+                Text(isGhost ? timeRange : startTime).font(.caption2).opacity(0.85).lineLimit(1)
+                    .layoutPriority(isGhost ? 1 : 0)
             }
         case .timed:
             VStack(alignment: .leading, spacing: 0) {

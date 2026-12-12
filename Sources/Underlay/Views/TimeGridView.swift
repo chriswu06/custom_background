@@ -9,7 +9,15 @@ struct TimeGridView: View {
     let geometry: WeekGeometry
     let onEdit: (CalendarEvent) -> Void
     let onNewEvent: (Date) -> Void
+    let onDrop: (CalendarEvent, Date, Date) -> Void
 
+    @State private var openBlock: String?
+    /// The dragged event at the time it would land on; nil when nothing is being dragged.
+    @GestureState private var ghost: CalendarEvent?
+
+    /// Drags are measured in the event layer, so they hold when the grid scrolls.
+    private static let layerSpace = "events"
+    private static let viewportSpace = "grid"
     private let hourHeight = WeekMetrics.hourHeight
     private let gutter = WeekMetrics.gutterWidth
     private let lineInset = WeekMetrics.hourLineInset
@@ -17,6 +25,7 @@ struct TimeGridView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) { grid }
+                .coordinateSpace(.named(Self.viewportSpace))
                 .onAppear { proxy.scrollTo("hour-\(WeekMetrics.initialHour)", anchor: .top) }
         }
     }
@@ -38,7 +47,9 @@ struct TimeGridView: View {
             }
         }
         .padding(.bottom, lineInset)
-        .overlay(alignment: .topLeading) { eventLayer.padding(.top, lineInset) }
+        .overlay(alignment: .topLeading) {
+            GeometryReader { layer in eventLayer(layer) }.padding(.vertical, lineInset)
+        }
         .overlay(alignment: .topLeading) { nowLine.padding(.top, lineInset) }
     }
 
@@ -50,7 +61,7 @@ struct TimeGridView: View {
         return date.formatted(.dateTime.hour())
     }
 
-    private var eventLayer: some View {
+    private func eventLayer(_ layer: GeometryProxy) -> some View {
         let segments = layoutTimed(events, weekStart: store.weekStart, geometry: geometry)
         let byID = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ZStack(alignment: .topLeading) {
@@ -59,11 +70,13 @@ struct TimeGridView: View {
             // Keyed by event and day, so an open popover stays with its event across refreshes.
             ForEach(segments, id: \.blockID) { segment in
                 if let event = byID[segment.eventID] {
-                    block(event, segment)
+                    block(event, segment, layer)
                 }
             }
+            if let ghost { ghostBlocks(ghost) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .coordinateSpace(.named(Self.layerSpace))
     }
 
     private func openSlot(at location: CGPoint) {
@@ -73,20 +86,79 @@ struct TimeGridView: View {
                                       y: location.y, hourHeight: hourHeight))
     }
 
-    private func block(_ event: CalendarEvent, _ segment: TimedSegment) -> some View {
+    private func frame(of segment: TimedSegment) -> CGRect {
         let startMinutes = CGFloat(geometry.minutesFromMidnight(segment.start))
         // A segment that runs to midnight has end minutes 0, so measure it from its own length.
         let minutes = CGFloat(segment.end.timeIntervalSince(segment.start) / 60)
         let columnWidth = dayWidth / CGFloat(segment.columnCount)
-        let frame = CGRect(
+        return CGRect(
             x: gutter + CGFloat(segment.dayIndex) * dayWidth + CGFloat(segment.column) * columnWidth,
             y: startMinutes / 60 * hourHeight,
-            width: columnWidth - 2,
+            width: max(0, columnWidth - 2),
             height: max(18, minutes / 60 * hourHeight - 1))
+    }
+
+    private func block(_ event: CalendarEvent, _ segment: TimedSegment, _ layer: GeometryProxy) -> some View {
+        let frame = frame(of: segment)
         return EventBlockView(event: event, store: store, style: .timed(height: frame.height))
             .frame(width: frame.width, height: frame.height)
-            .opensDetail(of: event, store: store, onEdit: onEdit)
+            .opacity(ghost?.id == event.id ? 0.4 : 1)
+            .gesture(pointerGesture(event, segment, frame, layer))
+            .detailPopover(id: segment.blockID, openBlock: $openBlock, event: event, store: store, onEdit: onEdit)
             .offset(x: frame.minX, y: frame.minY)
+    }
+
+    private func ghostBlocks(_ ghost: CalendarEvent) -> some View {
+        ForEach(layoutTimed([ghost], weekStart: store.weekStart, geometry: geometry), id: \.blockID) { segment in
+            let frame = frame(of: segment)
+            EventBlockView(event: ghost, store: store, style: .timed(height: frame.height), isGhost: true)
+                .frame(width: frame.width, height: frame.height)
+                .shadow(radius: 3)
+                .offset(x: frame.minX, y: frame.minY)
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// One gesture for click, move and resize, told apart by distance and by where it starts.
+    private func pointerGesture(_ event: CalendarEvent, _ segment: TimedSegment, _ frame: CGRect,
+                                _ layer: GeometryProxy) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.layerSpace))
+            .updating($ghost) { value, ghost, _ in
+                ghost = dropped(event, segment, frame, value, layer)
+            }
+            .onEnded { value in
+                if DragMath.isClick(value.translation) {
+                    openBlock = segment.blockID
+                } else if let moved = dropped(event, segment, frame, value, layer) {
+                    onDrop(event, moved.start.resolvedDate(in: geometry.calendar),
+                           moved.end.resolvedDate(in: geometry.calendar))
+                }
+            }
+    }
+
+    /// The event where this drag would put it; nil for a click, for an event the user can't edit,
+    /// and while the pointer is above the grid, in the all-day row.
+    private func dropped(_ event: CalendarEvent, _ segment: TimedSegment, _ frame: CGRect,
+                         _ value: DragGesture.Value, _ layer: GeometryProxy) -> CalendarEvent? {
+        let viewportTop = -layer.frame(in: .named(Self.viewportSpace)).minY
+        guard !DragMath.isClick(value.translation), store.canEdit(event),
+              value.location.y >= viewportTop else { return nil }
+        let start = event.start.resolvedDate(in: geometry.calendar)
+        let end = event.end.resolvedDate(in: geometry.calendar)
+        var moved = (start: start, end: end)
+        // The bottom edge of an event that runs past midnight is in its last segment.
+        if !segment.continuesAfter, value.startLocation.y >= frame.maxY - DragMath.resizeZone {
+            moved.end = DragMath.droppedEnd(start: start, end: end, dy: value.translation.height,
+                                            hourHeight: hourHeight, geometry: geometry)
+        } else {
+            moved = DragMath.droppedTimed(start: start, end: end, translation: value.translation,
+                                          columnWidth: dayWidth, hourHeight: hourHeight,
+                                          weekStart: store.weekStart, geometry: geometry)
+        }
+        var ghost = event
+        ghost.start = .timed(moved.start, timeZone: geometry.calendar.timeZone)
+        ghost.end = .timed(moved.end, timeZone: geometry.calendar.timeZone)
+        return ghost
     }
 
     /// Redraws once a minute, and only draws in today's column.

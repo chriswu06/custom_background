@@ -53,7 +53,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let start = slot ?? Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0),
                                                               matchingPolicy: .nextTime) ?? Date()
                 self?.showEditor(store: store, draft: .new(start: start, calendarID: calendar.id), original: nil)
-            })
+            },
+            commitDrag: { event, start, end in Self.commitDrag(event, start: start, end: end, store: store) })
+    }
+
+    private static func commitDrag(_ event: CalendarEvent, start: Date, end: Date, store: CalendarStore) {
+        guard start != event.start.resolvedDate(in: .current) || end != event.end.resolvedDate(in: .current) else {
+            return
+        }
+        var scope = RecurrenceScope.thisEvent
+        if event.recurringEventId != nil {
+            guard let choice = Prompts.recurrenceScope(title: "Move recurring event") else { return }
+            scope = choice
+        }
+        var sendUpdates = SendUpdates.none
+        if !event.otherGuests.isEmpty {
+            guard let choice = Prompts.sendUpdates(title: "Send updates to guests?") else { return }
+            sendUpdates = choice
+        }
+        Task { await store.move(event, toStart: start, end: end, scope: scope, sendUpdates: sendUpdates) }
     }
 
     private func showEditor(store: CalendarStore, draft: EventDraft, original: CalendarEvent?) {

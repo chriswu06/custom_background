@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 import UnderlayCore
 
-/// What the week view asks its host to do. Tasks 13–15 fill these in.
+/// What the week view asks its host to do.
 struct WeekActions {
     /// Opens the editor for an existing event (from the detail popover).
     var editEvent: (CalendarEvent) -> Void = { _ in }
     /// `nil` opens a blank editor (from the header's "+").
     var newEvent: (Date?) -> Void = { _ in }
+    /// The event's new start and end; for an all-day event the end is exclusive.
     var commitDrag: (CalendarEvent, Date, Date) -> Void = { _, _, _ in }
 
     static var none: WeekActions { WeekActions() }
@@ -45,11 +46,11 @@ struct WeekView: View {
                 VStack(spacing: 0) {
                     dayLabels(days: days, dayWidth: dayWidth)
                     AllDayRowView(store: store, events: events, days: days, dayWidth: dayWidth,
-                                  geometry: geometry, onEdit: actions.editEvent)
+                                  geometry: geometry, onEdit: actions.editEvent, onDrop: actions.commitDrag)
                     Divider().opacity(0.4)
                     TimeGridView(store: store, events: events, days: days, dayWidth: dayWidth,
                                  geometry: geometry, onEdit: actions.editEvent,
-                                 onNewEvent: { actions.newEvent($0) })
+                                 onNewEvent: { actions.newEvent($0) }, onDrop: actions.commitDrag)
                 }
                 .padding(.horizontal, WeekMetrics.sidePadding)
             }

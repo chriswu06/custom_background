@@ -51,6 +51,61 @@ public enum DragMath {
         )
     }
 
+    /// `movedTimed` for a drop on the visible week: the start stays between midnight of the first
+    /// day and the last slot of the last day. An event that began before this week can stay where
+    /// it is or move right. Sideways drags keep an off-grid time.
+    public static func droppedTimed(
+        start: Date, end: Date, translation: CGSize, columnWidth: CGFloat, hourHeight: CGFloat,
+        weekStart: Date, geometry: WeekGeometry
+    ) -> (start: Date, end: Date) {
+        let calendar = geometry.calendar
+        let days = clampedDays(dayOffset(dx: translation.width, columnWidth: columnWidth),
+                               start: start, weekStart: weekStart, calendar: calendar)
+        guard !isWithinSnap(translation.height, hourHeight: hourHeight) else {
+            let newStart = calendar.date(byAdding: .day, value: days, to: start) ?? start
+            return (newStart, newStart.addingTimeInterval(end.timeIntervalSince(start)))
+        }
+        let moved = movedTimed(start: start, end: end,
+                               translation: CGSize(width: CGFloat(days) * columnWidth, height: translation.height),
+                               columnWidth: columnWidth, hourHeight: hourHeight, geometry: geometry)
+        let earliest = min(weekStart, calendar.startOfDay(for: start))
+        let lastDay = calendar.date(byAdding: .day, value: 6, to: weekStart) ?? weekStart
+        let latest = calendar.date(bySettingHour: 23, minute: 60 - snapMinutes, second: 0, of: lastDay) ?? lastDay
+        let newStart = min(max(moved.start, earliest), latest)
+        return (newStart, newStart.addingTimeInterval(end.timeIntervalSince(start)))
+    }
+
+    /// `resizedEnd` for a drop on the visible week: the end stops at the midnight that closes its day.
+    public static func droppedEnd(
+        start: Date, end: Date, dy: CGFloat, hourHeight: CGFloat, geometry: WeekGeometry
+    ) -> Date {
+        guard !isWithinSnap(dy, hourHeight: hourHeight) else { return end }
+        let calendar = geometry.calendar
+        let lastDay = calendar.startOfDay(for: end.addingTimeInterval(-1))
+        let midnight = calendar.date(byAdding: .day, value: 1, to: lastDay) ?? end
+        return min(resizedEnd(start: start, end: end, dy: dy, hourHeight: hourHeight, geometry: geometry), midnight)
+    }
+
+    /// `movedAllDay` for a drop on the visible week: the first day stays on it, as in `droppedTimed`.
+    public static func droppedAllDay(
+        start: Date, endExclusive: Date, dx: CGFloat, columnWidth: CGFloat,
+        weekStart: Date, geometry: WeekGeometry
+    ) -> (start: Date, endExclusive: Date) {
+        let days = clampedDays(dayOffset(dx: dx, columnWidth: columnWidth),
+                               start: start, weekStart: weekStart, calendar: geometry.calendar)
+        return movedAllDay(start: start, endExclusive: endExclusive, dayOffset: days, geometry: geometry)
+    }
+
+    private static func clampedDays(_ offset: Int, start: Date, weekStart: Date, calendar: Calendar) -> Int {
+        let startDay = calendar.dateComponents([.day], from: weekStart, to: calendar.startOfDay(for: start)).day ?? 0
+        return max(min(offset, 6 - startDay), min(0, -startDay))
+    }
+
+    /// True if a vertical drag is too short to reach the next grid line.
+    private static func isWithinSnap(_ dy: CGFloat, hourHeight: CGFloat) -> Bool {
+        abs(dy) * 60 * 2 < CGFloat(snapMinutes) * hourHeight
+    }
+
     private static func seconds(forDy dy: CGFloat, hourHeight: CGFloat) -> Int {
         guard hourHeight > 0 else { return 0 }
         return Int((dy / hourHeight * 3600).rounded())

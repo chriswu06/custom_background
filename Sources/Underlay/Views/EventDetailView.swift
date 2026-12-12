@@ -131,10 +131,10 @@ struct EventDetailView: View {
 }
 
 extension View {
-    /// Clicking shows the event's details in a popover anchored to this view.
-    func opensDetail(of event: CalendarEvent, store: CalendarStore,
-                     onEdit: @escaping (CalendarEvent) -> Void) -> some View {
-        modifier(DetailPopover(event: event, store: store, onEdit: onEdit))
+    /// Shows the event's details in a popover anchored to this view while `openBlock` is `id`.
+    func detailPopover(id: String, openBlock: Binding<String?>, event: CalendarEvent, store: CalendarStore,
+                       onEdit: @escaping (CalendarEvent) -> Void) -> some View {
+        modifier(DetailPopover(id: id, openBlock: openBlock, event: event, store: store, onEdit: onEdit))
     }
 }
 
@@ -143,17 +143,21 @@ struct DetailPopover: ViewModifier {
     /// True right after a popover closes, which is when the click that closed it arrives elsewhere.
     static var closedJustNow: Bool { Date().timeIntervalSince(lastClosed) < 0.4 }
 
+    let id: String
+    @Binding var openBlock: String?
     let event: CalendarEvent
     let store: CalendarStore
     let onEdit: (CalendarEvent) -> Void
-    @State private var isPresented = false
 
     func body(content: Content) -> some View {
+        let isPresented = Binding(get: { openBlock == id },
+                                  set: { if $0 { openBlock = id } else if openBlock == id { openBlock = nil } })
         content
-            .onTapGesture { isPresented = true }
-            .onChange(of: isPresented) { if !isPresented { Self.lastClosed = Date() } }
-            .popover(isPresented: $isPresented) {
-                EventDetailView(event: event, store: store, onEdit: onEdit) { isPresented = false }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { openBlock = id }
+            .onChange(of: isPresented.wrappedValue) { _, isOpen in if !isOpen { Self.lastClosed = Date() } }
+            .popover(isPresented: isPresented) {
+                EventDetailView(event: event, store: store, onEdit: onEdit) { isPresented.wrappedValue = false }
             }
     }
 }
