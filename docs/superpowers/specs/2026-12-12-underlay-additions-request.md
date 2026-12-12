@@ -10,8 +10,7 @@ Status: requested 2026-12-12, not yet designed or planned. Starts after the cale
 - Never off screen: on drop, and whenever a display is added, removed or changes size, snap it fully back inside
   the visible screen area. Add a menu bar item that resets its position.
 - Keep ⌥⌘K as the default shortcut, and add a setting that lets the user pick their own.
-- Desktop widgets: in Translucent mode the calendar sits above macOS desktop widgets, with clicks passing through
-  it. In Invisible mode the widgets show as usual.
+- Desktop widgets: replaced by item 1 of the second message below.
 
 ## New panels, switched with the left and right arrow keys once the app is in Front mode
 
@@ -27,3 +26,24 @@ Status: requested 2026-12-12, not yet designed or planned. Starts after the cale
 
 The goal is for other people to use it too, through a GitHub release and later a Homebrew install. Keep that in
 mind, but don't set up signing or Google verification yet.
+
+## Second message (same day)
+
+1. Desktop widgets: in Invisible mode, macOS desktop widgets show as usual. In Translucent and Front modes, hide the
+   desktop widgets, and bring them back when switching to Invisible or quitting. This replaces the earlier note about
+   the calendar sitting above widgets. If there's no reliable way to hide them, say so.
+2. Translucent look: keep the current see-through look, with no blur.
+3. Translucency slider in settings: it changes Translucent mode only, never Front, so ⌥⌘K always brings the calendar
+   up at full strength. Its lowest setting is 10%. The menu bar icon can also open the calendar.
+4. Messages reactions and edits: at launch, check whether the Accessibility automation still works, and hide those
+   controls if it breaks, while reading and sending keep working. Add in-app updates (for example Sparkle) so fixes
+   after a macOS update reach users automatically.
+5. Settings window, with no separate profile:
+   - Account: signed-in Google account, sign out, which calendars to show.
+   - Appearance: light, dark or match the Mac; the translucency slider; 12 or 24 hour time; which day the week starts.
+   - Shortcuts: change ⌥⌘K and the panel-switching keys.
+   - Panels: turn Terminal, Messages, VS Code and Claude on or off, and set their order.
+   - Permissions: show whether Full Disk Access and Accessibility are on, with a button to open each.
+   - General: launch at login, check for updates.
+
+Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Front in the current code.
