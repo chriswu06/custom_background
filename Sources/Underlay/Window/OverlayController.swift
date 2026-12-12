@@ -5,7 +5,14 @@ import UnderlayCore
 @MainActor
 final class OverlayController: NSObject, NSWindowDelegate {
     private let settings: AppSettings
-    private let store: CalendarStore
+    /// The calendar to keep in sync while the overlay is visible; nil while signed out.
+    var store: CalendarStore? {
+        didSet {
+            guard store !== oldValue else { return }
+            oldValue?.stopPolling()
+            if visibility != .hidden { store?.startPolling() }
+        }
+    }
     private let panel: OverlayPanel
     /// True while the controller itself moves the panel, so those moves are not saved as user choices.
     private var isSettingFrame = false
@@ -16,9 +23,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
         didSet { applyVisibility(from: oldValue) }
     }
 
-    init(settings: AppSettings, store: CalendarStore, rootView: AnyView) {
+    init(settings: AppSettings, rootView: AnyView) {
         self.settings = settings
-        self.store = store
         let frame = resolvePanelFrame(saved: settings.panelFrame, visibleFrame: Self.primaryVisibleFrame())
         panel = OverlayPanel(contentRect: frame)
         super.init()
@@ -66,7 +72,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func refreshNow() {
-        Task { await store.refresh() }
+        Task { await store?.refresh() }
     }
 
     // MARK: Window delegate
@@ -112,16 +118,16 @@ final class OverlayController: NSObject, NSWindowDelegate {
         switch visibility {
         case .hidden:
             panel.orderOut(nil)
-            store.stopPolling()
+            store?.stopPolling()
         case .desktop:
             panel.level = Self.desktopLevel
             panel.orderFront(nil)
-            store.startPolling()
+            store?.startPolling()
         case .front:
             panel.level = .floating
             panel.makeKeyAndOrderFront(nil)
             NSApp.activate()
-            store.startPolling() // from Hidden this starts with a refresh
+            store?.startPolling() // from Hidden this starts with a refresh
             if previous != .hidden { refreshNow() }
         }
     }

@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let snapshotPath: String?
     private let settings = AppSettings()
     private let auxWindows = AuxWindows()
-    private var store: CalendarStore?
+    private var account: AccountSession?
     private var controller: OverlayController?
     private var menuBar: MenuBarController?
     private var hotKey: HotKey?
@@ -21,25 +21,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let geometry = WeekGeometry(calendar: .current)
-        let service: any CalendarService = demo
-            ? DemoCalendarService(now: Date(), geometry: geometry)
-            : EmptyCalendarService()
-        let store = CalendarStore(service: service, geometry: geometry)
-        if let snapshotPath {
-            Task { await Snapshot.write(store: store, to: snapshotPath) }
-            return
+        if demo {
+            let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry)
+            if let snapshotPath {
+                Task { await Snapshot.write(store: store, to: snapshotPath) }
+                return
+            }
+            startOverlay(content: AnyView(WeekView(store: store, actions: actions(for: store))))
+            use(store)
+        } else {
+            let account = AccountSession(
+                configDirectory: ClientConfigStore.defaultDirectory, tokens: KeychainRefreshTokenStore(),
+                transport: URLSession.shared, geometry: geometry,
+                openURL: { [weak self] url in await self?.openInBrowser(url) })
+            account.onStoreChange = { [weak self] store in self?.use(store) }
+            self.account = account
+            startOverlay(content: AnyView(AccountView(account: account) { [weak self] store in
+                self?.actions(for: store) ?? .none
+            }))
+            Task { await account.start() }
         }
-        store.hiddenCalendarIDs = settings.hiddenCalendarIDs
+    }
+
+    private func startOverlay(content: AnyView) {
         NSApp.mainMenu = EditMenu.make()
-        let controller = OverlayController(settings: settings, store: store,
-                                           rootView: AnyView(WeekView(store: store, actions: actions(for: store))))
-        self.store = store
+        let controller = OverlayController(settings: settings, rootView: content)
         self.controller = controller
-        menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, showsSignIn: !demo)
+        menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, settings: settings, account: account)
         let hotKey = HotKey { [weak controller] in controller?.cycle() }
         self.hotKey = hotKey
         menuBar?.hotKey = hotKey
         controller.visibility = settings.visibility
+    }
+
+    /// Points the overlay at another account's calendar, or at none after signing out.
+    private func use(_ store: CalendarStore?) {
+        store?.hiddenCalendarIDs = settings.hiddenCalendarIDs
+        controller?.store = store
+        // These windows belong to the previous store.
+        auxWindows.close(id: "editor")
+        auxWindows.close(id: "calendars")
+    }
+
+    private func openInBrowser(_ url: URL) {
+        // In Front the overlay would cover the browser.
+        if controller?.visibility == .front { controller?.visibility = .desktop }
+        NSWorkspace.shared.open(url)
     }
 
     private func actions(for store: CalendarStore) -> WeekActions {

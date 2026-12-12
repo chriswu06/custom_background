@@ -3,19 +3,24 @@ import SwiftUI
 import UnderlayCore
 
 @MainActor
-final class MenuBarController: NSObject, NSMenuDelegate {
+final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let controller: OverlayController
     private let auxWindows: AuxWindows
-    private let showsSignIn: Bool
+    private let settings: AppSettings
+    /// Nil in demo mode, which has no account.
+    private let account: AccountSession?
+    private let accountItem = NSMenuItem(title: "Sign In…", action: #selector(showSignIn), keyEquivalent: "")
     /// Set after creation; when its registration failed the menu does not advertise the shortcut.
     var hotKey: HotKey?
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
-    init(controller: OverlayController, auxWindows: AuxWindows, showsSignIn: Bool) {
+    init(controller: OverlayController, auxWindows: AuxWindows, settings: AppSettings,
+         account: AccountSession?) {
         self.controller = controller
         self.auxWindows = auxWindows
-        self.showsSignIn = showsSignIn
+        self.settings = settings
+        self.account = account
         super.init()
         statusItem.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
         statusItem.menu = buildMenu()
@@ -36,8 +41,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item("Calendars…", #selector(openCalendars)))
         menu.addItem(item("Settings…", #selector(openSettings)))
         menu.addItem(.separator())
-        if showsSignIn {
-            menu.addItem(item("Sign In…", #selector(openSignIn)))
+        if account != nil {
+            accountItem.target = self
+            menu.addItem(accountItem)
             menu.addItem(.separator())
         }
         menu.addItem(item("Quit Underlay", #selector(NSApplication.terminate(_:)), key: "q", target: NSApp))
@@ -52,8 +58,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     // MARK: NSMenuDelegate
 
-    /// Updates the check marks and puts the global-shortcut hint on the next state in the cycle.
+    /// Updates the check marks and the account item, and puts the global-shortcut hint on the next state in the cycle.
     func menuNeedsUpdate(_ menu: NSMenu) {
+        let isSignedIn = account?.phase == .signedIn
+        accountItem.title = isSignedIn ? "Sign Out" : "Sign In…"
+        accountItem.action = isSignedIn ? #selector(signOut) : #selector(showSignIn)
         let current = controller.visibility
         for (state, item) in visibilityItems {
             item.state = state == current ? .on : .off
@@ -63,6 +72,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             } else {
                 item.keyEquivalent = ""
             }
+        }
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(refresh), #selector(openCalendars): controller.store != nil
+        default: true
         }
     }
 
@@ -76,14 +92,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func refresh() { controller.refreshNow() }
 
     @objc private func openCalendars() {
-        auxWindows.show(id: "calendars", title: "Calendars", size: CGSize(width: 320, height: 240), content: Color.clear)
+        guard let store = controller.store else { return }
+        auxWindows.show(id: "calendars", title: "Calendars", size: CGSize(width: 340, height: 380),
+                        content: CalendarsView(store: store, settings: settings))
     }
 
     @objc private func openSettings() {
-        auxWindows.show(id: "settings", title: "Settings", size: CGSize(width: 360, height: 240), content: Color.clear)
+        let view = SettingsView(opacity: settings.opacity) { [controller] in controller.setOpacity($0) }
+        auxWindows.show(id: "settings", title: "Settings", size: CGSize(width: 460, height: 290), content: view)
     }
 
-    @objc private func openSignIn() {
-        auxWindows.show(id: "signin", title: "Sign In", size: CGSize(width: 360, height: 200), content: Color.clear)
+    /// The sign-in steps are in the overlay itself.
+    @objc private func showSignIn() { controller.visibility = .front }
+
+    @objc private func signOut() {
+        Task { await account?.signOut() }
     }
 }
