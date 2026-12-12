@@ -30,8 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         store.hiddenCalendarIDs = settings.hiddenCalendarIDs
+        NSApp.mainMenu = EditMenu.make()
         let controller = OverlayController(settings: settings, store: store,
-                                           rootView: AnyView(WeekView(store: store, actions: .none)))
+                                           rootView: AnyView(WeekView(store: store, actions: actions(for: store))))
         self.store = store
         self.controller = controller
         menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, showsSignIn: !demo)
@@ -39,6 +40,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.hotKey = hotKey
         menuBar?.hotKey = hotKey
         controller.visibility = settings.visibility
+    }
+
+    private func actions(for store: CalendarStore) -> WeekActions {
+        WeekActions(
+            editEvent: { [weak self] event in
+                self?.showEditor(store: store, draft: EventDraft(event: event, calendar: .current), original: event)
+            },
+            newEvent: { [weak self] slot in
+                let writable = store.calendars.filter(\.isWritable)
+                guard let calendar = writable.first(where: { $0.primary == true }) ?? writable.first else { return }
+                let start = slot ?? Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0),
+                                                              matchingPolicy: .nextTime) ?? Date()
+                self?.showEditor(store: store, draft: .new(start: start, calendarID: calendar.id), original: nil)
+            })
+    }
+
+    private func showEditor(store: CalendarStore, draft: EventDraft, original: CalendarEvent?) {
+        let editor = EventEditorView(draft: draft, original: original, store: store) { [weak self] in
+            self?.auxWindows.close(id: "editor")
+        }
+        auxWindows.show(id: "editor", title: original == nil ? "New Event" : "Edit Event",
+                        size: CGSize(width: 460, height: 560), content: editor)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

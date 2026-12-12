@@ -31,4 +31,12 @@ public struct WeekGeometry: Sendable {
         let c = calendar.dateComponents([.hour, .minute], from: date)
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
+
+
+    /// The hour of the empty slot at `y` points below midnight in a day column, as wall-clock time.
+    public func slotStart(weekStart: Date, dayIndex: Int, y: Double, hourHeight: Double) -> Date {
+        let day = days(from: weekStart)[min(max(dayIndex, 0), 6)]
+        let hour = min(max(Int((y / hourHeight).rounded(.down)), 0), 23)
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
 }

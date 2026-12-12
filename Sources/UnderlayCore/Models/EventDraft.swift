@@ -51,10 +51,30 @@ public struct EventDraft: Equatable, Sendable {
         self.init(title: event.summary ?? "", calendarID: event.calendarID, isAllDay: allDay,
                   start: start, end: end,
                   repeatRule: event.recurringEventId != nil ? nil : SimpleRepeat(recurrence: event.recurrence),
-                  location: event.location ?? "", notes: event.description ?? "",
+                  location: event.location ?? "", notes: plainDescription(event.description ?? ""),
                   guests: (event.attendees ?? []).filter { $0.isSelf != true }.map(\.email),
                   addMeet: hasMeet, hasExistingMeet: hasMeet,
                   isRecurringInstance: event.recurringEventId != nil)
+    }
+
+    /// Moves the start and carries the end along, keeping the length (in whole days when all-day).
+    public mutating func moveStart(to newStart: Date, calendar: Calendar) {
+        if isAllDay {
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
+                                               to: calendar.startOfDay(for: end)).day ?? 0
+            end = calendar.date(byAdding: .day, value: max(0, days), to: newStart) ?? newStart
+        } else {
+            end = newStart.addingTimeInterval(max(0, end.timeIntervalSince(start)))
+        }
+        start = newStart
+    }
+
+    /// Turning all-day off on an event that has no times gives it 9:00–10:00.
+    public mutating func setAllDay(_ allDay: Bool, calendar: Calendar) {
+        isAllDay = allDay
+        guard !allDay, end <= start else { return }
+        start = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: start) ?? start
+        end = start.addingTimeInterval(3600)
     }
 
     private var normalizedGuests: [String] {
@@ -69,7 +89,10 @@ public struct EventDraft: Equatable, Sendable {
         var body = EventBody()
         body.summary = title
         body.location = Self.text(location, replacing: original?.location)
-        body.description = Self.text(notes, replacing: original?.description)
+        // `notes` is the description as plain text. If it was not edited, leave the original's HTML alone.
+        if original?.description.map(plainDescription) != notes {
+            body.description = Self.text(notes, replacing: original?.description)
+        }
 
         if isAllDay {
             body.start = .allDay(start, calendar: calendar)

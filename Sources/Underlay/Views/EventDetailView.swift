@@ -138,7 +138,11 @@ extension View {
     }
 }
 
-private struct DetailPopover: ViewModifier {
+struct DetailPopover: ViewModifier {
+    private static var lastClosed = Date.distantPast
+    /// True right after a popover closes, which is when the click that closed it arrives elsewhere.
+    static var closedJustNow: Bool { Date().timeIntervalSince(lastClosed) < 0.4 }
+
     let event: CalendarEvent
     let store: CalendarStore
     let onEdit: (CalendarEvent) -> Void
@@ -147,6 +151,7 @@ private struct DetailPopover: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onTapGesture { isPresented = true }
+            .onChange(of: isPresented) { if !isPresented { Self.lastClosed = Date() } }
             .popover(isPresented: $isPresented) {
                 EventDetailView(event: event, store: store, onEdit: onEdit) { isPresented = false }
             }

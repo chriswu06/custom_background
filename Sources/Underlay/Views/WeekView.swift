@@ -48,7 +48,8 @@ struct WeekView: View {
                                   geometry: geometry, onEdit: actions.editEvent)
                     Divider().opacity(0.4)
                     TimeGridView(store: store, events: events, days: days, dayWidth: dayWidth,
-                                 geometry: geometry, onEdit: actions.editEvent)
+                                 geometry: geometry, onEdit: actions.editEvent,
+                                 onNewEvent: { actions.newEvent($0) })
                 }
                 .padding(.horizontal, WeekMetrics.sidePadding)
             }

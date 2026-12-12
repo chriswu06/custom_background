@@ -8,6 +8,7 @@ struct TimeGridView: View {
     let dayWidth: CGFloat
     let geometry: WeekGeometry
     let onEdit: (CalendarEvent) -> Void
+    let onNewEvent: (Date) -> Void
 
     private let hourHeight = WeekMetrics.hourHeight
     private let gutter = WeekMetrics.gutterWidth
@@ -53,6 +54,8 @@ struct TimeGridView: View {
         let segments = layoutTimed(events, weekStart: store.weekStart, geometry: geometry)
         let byID = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ZStack(alignment: .topLeading) {
+            Color.clear.contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { location in openSlot(at: location) }
             // Keyed by event and day, so an open popover stays with its event across refreshes.
             ForEach(segments, id: \.blockID) { segment in
                 if let event = byID[segment.eventID] {
@@ -61,6 +64,13 @@ struct TimeGridView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func openSlot(at location: CGPoint) {
+        // A click that closes an open popover only closes it.
+        guard location.x >= gutter, dayWidth > 0, !DetailPopover.closedJustNow else { return }
+        onNewEvent(geometry.slotStart(weekStart: store.weekStart, dayIndex: Int((location.x - gutter) / dayWidth),
+                                      y: location.y, hourHeight: hourHeight))
     }
 
     private func block(_ event: CalendarEvent, _ segment: TimedSegment) -> some View {
