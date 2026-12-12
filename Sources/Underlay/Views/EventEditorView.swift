@@ -6,6 +6,8 @@ struct EventEditorView: View {
     /// Nil when creating.
     let original: CalendarEvent?
     let store: CalendarStore
+    /// Called as soon as there is something to lose by closing the editor.
+    let onEdited: () -> Void
     let close: () -> Void
 
     @State private var guestText = ""
@@ -47,6 +49,8 @@ struct EventEditorView: View {
             .padding(12)
         }
         .frame(width: 460, height: 560)
+        .onChange(of: draft) { onEdited() }
+        .onChange(of: guestText) { onEdited() }
     }
 
     private var dateComponents: DatePickerComponents { draft.isAllDay ? .date : [.date, .hourAndMinute] }

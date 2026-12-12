@@ -9,6 +9,7 @@ public final class CalendarStore {
     public private(set) var eventColors: [String: ColorDefinition] = [:]
     public private(set) var events: [CalendarEvent] = []
     public private(set) var weekStart: Date
+    public private(set) var geometry: WeekGeometry
     public private(set) var isLoading = false
     public private(set) var banner: String?
     /// Calendars the user has switched off. The app persists this.
@@ -17,7 +18,6 @@ public final class CalendarStore {
     @ObservationIgnored public var onSignedOut: (() -> Void)?
 
     @ObservationIgnored private let service: any CalendarService
-    @ObservationIgnored private let geometry: WeekGeometry
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let pollInterval: Duration
     /// Bumped by every refresh start and every completed write; a refresh writes state only if
@@ -126,6 +126,14 @@ public final class CalendarStore {
     public func showPreviousWeek() { show(week: shiftedWeek(by: -7)) }
     public func showToday() { show(week: geometry.weekStart(containing: now())) }
 
+    /// Switches to another time zone or first weekday, keeping the week on screen.
+    public func use(_ geometry: WeekGeometry) {
+        // The middle of the shown week, so a few hours' difference can't land in its neighbor.
+        let midweek = self.geometry.calendar.date(byAdding: .hour, value: 84, to: weekStart) ?? weekStart
+        self.geometry = geometry
+        show(week: geometry.weekStart(containing: midweek))
+    }
+
     private func shiftedWeek(by days: Int) -> Date {
         geometry.calendar.date(byAdding: .day, value: days, to: weekStart) ?? weekStart
     }
@@ -166,6 +174,7 @@ public final class CalendarStore {
             writeLanded()
             events.removeAll { $0.id == placeholder.id }
             upsert(created)
+            if repeats(body) { await refresh() }
         } catch {
             rollBack(snapshot, after: error)
         }
@@ -183,6 +192,7 @@ public final class CalendarStore {
                                                       body: body, sendUpdates: sendUpdates)
                 writeLanded()
                 upsert(patched)
+                if repeats(body) { await refresh() }
                 return
             }
             let master = try await service.event(calendarID: event.calendarID, eventID: seriesID)
@@ -280,6 +290,9 @@ public final class CalendarStore {
     private func writeLanded() {
         generation += 1
     }
+
+    /// Google answers a repeating event with its series; only a new fetch has the instances.
+    private func repeats(_ body: EventBody) -> Bool { body.recurrence?.isEmpty == false }
 
     static let placeholderPrefix = "local-"
 

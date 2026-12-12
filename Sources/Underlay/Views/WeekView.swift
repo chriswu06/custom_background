@@ -31,7 +31,7 @@ struct WeekView: View {
     @Bindable var store: CalendarStore
     var actions: WeekActions = .none
 
-    private let geometry = WeekGeometry(calendar: .autoupdatingCurrent)
+    private var geometry: WeekGeometry { store.geometry }
 
     var body: some View {
         let days = geometry.days(from: store.weekStart)

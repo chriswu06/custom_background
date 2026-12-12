@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: OverlayController?
     private var menuBar: MenuBarController?
     private var hotKey: HotKey?
+    private var editorHasEdits = false
 
     init(demo: Bool, snapshotPath: String? = nil) {
         self.demo = demo
@@ -32,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             let account = AccountSession(
                 configDirectory: ClientConfigStore.defaultDirectory, tokens: KeychainRefreshTokenStore(),
-                transport: URLSession.shared, geometry: geometry,
+                transport: URLSession.underlay, geometry: geometry,
                 openURL: { [weak self] url in await self?.openInBrowser(url) })
             account.onStoreChange = { [weak self] store in self?.use(store) }
             self.account = account
@@ -52,6 +53,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.hotKey = hotKey
         menuBar?.hotKey = hotKey
         controller.visibility = settings.visibility
+        for name in [Notification.Name.NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.calendarSettingsChanged() }
+            }
+        }
+    }
+
+    /// The user traveled, or changed the region's first weekday.
+    private func calendarSettingsChanged() {
+        NSTimeZone.resetSystemTimeZone()
+        let geometry = WeekGeometry(calendar: .current)
+        account?.geometry = geometry
+        controller?.store?.use(geometry)
     }
 
     /// Points the overlay at another account's calendar, or at none after signing out.
@@ -102,9 +116,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showEditor(store: CalendarStore, draft: EventDraft, original: CalendarEvent?) {
-        let editor = EventEditorView(draft: draft, original: original, store: store) { [weak self] in
-            self?.auxWindows.close(id: "editor")
-        }
+        // Another click must not throw away what is being typed.
+        if editorHasEdits, auxWindows.reveal(id: "editor") { return }
+        editorHasEdits = false
+        let editor = EventEditorView(draft: draft, original: original, store: store,
+                                     onEdited: { [weak self] in self?.editorHasEdits = true },
+                                     close: { [weak self] in self?.auxWindows.close(id: "editor") })
         auxWindows.show(id: "editor", title: original == nil ? "New Event" : "Edit Event",
                         size: CGSize(width: 460, height: 560), content: editor)
     }

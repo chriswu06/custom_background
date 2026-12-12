@@ -12,3 +12,14 @@ extension URLSession: HTTPTransport {
         return (data, http)
     }
 }
+
+extension URLSession {
+    /// Keeps nothing on disk. The shared session may cache calendar data together with the request
+    /// that fetched it, which carries the access token.
+    public static let underlay: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+}

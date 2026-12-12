@@ -28,6 +28,14 @@ final class AuxWindows {
         NSApp.activate()
     }
 
+    /// Brings a window that is already open to the front as it is. False if it is closed.
+    func reveal(id: String) -> Bool {
+        guard let panel = panels[id], panel.isVisible else { return false }
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        return true
+    }
+
     func close(id: String) {
         panels[id]?.close()
     }

@@ -25,7 +25,8 @@ public final class AccountSession {
     @ObservationIgnored private let configDirectory: URL
     @ObservationIgnored private let tokens: any RefreshTokenStore
     @ObservationIgnored private let transport: any HTTPTransport
-    @ObservationIgnored private let geometry: WeekGeometry
+    /// For the next sign-in's store; a signed-in store is told separately.
+    @ObservationIgnored public var geometry: WeekGeometry
     @ObservationIgnored private let openURL: @Sendable (URL) async -> Void
     @ObservationIgnored private var account: (config: OAuthClientConfig, auth: AuthSession)?
     @ObservationIgnored private var attempt: Task<Void, any Error>?
