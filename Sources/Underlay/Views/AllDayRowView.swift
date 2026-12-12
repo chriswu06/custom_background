@@ -7,7 +7,7 @@ struct AllDayRowView: View {
     let days: [Date]
     let dayWidth: CGFloat
     let geometry: WeekGeometry
-    let onOpen: (CalendarEvent, CGRect) -> Void
+    let onEdit: (CalendarEvent) -> Void
 
     var body: some View {
         let segments = layoutAllDay(events, weekStart: store.weekStart, geometry: geometry)
@@ -35,7 +35,7 @@ struct AllDayRowView: View {
         let frame = CGRect(x: x, y: y, width: width, height: WeekMetrics.allDayRowHeight - 2)
         return EventBlockView(event: event, store: store, style: .allDay)
             .frame(width: frame.width, height: frame.height)
+            .opensDetail(of: event, store: store, onEdit: onEdit)
             .offset(x: frame.minX, y: frame.minY)
-            .onTapGesture { onOpen(event, frame) }
     }
 }

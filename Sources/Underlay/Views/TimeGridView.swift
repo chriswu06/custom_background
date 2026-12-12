@@ -7,7 +7,7 @@ struct TimeGridView: View {
     let days: [Date]
     let dayWidth: CGFloat
     let geometry: WeekGeometry
-    let onOpen: (CalendarEvent, CGRect) -> Void
+    let onEdit: (CalendarEvent) -> Void
 
     private let hourHeight = WeekMetrics.hourHeight
     private let gutter = WeekMetrics.gutterWidth
@@ -53,7 +53,8 @@ struct TimeGridView: View {
         let segments = layoutTimed(events, weekStart: store.weekStart, geometry: geometry)
         let byID = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ZStack(alignment: .topLeading) {
-            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+            // Keyed by event and day, so an open popover stays with its event across refreshes.
+            ForEach(segments, id: \.blockID) { segment in
                 if let event = byID[segment.eventID] {
                     block(event, segment)
                 }
@@ -74,8 +75,8 @@ struct TimeGridView: View {
             height: max(18, minutes / 60 * hourHeight - 1))
         return EventBlockView(event: event, store: store, style: .timed(height: frame.height))
             .frame(width: frame.width, height: frame.height)
+            .opensDetail(of: event, store: store, onEdit: onEdit)
             .offset(x: frame.minX, y: frame.minY)
-            .onTapGesture { onOpen(event, frame) }
     }
 
     /// Redraws once a minute, and only draws in today's column.
@@ -95,4 +96,8 @@ struct TimeGridView: View {
         }
         .allowsHitTesting(false)
     }
+}
+
+private extension TimedSegment {
+    var blockID: String { "\(eventID)#\(dayIndex)" }
 }
