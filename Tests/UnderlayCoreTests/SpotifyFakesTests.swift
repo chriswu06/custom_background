@@ -48,7 +48,8 @@ final class FakeSpotifyService: SpotifyService {
         var calls: [String] = []
         var saved: Set<String> = []
         var sizes: [SpotifyListSource: Int] = [:]
-        var playlists: [SpotifyItem] = []
+        /// Short lists by name.
+        var lists: [SpotifyListSource: [SpotifyItem]] = [:]
     }
     private let state = OSAllocatedUnfairLock(initialState: State())
 
@@ -80,7 +81,7 @@ final class FakeSpotifyService: SpotifyService {
     func page(_ source: SpotifyListSource, next: URL?) async throws -> SpotifyPage {
         let offset = next.flatMap { Int($0.lastPathComponent) } ?? 0
         let state = try log("page \(Self.name(source)) \(offset)")
-        if source == .playlists { return SpotifyPage(items: state.playlists, positions: Array(state.playlists.indices)) }
+        if let items = state.lists[source] { return SpotifyPage(items: items, positions: Array(items.indices)) }
         let size = state.sizes[source] ?? 0
         let places = Array(offset..<min(size, offset + 50))
         return SpotifyPage(items: places.map { .song("\($0)") }, positions: places,
