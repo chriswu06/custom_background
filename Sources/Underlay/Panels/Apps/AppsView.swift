@@ -98,10 +98,9 @@ private struct AppTile: View {
                 Text(app.name)
                     .font(.callout)
                     .multilineTextAlignment(.center)
-                    // A single long word would be broken with a hyphen.
-                    .lineLimit(app.name.contains(where: { $0 == " " || $0 == "-" }) ? 2 : 1)
-                    .minimumScaleFactor(0.8)
-                    .frame(height: 32, alignment: .top)
+                    .lineLimit(hasSeveralWords ? 2 : 1)
+                    .minimumScaleFactor(hasSeveralWords ? 1 : 0.8)
+                    .frame(height: 36, alignment: .top)
             }
             .padding(.horizontal, 4)
             .padding(.top, 8)
@@ -130,6 +129,9 @@ private struct AppTile: View {
             RoundedRectangle(cornerRadius: 14).fill(.quaternary).padding(6)
         }
     }
+
+    /// A single long word gets smaller instead of a second line, where it would be broken with a hyphen.
+    private var hasSeveralWords: Bool { app.name.contains { $0 == " " || $0 == "-" } }
 
     private var background: Color {
         isSelected ? .accentColor.opacity(0.3) : .primary.opacity(isHovered ? 0.08 : 0)
