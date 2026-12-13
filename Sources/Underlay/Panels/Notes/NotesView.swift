@@ -79,27 +79,31 @@ struct NotesView: View {
     private var list: some View {
         let items = store.items(state.list)
         let hasNew = state.list == .general ? store.newNote != nil : store.newCodingNote != nil
-        return ScrollViewReader { scroll in
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    if state.list == .general {
-                        if store.newNote != nil { NewNoteCard(store: store).id("new") }
-                    } else if store.newCodingNote != nil {
-                        NewCodingNoteCard(store: store).id("new")
+        return GeometryReader { area in
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        if state.list == .general {
+                            if store.newNote != nil { NewNoteCard(store: store).id("new") }
+                        } else if store.newCodingNote != nil {
+                            NewCodingNoteCard(store: store).id("new")
+                        }
+                        ForEach(items) { item in
+                            NoteCard(item: item, store: store, showTranslucent: showTranslucent)
+                        }
+                        if items.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 48) }
                     }
-                    ForEach(items) { item in
-                        NoteCard(item: item, store: store, showTranslucent: showTranslucent)
-                    }
-                    if items.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 48) }
+                    .frame(maxWidth: Self.columnWidth)
+                    .padding(.horizontal, 16)
+                    .padding(.top, hasMessages ? 8 : 0)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .top)
+                    // A click beside the notes ends typing.
+                    .contentShape(.rect)
+                    .onTapGesture { state.endTyping() }
                 }
-                .frame(maxWidth: Self.columnWidth)
-                .padding(.horizontal, 16)
-                .padding(.top, hasMessages ? 8 : 0)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity)
+                .onChange(of: hasNew) { if hasNew { scroll.scrollTo("new", anchor: .top) } }
             }
-            .background { Color.clear.contentShape(.rect).onTapGesture { state.endTyping() } }
-            .onChange(of: hasNew) { if hasNew { scroll.scrollTo("new", anchor: .top) } }
         }
     }
 
