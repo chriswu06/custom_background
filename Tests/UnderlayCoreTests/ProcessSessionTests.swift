@@ -51,6 +51,9 @@ import Testing
         ProcessSession.end([.init(id: pid)], grace: .seconds(3))
         // It doesn't wait for this program to take note of the end.
         #expect(began.duration(to: .now) < .seconds(2))
+        // The job was asked to end as well, but nobody waits for it.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !ProcessSession(id: pid).members.isEmpty, ContinuousClock.now < deadline { usleep(10_000) }
         #expect(ProcessSession(id: pid).members.isEmpty)
         #expect(reap(pid) == SIGHUP)
     }
@@ -61,6 +64,19 @@ import Testing
         ProcessSession.end([.init(id: pid)], grace: .milliseconds(200))
         #expect(began.duration(to: .now) < .seconds(2))
         #expect(reap(pid) == SIGKILL)
+    }
+
+    /// As `nohup` does, and as in macOS's own Terminal.
+    @Test func aBackgroundJobThatIgnoresTheRequestGoesOn() throws {
+        let pid = try start("exec 2>/dev/null; set -m; (trap '' HUP; while :; do sleep 0.05; done) & echo; wait")
+        // The group, since its `sleep` is a new process each time.
+        let job = try #require(ProcessSession(id: pid).members.map { getpgid($0) }.first { $0 != pid && $0 > 1 })
+        defer { kill(-job, SIGKILL) }
+        let began = ContinuousClock.now
+        ProcessSession.end([.init(id: pid)], grace: .seconds(3))
+        #expect(began.duration(to: .now) < .seconds(2))
+        #expect(reap(pid) == SIGHUP)
+        #expect(kill(-job, 0) == 0)
     }
 
     @Test func endingNothingReturnsAtOnce() {

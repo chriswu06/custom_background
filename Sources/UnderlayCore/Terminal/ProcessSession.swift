@@ -15,17 +15,28 @@ public struct ProcessSession: Equatable, Sendable {
         return Self.all().filter { getsid($0) == id && !RunningProcess(id: $0).hasEnded }
     }
 
-    /// Asks every process group to end, waits up to `grace` for all together, then kills what is left.
+    /// The process groups the user sees running: the first program's, and the one in the foreground.
+    private var mainGroups: Set<pid_t> {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(id, PROC_PIDTBSDINFO, 1, &info, size) == size, info.e_tdev != UInt32.max,
+              let foreground = pid_t(exactly: info.e_tpgid), foreground > 1 else { return [id] }
+        return [id, foreground]
+    }
+
+    /// Asks every process group to end and waits up to `grace` for all together. Then it kills what is left
+    /// of the main ones. A background job that ignores the request was told to go on, such as by `nohup`.
     public static func end(_ sessions: [ProcessSession], grace: Duration) {
+        let main = sessions.reduce(into: Set<pid_t>()) { $0.formUnion($1.mainGroups) }
         guard sessions.signal(SIGHUP) else { return }
         // A stopped job can't react until it goes on.
         _ = sessions.signal(SIGCONT)
         let deadline = ContinuousClock.now + grace
         while ContinuousClock.now < deadline {
-            if sessions.allSatisfy(\.members.isEmpty) { return }
+            if sessions.groups.isDisjoint(with: main) { return }
             usleep(20_000)
         }
-        _ = sessions.signal(SIGKILL)
+        _ = sessions.signal(SIGKILL, only: main)
     }
 
     private static func all() -> [pid_t] {
@@ -39,9 +50,12 @@ public struct ProcessSession: Equatable, Sendable {
 }
 
 private extension [ProcessSession] {
+    /// Those that still have a running process.
+    var groups: Set<pid_t> { Set(flatMap(\.members).map { getpgid($0) }).filter { $0 > 1 } }
+
     /// Whether there was anything to send it to.
-    func signal(_ signal: Int32) -> Bool {
-        let groups = Set(flatMap(\.members).map { getpgid($0) }).filter { $0 > 1 }
+    func signal(_ signal: Int32, only chosen: Set<pid_t>? = nil) -> Bool {
+        let groups = chosen.map(groups.intersection) ?? groups
         groups.forEach { kill(-$0, signal) }
         return !groups.isEmpty
     }
