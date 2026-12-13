@@ -27,6 +27,11 @@ enum Prompts {
             buttons: ["Delete", "Cancel"]) == 0
     }
 
+    static func clearClipboardHistory(count: Int) -> Bool {
+        ask("Clear the clipboard history?", message: count == 1 ? "1 item will be deleted for good." : "\(count) items will be deleted for good.",
+            buttons: ["Clear All", "Cancel"]) == 0
+    }
+
     /// Whether to go on although `work` ends with it.
     static func endWork(title: String, work: [String], button: String) -> Bool {
         ask(title, message: work.joined(separator: "\n"), buttons: [button, "Cancel"]) == 0

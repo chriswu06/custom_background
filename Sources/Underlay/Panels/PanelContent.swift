@@ -42,6 +42,10 @@ protocol PanelContent: AnyObject {
     /// Ends every process and server the panel started.
     func shutDown()
 
+    /// Called when Underlay starts, quits, and after every change in Settings, for what goes on without the panel
+    /// being open. `isOn` is whether the user has the panel turned on.
+    static func follow(isOn: Bool, context: PanelContext)
+
     /// The panel's own controls in Settings → Panels, as rows of a grouped form.
     static func settingsView(context: PanelContext) -> AnyView?
 }
@@ -56,6 +60,7 @@ extension PanelContent {
     func isShowing(_ item: String) -> Bool { false }
     var runningWork: String? { nil }
     func shutDown() {}
+    static func follow(isOn: Bool, context: PanelContext) {}
     static func settingsView(context: PanelContext) -> AnyView? { nil }
 }
 
@@ -84,6 +89,7 @@ enum PanelRegistry {
         .calculator: CalculatorPanel.self,
         .terminal: TerminalPanel.self,
         .photos: PhotosPanel.self,
+        .clipboard: ClipboardPanel.self,
         .vscode: VSCodePanel.self,
         .claude: ClaudePanel.self,
         .spotify: SpotifyPanel.self,

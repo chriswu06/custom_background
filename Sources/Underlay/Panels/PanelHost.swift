@@ -53,6 +53,7 @@ final class PanelHost {
             decorationWidth,
         ])
         updateState()
+        follow()
     }
 
     // MARK: Showing
@@ -170,6 +171,11 @@ final class PanelHost {
             tops[panel.view] = nil
         }
         updateState()
+        follow()
+    }
+
+    private func follow() {
+        for (id, type) in PanelRegistry.types { type.follow(isOn: list.ids.contains(id), context: context) }
     }
 
     private func updateState() {
@@ -224,6 +230,7 @@ final class PanelHost {
 
     func shutDown() {
         panels.values.forEach { $0.shutDown() }
+        PanelRegistry.types.values.forEach { $0.follow(isOn: false, context: context) }
     }
 }
 

@@ -68,7 +68,8 @@ import Testing
 
     /// As `nohup` does, and as in macOS's own Terminal.
     @Test func aBackgroundJobThatIgnoresTheRequestGoesOn() throws {
-        let pid = try start("exec 2>/dev/null; set -m; (trap '' HUP; while :; do sleep 0.05; done) & echo; wait")
+        // Ready only once the job ignores the request.
+        let pid = try start("exec 2>/dev/null; set -m; (trap '' HUP; echo; while :; do sleep 0.05; done) & wait")
         // The group, since its `sleep` is a new process each time.
         let job = try #require(ProcessSession(id: pid).members.map { getpgid($0) }.first { $0 != pid && $0 > 1 })
         defer { kill(-job, SIGKILL) }

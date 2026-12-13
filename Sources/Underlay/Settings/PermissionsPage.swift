@@ -1,11 +1,13 @@
 import ApplicationServices
 import Photos
 import SwiftUI
+import UnderlayCore
 
 struct PermissionsPage: View {
     @State private var hasFullDiskAccess = Permissions.hasFullDiskAccess
     @State private var hasAccessibility = Permissions.hasAccessibility
     @State private var photos = Permissions.photos
+    @State private var clipboard = SystemClipboard().access
 
     var body: some View {
         Form {
@@ -26,6 +28,13 @@ struct PermissionsPage: View {
                     ? "For the Photos panel, which only looks. Open the panel and choose Show My Photos… first. Until then Underlay isn’t in macOS’s list."
                     : "For the Photos panel, which only looks. Nothing else uses it.")
             }
+            Section {
+                row("Clipboard", isOn: clipboard == .allowed, text: clipboard == .asks ? "Asks Each Time" : nil, page: "Privacy_Pasteboard")
+            } footer: {
+                SettingsNote(clipboard == .notAsked
+                    ? "For the Clipboard panel. Open the panel and choose Start first. Until then Underlay isn’t in macOS’s list."
+                    : "For the Clipboard panel, which records only while this is on. If Underlay isn’t listed under Paste from Other Apps, macOS allows it without asking.")
+            }
         }
         .task {
             // macOS does not tell an app when these change.
@@ -34,6 +43,7 @@ struct PermissionsPage: View {
                 hasFullDiskAccess = Permissions.hasFullDiskAccess
                 hasAccessibility = Permissions.hasAccessibility
                 photos = Permissions.photos
+                clipboard = SystemClipboard().access
             }
         }
     }

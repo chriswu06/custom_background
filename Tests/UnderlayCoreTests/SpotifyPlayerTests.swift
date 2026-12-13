@@ -219,11 +219,12 @@ import Testing
         await player.refresh()
         app.edit { $0.failure = .notAnswering }
         player.togglePlay()
-        await eventually { player.feedback.problem != nil }
+        #expect(player.playback?.isPlaying == false)
+        // Until the command is over nothing is read. Then the player reads by itself, which fails too.
+        await eventually { player.feedback.problem != nil && app.current.reads == 2 }
         app.edit { $0.failure = nil }
-        try? await Task.sleep(for: .milliseconds(50))
         await player.refresh()
-        #expect(player.playback?.isPlaying == true)
+        await eventually { player.playback?.isPlaying == true }
     }
 
     @Test func runsWhileShown() async {

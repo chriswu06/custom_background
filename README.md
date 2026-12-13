@@ -40,6 +40,7 @@ Small scenes of the season sit on top of the panel icons. Settings → Appearanc
 | Apps | Opens the apps on this Mac | – |
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
+| Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
 | Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size | – |
@@ -69,6 +70,9 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.
+- The Clipboard panel keeps its history in `~/Library/Application Support/Underlay/Clipboard`, not encrypted, readable by your user account
+  only and left out of Time Machine. What password managers mark as private is never read; a password from an app that doesn't mark it
+  is kept like any other text. Pause and Clear All are in the panel.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 

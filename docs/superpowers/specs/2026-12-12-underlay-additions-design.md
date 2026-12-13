@@ -262,10 +262,12 @@ is marked † is the builder's choice.
   of Time Machine †. The content is never sent anywhere and never appears in the log, notifications or the feed. It is not
   encrypted by Underlay †.
 - **Cap:** the last 200 items, with a choice from 50 to 1,000 in Settings †, and 500 MB in all †; the oldest go first. A single
-  item over 10 MB is left out †.
-- **Permission:** since macOS 15.4, an app that reads the clipboard by itself makes macOS ask, every time, unless the user sets
-  it to Allow under System Settings → Privacy & Security → Paste from Other Apps. Underlay is only listed there after the
-  first question. So Start causes that question once, and the panel then explains the setting, opens it, and records only
+  item over 10 MB is left out †. A TIFF is kept as a PNG, which is the same picture in less space, and comes back as both †.
+- **Also left out:** what was copied on another device (Universal Clipboard), since reading it would fetch it over the network, and
+  files another app has only promised †. The panel says when the last thing copied was left out, but not what it was †.
+- **Permission:** macOS has a question for apps that read the clipboard by themselves, but as of macOS 26.6 it is switched off and every
+  app may read (checked 2026-12-13). Where it is on, macOS asks every time, unless the user sets the app to Allow under System Settings
+  → Privacy & Security → Paste from Other Apps. Underlay is only listed there after the first question. So there, Start causes that question once, and the panel then explains the setting, opens it, and records only
   once it says Allow †, instead of causing a question with every copy. The Permissions page gets a row for it. Noticing *that*
   something was copied needs no permission; macOS has no signal for it, so Underlay looks at a counter twice a second †.
 
@@ -369,10 +371,10 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
 
 ## Settings
 
-One window with six pages (a seventh, Notifications, comes with that part; Permissions has gained Photos, and gains Contacts and the clipboard), replacing today's Calendars and Settings windows:
+One window with six pages (a seventh, Notifications, comes with that part; Permissions has gained Photos and the clipboard, and gains Contacts), replacing today's Calendars and Settings windows:
 **Account** (Google account, sign out, calendars), **Appearance** (light/dark/match, slider, 12/24-hour, week start, seasonal decorations),
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
-**Permissions** (Full Disk Access, Accessibility and Photos state, with a button that opens each), **General** (launch at login,
+**Permissions** (Full Disk Access, Accessibility, Photos and clipboard state, with a button that opens each), **General** (launch at login,
 check for updates).
 
 ## Distribution
