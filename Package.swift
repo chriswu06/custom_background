@@ -1,12 +1,16 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
     name: "Underlay",
     platforms: [.macOS(.v14)],
+    dependencies: [
+        // Without its default traits it needs no other package in the app.
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.99.6", traits: []),
+    ],
     targets: [
         .target(name: "UnderlayCore"),
-        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore"], exclude: ["Support/Info.plist"]),
+        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm"], exclude: ["Support/Info.plist"]),
         .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore"]),
     ],
     swiftLanguageModes: [.v6]
