@@ -67,3 +67,8 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
   plus one for general notes, because a separate VS Code extension project later will read and write the same format
   to show sticky notes in the editor margin. Add Notes to the panel list, its settings, and the parallel panel batch.
   The extension itself is not part of this project.
+- Add Google Tasks to the calendar: show tasks with due dates in the week view the way Google Calendar does, and let the
+  user create, edit, complete, delete and move tasks between days and task lists, synced through the Google Tasks API.
+  Note that the API stores due dates without a time. This needs the Tasks scope and the Google Tasks API enabled in the
+  user's Google Cloud project, so list those setup steps for the user. Put it right after the current calendar work,
+  before the panel batch.

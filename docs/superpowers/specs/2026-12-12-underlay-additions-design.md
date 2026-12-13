@@ -47,6 +47,26 @@ Renamed from Hidden / Desktop / Front. ⌥⌘K still cycles them in order.
 - The menu bar menu gets "Open Calendar", which goes to Front on the calendar.
 - Signing in happens in its own small window, since the background can't be clicked and Front would cover the browser.
 
+## Google Tasks in the calendar
+
+Added 2026-12-12, after approval, at the user's request.
+
+- **Where:** tasks are all-day entries on their date, below that day's all-day events, with a circle in front. A
+  completed task stays, struck through and dimmed. The Tasks API can neither read nor write a task's time, so a task
+  that has one in Google Calendar also shows here without it, and its time is left alone.
+- **Overdue:** today gets one "N pending tasks" entry for the open tasks of the past 365 days, as in Google Calendar.
+  Clicking it lists them. They also stay on their own days.
+- **Doing (Front only):** the circle completes or reopens. A click opens the details, with Edit and Delete. Dragging
+  moves a task to another day. The editor has title, date, list and notes; changing the list moves the task. "+" offers
+  New Event and New Task.
+- **Assigned tasks** (from Docs or Chat) show too. Deleting one also deletes the original, so that asks first.
+- **Lists** are switched on and off next to the calendars.
+- **Permission:** a sign-in from before this feature has no Tasks permission. The calendar keeps working, and the
+  calendars page offers "Turn On Google Tasks", which opens Google's consent page once. If the Tasks API is off in the
+  Google Cloud project, the same place says so and links to the page that turns it on.
+- A Tasks problem never hides or blocks the calendar.
+- Not possible through the API: times, repeat rules, and moving a repeating task to another list.
+
 ## Panels and keys
 
 Order and on/off come from settings; the calendar is always there.
@@ -138,6 +158,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
 
 1. **Window and modes:** names, background layer with click-through, slider from 10%, lock, on-screen snapping, reset,
    sign-in window.
+   Then **Google Tasks** in the calendar.
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
 3. **Apps, Notes, Terminal, VS Code and Claude, in parallel,** each by its own agent in its own git worktree, then merged
    and tested together. Claude starts once Terminal's terminal view exists.
