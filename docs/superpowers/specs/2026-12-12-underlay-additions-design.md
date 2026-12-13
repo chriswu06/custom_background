@@ -130,20 +130,57 @@ to the download. The server stops when Underlay quits.
 
 ### Spotify
 
-Two steps; the first is useful without the second.
+**Look:** inspired by the iPod: a screen with a list menu on top and a round click wheel below it. No Apple logo, name
+or copied artwork. Spotify's own rules apply to everything from Spotify (see "Branding").
 
-1. **Now playing,** through the Spotify app's own scripting: artwork, title, artist, position, play/pause, previous,
-   next, volume, shuffle and repeat. No sign-in. macOS asks once for permission to control Spotify. The panel follows
-   the app's change notifications instead of asking constantly. It never starts Spotify by itself; if the app is closed
-   the panel offers to open it, and if it is not installed the panel says so.
-2. **Search, playlists and library,** through the Spotify Web API. Playing something found this way goes through the
-   Spotify app's scripting again, so the API is only used for looking things up.
+**Click wheel:** dragging around the ring, or scrolling on it, moves the selection in a menu and changes the volume on
+Now Playing. The center button selects. On the ring: Menu (back), previous, next, play/pause. The same with the
+keyboard once the panel has focus: ↑ ↓ move, Return selects, Esc goes back and at the top menu gives up the focus,
+Space plays or pauses. Typing letters opens Search and goes into it.
 
-What the Web API needs (Spotify's rules, checked 2026-12-12): each person registers their own free app on Spotify's
-developer site and pastes its client ID in Settings → Panels; the account that registers it must have **Premium**, or
-the API stops working; one such app serves at most **five** listed people, for personal, non-commercial use; a search
-returns ten results at a time; and there is an unpublished request quota. So Underlay cannot ship one shared Spotify
-sign-in, and without Premium only step 1 works.
+**Menu:** Now Playing, Lyrics, Search, Playlists, Liked Songs, Albums, Artists, Podcasts, Queue, Devices.
+
+| Screen | What it does |
+|---|---|
+| Now Playing | Artwork, title, artist, album, position (click to seek), shuffle, repeat, add to Liked Songs, volume |
+| Lyrics | See below |
+| Search | As you type: songs, artists, albums, playlists, podcasts, episodes. Ten results at a time, more on scrolling. |
+| Playlists | Yours and followed ones. Create, rename, describe, public or private, add, remove and reorder songs. Only your own can be edited. |
+| Liked Songs, Albums, Artists, Podcasts | The library. Save and remove. An artist opens to their albums, a podcast to its episodes. |
+| Queue | What plays next; add songs to it. The API can't remove or reorder. |
+| Devices | Where Spotify can play; choosing one moves the music there. |
+
+Two sources, and the panel is useful with only the first:
+
+1. **The Spotify app's scripting,** no sign-in: Now Playing and its controls for music playing on this Mac. macOS asks
+   once for permission. The panel follows the app's change notifications instead of asking constantly. It never starts
+   Spotify by itself: if the app is closed it offers to open it, and if it is not installed it links to "Get Spotify Free".
+2. **The Spotify Web API,** after signing in: everything else, and Now Playing when the music is on another device. Menu
+   entries that need it are shown before sign-in and lead to the setup steps.
+
+**Lyrics** come from LRCLIB (lrclib.net; free, no key), not from Spotify. The screen can be turned off in Settings →
+Panels; then the menu entry is gone and nothing is sent to LRCLIB.
+- Timed lyrics scroll with the song, the current line highlighted; seeking and pausing are followed. Scrolling by hand
+  pauses the following until the next "back to now" or song. Clicking a line seeks to it.
+- Without timed lyrics the plain text is shown and scrolls by hand. An instrumental says "Instrumental".
+- Otherwise the screen says **"No lyrics found"**. A failed connection says so instead, with Try Again, because that is
+  not the same thing. Podcasts have no lyrics.
+- A lookup happens only while the Lyrics screen is open, and sends the song's title, artist, album and length.
+  Nothing about the user. Results are kept in memory until quitting. `Retry-After` is honored.
+- It works without the Spotify sign-in.
+
+**Sign-in** is OAuth with PKCE in the browser and a loopback address, like Google's. The refresh token is kept in the
+Keychain only. What it needs (Spotify's rules, checked 2026-12-12): each person registers their own free app on
+Spotify's developer site and pastes its client ID in Settings → Panels; the account that registers it must have
+**Premium**, or the API stops working; one such app serves at most **five** listed people, for personal, non-commercial
+use; and there is an unpublished request quota. So Underlay cannot ship one shared Spotify sign-in. When the quota is
+used up the panel says until when, and asks for nothing before then.
+
+**Branding** (Spotify's design guidelines): its full logo is always shown with its content, unaltered. Artwork is shown
+whole, with 4 or 8 pt corners: nothing on top of it, no cropping, blur, tint or animation. So the wheel and all controls
+stay off it. Lists from Spotify have a link that opens the same thing in the Spotify app.
+
+**Left out:** friend activity and DJ, which the API does not offer.
 
 ## Settings
 

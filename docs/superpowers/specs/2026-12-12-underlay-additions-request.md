@@ -78,3 +78,11 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
   limits on users). Add it to the panel list, settings and the parallel panel batch.
 - Notes panel: two lists the user can switch between, General notes and Coding notes. Coding notes are the ones tied to a
   project file and line.
+- Spotify panel design, approved: an iPod-inspired look with a click wheel for scrolling menus and volume, and keyboard
+  typing for search. Cover everything the Spotify Web API allows: Search, Playlists (including creating and editing),
+  Liked Songs, Albums, Artists, Podcasts, Queue, Now Playing and device switching. The user has Spotify Premium and wants
+  search and playlists. Show Spotify's logo and album art unaltered, as Spotify's rules require, and don't copy Apple's
+  logos. Lyrics, friend activity and DJ are out for now.
+- Add lyrics to the Spotify panel after all: an optional Lyrics screen in the iPod menu, using LRCLIB (lrclib.net, free,
+  no key). Use its time-synced lyrics to scroll along with the current position, fall back to plain lyrics, and show a
+  clear "No lyrics found" otherwise. (This replaces "Lyrics … are out for now" above.)
