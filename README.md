@@ -30,6 +30,8 @@ Run the tests with `swift test`. To look around without any account, use `swift 
 In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them.
 
+Small scenes of the season sit on top of the panel icons. Settings → Appearance changes or removes them.
+
 ## Panels
 
 | Panel | What it does | What it needs |

@@ -48,6 +48,7 @@ final class SettingsModel {
         opacity = settings.opacity
         clock = settings.clock
         weekStart = settings.weekStart
+        decorations = settings.decorations
         shortcuts = settings.shortcuts
         panelOrder = PanelList.completed(settings.panelOrder)
         disabledPanels = settings.disabledPanels
@@ -63,6 +64,7 @@ final class SettingsModel {
     var opacity: Double { didSet { controller.setOpacity(opacity) } }
     var clock: ClockStyle { didSet { settings.clock = clock; onCalendarChange() } }
     var weekStart: WeekStart { didSet { settings.weekStart = weekStart; onCalendarChange() } }
+    var decorations: Decorations { didSet { settings.decorations = decorations; controller.host.reloadDecoration() } }
 
     private func applyTheme() {
         NSApp.appearance = switch theme {

@@ -23,6 +23,20 @@ struct AppearancePage: View {
                 SettingsNote("How solid the calendar is in Translucent. Front is always at full strength.")
             }
             Section {
+                Picker("Seasonal decorations", selection: $model.decorations) {
+                    Text("Follow the date").tag(Decorations.date)
+                    Divider()
+                    Text("Winter").tag(Decorations.winter)
+                    Text("Spring").tag(Decorations.spring)
+                    Text("Summer").tag(Decorations.summer)
+                    Text("Fall").tag(Decorations.fall)
+                    Divider()
+                    Text("Off").tag(Decorations.off)
+                }
+            } footer: {
+                SettingsNote("A small scene on top of the panel icons in Front. It stands still with Reduce Motion or in Low Power Mode.")
+            }
+            Section {
                 Picker("Clock", selection: $model.clock) {
                     Text("Match macOS").tag(ClockStyle.system)
                     Text("12-hour").tag(ClockStyle.twelveHour)

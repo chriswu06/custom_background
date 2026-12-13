@@ -8,6 +8,8 @@ enum PanelMetrics {
     static let sidePadding: CGFloat = 12
     static let iconWidth: CGFloat = 28
     static let handleWidth: CGFloat = 32
+    /// What is at the right of the panel icons: the bell, the handle and the edge.
+    static let besideIcons = iconWidth + handleWidth + sidePadding - 4
 }
 
 /// The top row of a panel: its title, then its controls at the right, next to the panel bar.

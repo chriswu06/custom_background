@@ -15,6 +15,12 @@ final class PanelHost {
     private var panels: [PanelID: any PanelContent] = [:]
     private let bar: NSHostingView<PanelBar>
     private let barWidth: NSLayoutConstraint
+    /// Behind the bar, over the panels.
+    private let decoration: DecorationView
+    private let decorationWidth: NSLayoutConstraint
+    /// Where the bar and each panel start, below the decorations.
+    private let barTop: NSLayoutConstraint
+    private var tops: [NSView: NSLayoutConstraint] = [:]
     private var list: PanelList
 
     private var state: OverlayState { context.overlay }
@@ -29,13 +35,22 @@ final class PanelHost {
         bar.isHidden = true
         bar.translatesAutoresizingMaskIntoConstraints = false
         barWidth = bar.widthAnchor.constraint(equalToConstant: 0)
-        add(calendar)
+        barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
+        decoration = DecorationView(choice: settings.decorations)
+        decoration.translatesAutoresizingMaskIntoConstraints = false
+        decorationWidth = decoration.widthAnchor.constraint(equalToConstant: 0)
+        view.addSubview(decoration)
         view.addSubview(bar)
+        add(calendar)
         NSLayoutConstraint.activate([
-            bar.topAnchor.constraint(equalTo: view.topAnchor),
+            barTop,
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bar.heightAnchor.constraint(equalToConstant: PanelMetrics.headerHeight),
             barWidth,
+            decoration.topAnchor.constraint(equalTo: view.topAnchor),
+            decoration.heightAnchor.constraint(equalToConstant: DecorationView.height),
+            decoration.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -PanelMetrics.besideIcons),
+            decorationWidth,
         ])
         updateState()
     }
@@ -47,6 +62,7 @@ final class PanelHost {
         let id = list.resolve(id)
         show(id)
         bar.isHidden = false
+        updateDecoration()
         settings.lastPanel = id
         view.window?.makeFirstResponder(nil)
     }
@@ -56,6 +72,7 @@ final class PanelHost {
         closePopovers()
         show(.calendar)
         bar.isHidden = true
+        updateDecoration()
     }
 
     private func show(_ id: PanelID) {
@@ -93,13 +110,35 @@ final class PanelHost {
 
     private func add(_ content: NSView) {
         content.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(content, positioned: .below, relativeTo: bar.superview == nil ? nil : bar)
+        view.addSubview(content, positioned: .below, relativeTo: decoration)
+        let top = content.topAnchor.constraint(equalTo: view.topAnchor)
+        tops[content] = top
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            content.topAnchor.constraint(equalTo: view.topAnchor),
+            top,
             content.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        updateDecoration()
+    }
+
+    // MARK: Decorations
+
+    /// Follows a change in Settings.
+    func reloadDecoration() {
+        decoration.choice = settings.decorations
+        updateDecoration()
+    }
+
+    private func updateDecoration() {
+        let strip = decoration.choice == .off || list.ids.count < 2 ? 0 : DecorationView.stripHeight
+        let isFront = !bar.isHidden
+        barTop.constant = strip
+        for (content, top) in tops {
+            // The other panels are only seen in Front, and keep their size meanwhile.
+            top.constant = content === calendar && !isFront ? 0 : strip
+        }
+        decoration.isShown = isFront && strip > 0
     }
 
     // MARK: Notices
@@ -128,6 +167,7 @@ final class PanelHost {
             guard let panel = panels.removeValue(forKey: id) else { continue }
             panel.shutDown()
             panel.view.removeFromSuperview()
+            tops[panel.view] = nil
         }
         updateState()
     }
@@ -135,8 +175,10 @@ final class PanelHost {
     private func updateState() {
         state.panels = list.ids
         let icons = list.ids.count > 1 ? list.ids.count : 0
-        state.barWidth = CGFloat(icons + 1) * PanelMetrics.iconWidth + PanelMetrics.handleWidth + PanelMetrics.sidePadding - 4
+        decorationWidth.constant = CGFloat(icons) * PanelMetrics.iconWidth
+        state.barWidth = decorationWidth.constant + PanelMetrics.besideIcons
         barWidth.constant = state.barWidth
+        updateDecoration()
     }
 
     // MARK: Keys

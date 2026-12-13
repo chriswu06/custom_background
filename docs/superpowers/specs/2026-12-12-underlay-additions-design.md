@@ -359,8 +359,8 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
 - **Never in the way:** it takes no clicks, the window's drag handle works as before, and VoiceOver skips it.
 - **When it moves:** the tabs are only visible in Front, so that is the only mode with decorations. In Translucent and
   Invisible nothing is drawn and no timer runs. It also stops while the display sleeps. With Reduce Motion or Low Power
-  Mode on, the scene stands still. Few pieces, slow movement, at most 30 pictures a second; the processor use is measured
-  before it ships.
+  Mode on, the scene stands still. Few pieces, slow movement, at most 30 pictures a second (20 as built, which takes about
+  4% of one processor core, measured 2026-12-13).
 - **Season:** from the date, by whole months: winter December to February, spring March to May, summer June to August, fall
   September to November. Swapped if the Mac's region lies south of the equator. It changes at midnight without a restart.
 - **Setting:** Appearance → Seasonal decorations: Follow the date (default), Winter, Spring, Summer, Fall, Off.
