@@ -89,7 +89,7 @@ struct NotesView: View {
                         } else if store.newCodingNote != nil {
                             NewCodingNoteCard(store: store).id("new")
                         }
-                        ForEach(items) { item in
+                        ForEach(items, id: \.row) { item in
                             NoteCard(item: item, store: store, showTranslucent: showTranslucent)
                         }
                         if items.isEmpty, completed.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 48) }
@@ -143,7 +143,7 @@ struct NotesView: View {
         .accessibilityLabel("Completed notes, \(items.count)")
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         if isExpanded {
-            ForEach(items) { item in
+            ForEach(items, id: \.row) { item in
                 NoteCard(item: item, store: store, showTranslucent: showTranslucent)
             }
         }
@@ -175,6 +175,16 @@ struct NotesView: View {
         .padding(.horizontal, 16)
         .frame(height: 36)
     }
+}
+
+private struct NoteRow: Hashable {
+    let key: NoteKey
+    let isCompleted: Bool
+}
+
+private extension NoteItem {
+    /// Another one once the note changes groups: the lazy stack would show the old card there, as it was.
+    var row: NoteRow { NoteRow(key: id, isCompleted: note.completed != nil) }
 }
 
 /// Something to know about, across the panel's width.
