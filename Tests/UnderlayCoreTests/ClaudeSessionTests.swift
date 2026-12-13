@@ -174,3 +174,12 @@ import Testing
         try? FileManager.default.removeItem(at: folder)
     }
 }
+
+@Suite struct SessionTabTitleTests {
+    @Test func onlyWhatTheSessionIsAbout() {
+        #expect(sessionTabTitle("✳ Fix the import") == "Fix the import")
+        #expect(sessionTabTitle("⠂ Fix the import") == "Fix the import")
+        #expect(sessionTabTitle("✳ Claude Code") == nil)
+        #expect(sessionTabTitle(nil) == nil && sessionTabTitle("✳") == nil)
+    }
+}

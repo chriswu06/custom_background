@@ -1,10 +1,24 @@
 import AppKit
+import SwiftUI
+import UnderlayCore
 
-/// Not built yet.
+/// A chat with Claude and the Claude Code sessions on this Mac, both through the user's own `claude` command.
 final class ClaudePanel: PanelContent {
-    static let isBuilt = false
+    static let isBuilt = true
 
-    let view = NSView()
+    let view: NSView
+    private let model: ClaudeModel
 
-    init(context: PanelContext) {}
+    init(context: PanelContext) {
+        model = ClaudeModel(context: context)
+        let hosting = NSHostingView(rootView: ClaudeView(model: model))
+        hosting.sizingOptions = []
+        view = hosting
+    }
+
+    func focus() { model.focus() }
+    func didShow() { model.didShow() }
+    func didHide() { model.didHide() }
+    var runningWork: String? { model.runningWork }
+    func shutDown() { model.shutDown() }
 }
