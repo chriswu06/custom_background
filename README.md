@@ -83,6 +83,6 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 
-## Licenses
+## License
 
-Underlay uses SwiftTerm and Sparkle; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Underlay is free to use, change and share under the [MIT license](LICENSE). It uses SwiftTerm and Sparkle, which have their own; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

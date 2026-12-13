@@ -16,7 +16,7 @@ rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$CONTENTS/Frameworks"
 cp "$BIN" "$CONTENTS/MacOS/Underlay"
 cp Sources/Underlay/Support/Info.plist "$CONTENTS/Info.plist"
-cp THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
+cp LICENSE THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
 # Updates compare this number, so it has to grow with every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$CONTENTS/Info.plist"
 
