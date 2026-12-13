@@ -38,6 +38,8 @@ public final class CalendarStore {
     /// Whether `banner` reports a failed load (cleared by the next good refresh) rather than a failed save.
     @ObservationIgnored private var bannerIsLoadFailure = false
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    /// When `events` last came from Google.
+    @ObservationIgnored private var loadedAt = Date.distantPast
     /// The week that held today when last checked.
     @ObservationIgnored private var currentWeek: Date
 
@@ -115,6 +117,7 @@ public final class CalendarStore {
             self.calendars = calendars
             self.eventColors = colors
             self.events = events
+            loadedAt = now()
             isLoading = false
             if bannerIsLoadFailure { dismissBanner() }
         } catch {
@@ -143,22 +146,44 @@ public final class CalendarStore {
         }
     }
 
-    /// Fetches any day's events and tasks, without touching the week on screen.
-    public func agenda(for date: Date) async throws -> DayAgenda {
-        let calendar = geometry.calendar
-        let start = calendar.startOfDay(for: date)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+    /// The visible calendars' events in the next hours and the last few minutes, whatever week is on screen.
+    /// Google is only asked if the shown week doesn't have them, or not fresh enough.
+    func upcoming(hours: Int) async throws -> [CalendarEvent] {
+        let range = DateInterval(start: now().addingTimeInterval(-CalendarReminders.grace), end: now().addingTimeInterval(Double(hours) * 3600))
+        let shown = geometry.interval(from: weekStart)
+        if now().timeIntervalSince(loadedAt) <= 90, shown.start <= range.start, range.end <= shown.end {
+            return visibleEvents.filter {
+                $0.start.resolvedDate(in: geometry.calendar) < range.end && $0.end.resolvedDate(in: geometry.calendar) > range.start
+            }
+        }
+        do {
+            return try await visibleEvents(in: range).filter { !$0.isCancelled }
+        } catch let error as AuthError where error == .invalidGrant || error == .signedOut {
+            onSignedOut?()
+            throw error
+        }
+    }
+
+    private func visibleEvents(in range: DateInterval) async throws -> [CalendarEvent] {
         let service = service
-        async let tasks = self.tasks?.tasks(on: start) ?? []
         let calendars = self.calendars.isEmpty ? try await service.calendars() : self.calendars
-        let events = try await withThrowingTaskGroup(of: [CalendarEvent].self) { group in
+        return try await withThrowingTaskGroup(of: [CalendarEvent].self) { group in
             for calendar in calendars where !hiddenCalendarIDs.contains(calendar.id) {
-                group.addTask { try await service.events(calendarID: calendar.id, in: DateInterval(start: start, end: end)) }
+                group.addTask { try await service.events(calendarID: calendar.id, in: range) }
             }
             var all: [CalendarEvent] = []
             for try await chunk in group { all += chunk }
             return all
         }
+    }
+
+    /// Fetches any day's events and tasks, without touching the week on screen.
+    public func agenda(for date: Date) async throws -> DayAgenda {
+        let calendar = geometry.calendar
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        async let tasks = try? self.tasks?.load(on: start)
+        let events = try await visibleEvents(in: DateInterval(start: start, end: end))
         // Google also returns events that only touch the day in the calendar's own time zone.
         let shown = events.filter { event in
             let (from, to) = (event.start.resolvedDate(in: calendar), event.end.resolvedDate(in: calendar))
@@ -167,7 +192,7 @@ public final class CalendarStore {
             let (first, second) = (a.start.resolvedDate(in: calendar), b.start.resolvedDate(in: calendar))
             return first == second ? a.id < b.id : first < second
         }
-        return DayAgenda(allDay: shown.filter(\.isAllDay), timed: shown.filter { !$0.isAllDay }, tasks: await tasks)
+        return DayAgenda(allDay: shown.filter(\.isAllDay), timed: shown.filter { !$0.isAllDay }, tasks: await tasks ?? [])
     }
 
     public func showNextWeek() { show(week: shiftedWeek(by: 7)) }

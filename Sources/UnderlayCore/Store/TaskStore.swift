@@ -108,26 +108,22 @@ public final class TaskStore {
         }
     }
 
-    /// One day's tasks of the lists that are on; none if Google doesn't answer.
-    func tasks(on day: Date) async -> [GoogleTask] {
+    /// One day's tasks of the lists that are on, without touching the week on screen.
+    func load(on day: Date) async throws -> [GoogleTask] {
         guard access != .needsPermission else { return [] }
         let day = date(day)
         let hidden = hiddenListIDs
         let service = service
-        do {
-            let lists = try await service.taskLists()
-            let found = try await withThrowingTaskGroup(of: [GoogleTask].self) { group in
-                for list in lists where !hidden.contains(list.id) {
-                    group.addTask { try await service.tasks(listID: list.id, from: day, through: day, includeCompleted: true) }
-                }
-                var all: [GoogleTask] = []
-                for try await chunk in group { all += chunk }
-                return all
+        let lists = try await service.taskLists()
+        let found = try await withThrowingTaskGroup(of: [GoogleTask].self) { group in
+            for list in lists where !hidden.contains(list.id) {
+                group.addTask { try await service.tasks(listID: list.id, from: day, through: day, includeCompleted: true) }
             }
-            return shown(found, of: lists)
-        } catch {
-            return []
+            var all: [GoogleTask] = []
+            for try await chunk in group { all += chunk }
+            return all
         }
+        return shown(found, of: lists)
     }
 
     private func load(weekStart: Date) async throws -> ([GoogleTaskList], [GoogleTask]) {
