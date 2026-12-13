@@ -69,17 +69,18 @@ struct EventBlockView: View {
     }
 
     private var startTime: String {
-        event.start.resolvedDate(in: .autoupdatingCurrent).formatted(.dateTime.hour().minute())
+        event.start.resolvedDate(in: store.geometry.calendar).formatted(store.geometry.dateStyle.hour().minute())
     }
 
     private var timeRange: String {
-        let start = event.start.resolvedDate(in: .autoupdatingCurrent)
-        let end = event.end.resolvedDate(in: .autoupdatingCurrent)
+        let geometry = store.geometry
+        let start = event.start.resolvedDate(in: geometry.calendar)
+        let end = event.end.resolvedDate(in: geometry.calendar)
         // An interval that crosses midnight would spell out both dates, which does not fit a block.
-        guard Calendar.autoupdatingCurrent.isDate(start, inSameDayAs: end) else {
-            let time = Date.FormatStyle.dateTime.hour().minute()
+        guard geometry.calendar.isDate(start, inSameDayAs: end) else {
+            let time = geometry.dateStyle.hour().minute()
             return "\(start.formatted(time)) – \(end.formatted(time))"
         }
-        return (start..<max(start, end)).formatted(.interval.hour().minute())
+        return (start..<max(start, end)).formatted(geometry.intervalStyle.hour().minute())
     }
 }

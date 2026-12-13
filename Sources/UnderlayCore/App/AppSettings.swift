@@ -13,6 +13,9 @@ public final class AppSettings {
         static let disabledPanels = "disabledPanels"
         static let lastPanel = "lastPanel"
         static let shortcuts = "shortcuts"
+        static let theme = "theme"
+        static let clock = "clock"
+        static let weekStart = "weekStart"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -59,6 +62,28 @@ public final class AppSettings {
     public var hiddenTaskListIDs: Set<String> {
         get { Set(defaults.stringArray(forKey: Key.hiddenTaskListIDs) ?? []) }
         set { defaults.set(newValue.sorted(), forKey: Key.hiddenTaskListIDs) }
+    }
+
+    // MARK: Appearance
+
+    public var theme: Theme {
+        get { defaults.string(forKey: Key.theme).flatMap(Theme.init(rawValue:)) ?? .system }
+        set { defaults.set(newValue.rawValue, forKey: Key.theme) }
+    }
+
+    public var clock: ClockStyle {
+        get { defaults.string(forKey: Key.clock).flatMap(ClockStyle.init(rawValue:)) ?? .system }
+        set { defaults.set(newValue.rawValue, forKey: Key.clock) }
+    }
+
+    public var weekStart: WeekStart {
+        get { defaults.string(forKey: Key.weekStart).flatMap(WeekStart.init(rawValue:)) ?? .system }
+        set { defaults.set(newValue.rawValue, forKey: Key.weekStart) }
+    }
+
+    /// How the calendar shows weeks, dates and times right now.
+    public var geometry: WeekGeometry {
+        WeekGeometry(calendar: displayCalendar(base: .current, clock: clock, weekStart: weekStart))
     }
 
     // MARK: Panels

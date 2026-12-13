@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let geometry = WeekGeometry(calendar: .current)
+        let geometry = settings.geometry
         if demo {
             let tasks = TaskStore(service: DemoTaskService(now: Date(), geometry: geometry), geometry: geometry)
             let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry,
@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The user traveled, or changed the region's first weekday.
     private func calendarSettingsChanged() {
         NSTimeZone.resetSystemTimeZone()
-        let geometry = WeekGeometry(calendar: .current)
+        let geometry = settings.geometry
         account?.geometry = geometry
         controller?.store?.use(geometry)
     }
@@ -103,12 +103,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func actions(for store: CalendarStore) -> WeekActions {
         WeekActions(
             editEvent: { [weak self] event in
-                self?.showEditor(store: store, draft: EventDraft(event: event, calendar: .current), original: event)
+                self?.showEditor(store: store, draft: EventDraft(event: event, calendar: store.geometry.calendar), original: event)
             },
             newEvent: { [weak self] slot in
                 let writable = store.calendars.filter(\.isWritable)
                 guard let calendar = writable.first(where: { $0.primary == true }) ?? writable.first else { return }
-                let start = slot ?? Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0),
+                let start = slot ?? store.geometry.calendar.nextDate(after: Date(), matching: DateComponents(minute: 0),
                                                               matchingPolicy: .nextTime) ?? Date()
                 self?.showEditor(store: store, draft: .new(start: start, calendarID: calendar.id), original: nil)
             },
@@ -125,7 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private static func commitDrag(_ event: CalendarEvent, start: Date, end: Date, store: CalendarStore) {
-        guard start != event.start.resolvedDate(in: .current) || end != event.end.resolvedDate(in: .current) else {
+        let calendar = store.geometry.calendar
+        guard start != event.start.resolvedDate(in: calendar) || end != event.end.resolvedDate(in: calendar) else {
             return
         }
         var scope = RecurrenceScope.thisEvent

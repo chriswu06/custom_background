@@ -109,7 +109,7 @@ struct WeekView: View {
 
     private func rangeText(days: [Date]) -> String {
         guard let first = days.first, let last = days.last else { return "" }
-        return (first..<last).formatted(.interval.month(.abbreviated).day().year())
+        return (first..<last).formatted(geometry.intervalStyle.month(.abbreviated).day().year())
     }
 
     private func dayLabels(days: [Date], dayWidth: CGFloat) -> some View {
@@ -118,10 +118,10 @@ struct WeekView: View {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 let isToday = geometry.calendar.isDateInToday(day)
                 VStack(spacing: 2) {
-                    Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                    Text(day.formatted(geometry.dateStyle.weekday(.abbreviated)).uppercased())
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(isToday ? Color.red : .secondary)
-                    Text(day.formatted(.dateTime.day()))
+                    Text(day.formatted(geometry.dateStyle.day()))
                         .font(.title3.weight(.medium))
                         .foregroundStyle(isToday ? Color.white : .primary)
                         .frame(width: 30, height: 30)

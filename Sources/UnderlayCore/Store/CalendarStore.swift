@@ -140,14 +140,15 @@ public final class CalendarStore {
     public func showPreviousWeek() { show(week: shiftedWeek(by: -7)) }
     public func showToday() { show(week: geometry.weekStart(containing: now())) }
 
-    /// Switches to another time zone or first weekday, keeping the week on screen.
+    /// Switches to another time zone, clock or first weekday, keeping today on screen, or else the shown week.
     public func use(_ geometry: WeekGeometry) {
+        let showsToday = weekStart == currentWeek
         // The middle of the shown week, so a few hours' difference can't land in its neighbor.
         let midweek = self.geometry.calendar.date(byAdding: .hour, value: 84, to: weekStart) ?? weekStart
         self.geometry = geometry
         tasks?.geometry = geometry
         currentWeek = geometry.weekStart(containing: now())
-        show(week: geometry.weekStart(containing: midweek))
+        show(week: showsToday ? currentWeek : geometry.weekStart(containing: midweek))
     }
 
     /// Follows the date into a new week, unless the user is looking at another one.

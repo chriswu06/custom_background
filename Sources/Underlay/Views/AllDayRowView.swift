@@ -136,7 +136,7 @@ struct AllDayRowView: View {
                 .opacity(taskGhost?.id == task.id ? 0.4 : 1)
                 .gesture(taskGesture(task, in: tasks, chip: frame, rowsHeight: rowsHeight))
                 .blockPopover(id: task.id, openBlock: $openBlock) { close in
-                    TaskDetailView(task: task, store: tasks, calendar: geometry.calendar, onEdit: onEditTask, close: close)
+                    TaskDetailView(task: task, store: tasks, geometry: geometry, onEdit: onEditTask, close: close)
                 }
                 .accessibilityAction(named: task.isCompleted ? "Mark as not completed" : "Mark as completed") {
                     toggle(task, in: tasks)
@@ -152,7 +152,7 @@ struct AllDayRowView: View {
                 .frame(width: frame.width, height: frame.height)
                 .onTapGesture { openBlock = Self.pendingID }
                 .blockPopover(id: Self.pendingID, openBlock: $openBlock) { close in
-                    PendingTasksView(store: tasks, calendar: geometry.calendar, onEdit: onEditTask, close: close)
+                    PendingTasksView(store: tasks, geometry: geometry, onEdit: onEditTask, close: close)
                 }
                 .offset(x: frame.minX, y: frame.minY)
         }

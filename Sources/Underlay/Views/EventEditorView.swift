@@ -12,7 +12,7 @@ struct EventEditorView: View {
 
     @State private var guestText = ""
     @State private var error: String?
-    private let calendar = Calendar.current
+    private var calendar: Calendar { store.geometry.calendar }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +49,8 @@ struct EventEditorView: View {
             .padding(12)
         }
         .frame(width: 460, height: 560)
+        .environment(\.calendar, store.geometry.calendar)
+        .environment(\.locale, store.geometry.locale)
         .onChange(of: draft) { onEdited() }
         .onChange(of: guestText) { onEdited() }
     }

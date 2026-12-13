@@ -65,7 +65,7 @@ struct TaskCircle: View {
 struct TaskDetailView: View {
     let task: GoogleTask
     let store: TaskStore
-    let calendar: Calendar
+    let geometry: WeekGeometry
     let onEdit: (GoogleTask) -> Void
     let close: () -> Void
 
@@ -77,8 +77,8 @@ struct TaskDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.title3.weight(.semibold))
-            if let day = task.day(in: calendar) {
-                Text(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).foregroundStyle(.secondary)
+            if let day = task.day(in: geometry.calendar) {
+                Text(day.formatted(geometry.dateStyle.weekday(.abbreviated).month(.abbreviated).day())).foregroundStyle(.secondary)
             }
             if let list = store.list(for: task) {
                 Label(list.title ?? "Tasks", systemImage: "checklist")
@@ -122,7 +122,7 @@ struct TaskDetailView: View {
 /// What is behind today's "pending tasks" entry.
 struct PendingTasksView: View {
     let store: TaskStore
-    let calendar: Calendar
+    let geometry: WeekGeometry
     let onEdit: (GoogleTask) -> Void
     let close: () -> Void
 
@@ -151,8 +151,8 @@ struct PendingTasksView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(task.displayTitle)
-                    if let day = task.day(in: calendar) {
-                        Text(day.formatted(.dateTime.month(.abbreviated).day().year()))
+                    if let day = task.day(in: geometry.calendar) {
+                        Text(day.formatted(geometry.dateStyle.month(.abbreviated).day().year()))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

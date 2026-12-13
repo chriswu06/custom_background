@@ -60,7 +60,7 @@ struct TimeGridView: View {
         // A fixed January day, so no label is skipped or repeated when today is a DST change.
         let winterDay = Date(timeIntervalSinceReferenceDate: 0)
         let date = geometry.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: winterDay) ?? winterDay
-        return date.formatted(.dateTime.hour())
+        return date.formatted(geometry.dateStyle.hour())
     }
 
     private func eventLayer(_ layer: GeometryProxy) -> some View {

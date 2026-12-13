@@ -12,7 +12,7 @@ struct EventDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(event.displayTitle).font(.title3.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-            Text(event.timeLabel(calendar: .autoupdatingCurrent, locale: .autoupdatingCurrent))
+            Text(event.timeLabel(geometry: store.geometry))
                 .foregroundStyle(.secondary)
             if let calendar = store.calendar(for: event) {
                 HStack(spacing: 6) {

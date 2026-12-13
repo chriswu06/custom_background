@@ -7,6 +7,15 @@ public struct WeekGeometry: Sendable {
         self.calendar = calendar
     }
 
+    // Dates on screen are formatted with these, which carry the user's clock and time zone.
+    public var locale: Locale { calendar.locale ?? .current }
+    public var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+    }
+    public var intervalStyle: Date.IntervalFormatStyle {
+        Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+    }
+
     /// Start of the day on `calendar.firstWeekday` that contains `date`.
     public func weekStart(containing date: Date) -> Date {
         let day = calendar.startOfDay(for: date)

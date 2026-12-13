@@ -6,8 +6,9 @@ extension CalendarEvent {
 
     /// "Fri, Dec 11 · 10:00 – 11:00 AM", or the days and "All day". An all-day event's end date is
     /// exclusive, so its label ends on the day before.
-    public func timeLabel(calendar: Calendar, locale: Locale) -> String {
-        let base = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+    public func timeLabel(geometry: WeekGeometry) -> String {
+        let calendar = geometry.calendar
+        let base = geometry.dateStyle
         let day = base.weekday(.abbreviated).month(.abbreviated).day()
         let first = start.resolvedDate(in: calendar)
         let last = max(first, end.resolvedDate(in: calendar))
@@ -19,8 +20,7 @@ extension CalendarEvent {
             return "\(days) · All day"
         }
         if calendar.isDate(first, inSameDayAs: last) {
-            let times = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-                .hour().minute()
+            let times = geometry.intervalStyle.hour().minute()
             return "\(first.formatted(day)) · \((first..<last).formatted(times))"
         }
         let time = base.hour().minute()

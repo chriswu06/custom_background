@@ -16,7 +16,9 @@ struct EventDisplayTests {
 
     /// Formatters use narrow and thin spaces; compare with plain ones.
     private func label(_ event: CalendarEvent) -> String {
-        event.timeLabel(calendar: .nyc, locale: us)
+        var calendar = Calendar.nyc
+        calendar.locale = us
+        return event.timeLabel(geometry: WeekGeometry(calendar: calendar))
             .replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{2009}", with: " ")
     }
 
