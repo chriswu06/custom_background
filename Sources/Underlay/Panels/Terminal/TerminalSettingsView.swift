@@ -8,6 +8,10 @@ struct TerminalSettingsView: View {
     @AppStorage(TerminalPreferences.Key.scrollback) private var scrollback = TerminalPreferences.standard.scrollback
 
     var body: some View {
+        Group { rows }.multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private var rows: some View {
         Section {
             Stepper("Text size: \(Int(fontSize))", value: $fontSize, in: TerminalPreferences.fontSizes)
         } footer: {
