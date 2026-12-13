@@ -352,6 +352,28 @@ import Testing
         #expect(drafts.data == nil)
     }
 
+    /// Its text belongs to the next store then, which would save it a second time.
+    @Test func aReadingThatEndsAfterShutDownSavesNothing() async throws {
+        let (store, _) = try await editing()
+        try folder.write("{ broken", to: "Underlay/notes.json")
+        store.shutDown()
+        let source = notesJSON([("a", fields("one"))])
+        try folder.write(source, to: "Underlay/notes.json")
+        await store.reload()
+        #expect(folder.read("Underlay/notes.json") == source)
+        #expect(drafts.data != nil)
+    }
+
+    @Test func unsavedTextIsKeptInTheDefaults() throws {
+        let suite = "underlay-notes-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        DefaultsNotesDrafts(defaults: defaults).data = Data("x".utf8)
+        #expect(DefaultsNotesDrafts(defaults: defaults).data == Data("x".utf8))
+        DefaultsNotesDrafts(defaults: defaults).data = nil
+        #expect(defaults.object(forKey: "notes.unsaved") == nil)
+    }
+
     @Test func quittingSavesWhatIsBeingTyped() async throws {
         let (store, _) = try await editing()
         try folder.write("x", to: "p/a.swift")

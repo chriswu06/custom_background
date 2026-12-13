@@ -62,6 +62,7 @@ public final class NotesStore {
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var isReading = false
     @ObservationIgnored private var readAgain = false
+    @ObservationIgnored private var isShutDown = false
 
     /// `openInEditor` gets a file's full path and a line from 1.
     public init(files: NotesFiles, drafts: any NotesDraftStorage, allowedFolder: String? = nil, now: @escaping () -> Date = Date.init,
@@ -88,6 +89,7 @@ public final class NotesStore {
         finishAll()
         watcher?.stop()
         watcher = nil
+        isShutDown = true
     }
 
     // MARK: Lists
@@ -144,6 +146,7 @@ public final class NotesStore {
             let started = writes
             let files = files
             let snapshot = await Task.detached(priority: .userInitiated) { NotesSnapshot.read(files) }.value
+            guard !isShutDown else { break }
             if started == writes { show(snapshot) } else { readAgain = true }
         }
         isReading = false
