@@ -82,9 +82,9 @@ struct ChatView: View {
                 .background(.background.opacity(0.5), in: .rect(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
             if chat.activity == .idle {
-                roundButton("arrow.up.circle.fill", "Send", action: chat.send).disabled(!chat.canSend)
+                roundButton("arrow.up.circle.fill", "Send", isOn: chat.canSend, action: chat.send)
             } else {
-                roundButton("stop.circle.fill", "Stop", action: chat.stop).disabled(chat.isStopping)
+                roundButton("stop.circle.fill", "Stop", isOn: !chat.isStopping, action: chat.stop)
             }
         }
         .frame(maxWidth: Self.width)
@@ -93,10 +93,11 @@ struct ChatView: View {
         .padding(.bottom, 14)
     }
 
-    private func roundButton(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+    private func roundButton(_ symbol: String, _ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: symbol).font(.system(size: 24)) }
             .buttonStyle(.borderless)
-            .foregroundStyle(.tint)
+            .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+            .disabled(!isOn)
             .help(title)
             .accessibilityLabel(title)
             .padding(.bottom, 3)

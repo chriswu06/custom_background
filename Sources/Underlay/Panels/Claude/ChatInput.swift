@@ -90,6 +90,6 @@ private final class InputTextView: NSTextView {
         super.draw(dirtyRect)
         guard string.isEmpty, !hasMarkedText() else { return }
         (placeholder as NSString).draw(at: .zero, withAttributes: [
-            .font: font ?? .systemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.placeholderTextColor])
+            .font: font ?? .systemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.soft(0.4)])
     }
 }

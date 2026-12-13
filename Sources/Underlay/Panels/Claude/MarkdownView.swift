@@ -161,12 +161,12 @@ private enum ProseStyle {
                 // A wide number pushes the text to the next of these.
                 style.defaultTabInterval = indent / 2
                 style.paragraphSpacing = index == blocks.count - 1 ? 0 : 4
-                result.append(runs(marker + "\t", color: .secondaryLabelColor))
+                result.append(runs(marker + "\t", color: .soft(0.6)))
                 result.append(runs(text))
             case .quote(let text):
                 style.firstLineHeadIndent = indent
                 style.headIndent = indent
-                result.append(runs(text, color: .secondaryLabelColor))
+                result.append(runs(text, color: .soft(0.6)))
             case .code(_, let code):
                 result.append(NSAttributedString(string: code))
             }
@@ -187,7 +187,7 @@ private enum ProseStyle {
                               size: font.pointSize) ?? font
             }
             var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-            if run.style.contains(.code) { attributes[.backgroundColor] = NSColor.quaternaryLabelColor }
+            if run.style.contains(.code) { attributes[.backgroundColor] = NSColor.soft(0.1) }
             if run.style.contains(.struck) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
             if let link = run.link {
                 attributes[.link] = link
