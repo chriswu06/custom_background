@@ -355,7 +355,7 @@ public final class CalendarStore {
     /// Google answers a repeating event with its series; only a new fetch has the instances.
     private func repeats(_ body: EventBody) -> Bool { body.recurrence?.isEmpty == false }
 
-    static let placeholderPrefix = "local-"
+    nonisolated static let placeholderPrefix = "local-"
 
     private static func requestID() -> String { UUID().uuidString }
 
