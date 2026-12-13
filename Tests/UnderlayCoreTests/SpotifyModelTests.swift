@@ -295,6 +295,21 @@ import Testing
         #expect(service.calls.filter { $0.hasPrefix("move") }.count == 1)
     }
 
+    /// The list can change while a song's menu is open.
+    @Test func aMenuActsOnItsSongEvenIfTheListChanged() async {
+        let playlist = SpotifyItem.ownPlaylist("p")
+        service.edit { $0.sizes[.contents(playlist)] = 3 }
+        let model = await model()
+        model.open(.contents(playlist))
+        await eventually { model.rows.count == 3 }
+        model.perform(.move, on: .song("9"), at: 1) // another song is there now
+        #expect(model.moving == nil)
+        model.perform(.move, on: .song("2"), at: 7) // the list is shorter now
+        #expect(model.moving == nil)
+        model.perform(.play, on: .song("9"), at: 1)
+        await eventually { app.current.commands.contains(.play(SpotifyPlayRequest(uri: "spotify:track:9"))) }
+    }
+
     @Test func offersOnlyWhatIsPossible() async {
         let mine = SpotifyItem.ownPlaylist("p"), theirs = SpotifyItem.ownPlaylist("q", owner: "x")
         let model = await model()

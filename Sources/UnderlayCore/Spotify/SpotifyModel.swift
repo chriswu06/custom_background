@@ -503,18 +503,19 @@ public final class SpotifyModel {
     }
 
     public func perform(_ action: SpotifyItemAction, on item: SpotifyItem, at index: Int? = nil) {
-        if let index { select(index) }
+        // The list may have changed while the menu was open.
+        var place: (index: Int, entry: SpotifyList.Entry)?
+        if let index, rows.indices.contains(index), case .item(let entry) = rows[index], entry.item.uri == item.uri { place = (index, entry) }
+        if let place { select(place.index) }
         switch action {
-        case .play:
-            if let index, case .item(let entry) = rows[index], item.isPlayedAlone { play(entry) } else { play(SpotifyPlayRequest(uri: item.uri)) }
+        case .play: if let place, item.isPlayedAlone { play(place.entry) } else { play(SpotifyPlayRequest(uri: item.uri)) }
         case .addToQueue:
             Task { if await run({ try await $0.addToQueue(item.uri) }) { feedback.say("Added to the queue") } }
         case .addToPlaylist: open(.addToPlaylist(item))
         case .save: setSaved(item, true)
         case .unsave: if item.kind == .playlist { open(.confirmRemoval(item)) } else { setSaved(item, false) }
         case .editDetails: open(.editPlaylist(item, adding: nil))
-        case .move:
-            if let index, case .item(let entry) = rows[index] { moving = (entry.id, index) }
+        case .move: if let place { moving = (place.entry.id, place.index) }
         case .removeFromPlaylist:
             guard case .contents(let playlist) = screen else { return }
             Task {
