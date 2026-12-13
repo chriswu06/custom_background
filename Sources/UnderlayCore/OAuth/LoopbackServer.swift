@@ -39,11 +39,14 @@ public final class LoopbackServer: Sendable {
     private static let maxRequestBytes = 16 * 1024
 
     private let listener: NWListener
+    /// The only path that is answered.
+    private let path: String
     private let queue = DispatchQueue(label: "local.underlay.loopback-server")
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    private init(listener: NWListener) {
+    private init(listener: NWListener, path: String) {
         self.listener = listener
+        self.path = path
     }
 
     deinit {
@@ -52,17 +55,17 @@ public final class LoopbackServer: Sendable {
         open.forEach { $0.cancel() }
     }
 
-    public static func start() async throws -> LoopbackServer {
+    public static func start(path: String = "/") async throws -> LoopbackServer {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         parameters.acceptLocalOnly = true
-        let server = LoopbackServer(listener: try NWListener(using: parameters))
+        let server = LoopbackServer(listener: try NWListener(using: parameters), path: path)
         try await server.startListening()
         return server
     }
 
     public var redirectURI: String {
-        "http://127.0.0.1:\(state.withLock { $0.port })"
+        "http://127.0.0.1:\(state.withLock { $0.port })\(path == "/" ? "" : path)"
     }
 
     public func waitForCode(expectedState: String, timeout: Duration = .seconds(300)) async throws -> String {
@@ -187,7 +190,7 @@ public final class LoopbackServer: Sendable {
         let parts = requestLine.split(separator: " ")
         guard parts.count == 3, parts[0] == "GET",
               let components = URLComponents(string: String(parts[1])),
-              components.path == "/"
+              components.path == path
         else {
             return respond(on: connection, status: "404 Not Found", html: nil)
         }

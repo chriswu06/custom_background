@@ -46,7 +46,7 @@ public enum OAuthURLs {
         return set
     }()
 
-    private static func formRequest(url: URL, fields: [(String, String)]) -> URLRequest {
+    static func formRequest(url: URL, fields: [(String, String)]) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
