@@ -55,14 +55,8 @@ public struct CalendarRequests: Sendable {
     }
 
     private func optional(_ name: String, _ value: String?) -> [URLQueryItem] {
-        value.map { [URLQueryItem(name: name, value: $0)] } ?? []
+        GoogleRequests.optional(name, value)
     }
-
-    private static let segmentAllowed: CharacterSet = {
-        var set = CharacterSet.urlPathAllowed
-        set.remove(charactersIn: "/?#%")
-        return set
-    }()
 
     private static func utc(_ date: Date) -> String {
         let f = ISO8601DateFormatter()
@@ -71,26 +65,11 @@ public struct CalendarRequests: Sendable {
         return f.string(from: date)
     }
 
-    private func request(_ method: String, _ segments: [String],
-                         query: [URLQueryItem] = []) -> URLRequest {
-        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-        let encoded = segments.map {
-            $0.addingPercentEncoding(withAllowedCharacters: Self.segmentAllowed) ?? $0
-        }
-        components.percentEncodedPath = ([components.percentEncodedPath] + encoded)
-            .joined(separator: "/")
-        components.queryItems = query.isEmpty ? nil : query
-        components.percentEncodedQuery = components.percentEncodedQuery?
-            .replacingOccurrences(of: "+", with: "%2B")
-        var request = URLRequest(url: components.url!)
-        request.httpMethod = method
-        return request
+    private func request(_ method: String, _ segments: [String], query: [URLQueryItem] = []) -> URLRequest {
+        GoogleRequests(baseURL: baseURL).request(method, segments, query: query)
     }
 
     private func withJSONBody(_ request: URLRequest, _ body: EventBody) throws -> URLRequest {
-        var request = request
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder.google.encode(body)
-        return request
+        try GoogleRequests(baseURL: baseURL).withJSONBody(request, body)
     }
 }

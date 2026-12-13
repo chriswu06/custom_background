@@ -1,7 +1,8 @@
 import Foundation
 
 public enum OAuthURLs {
-    public static let scope = "https://www.googleapis.com/auth/calendar"
+    public static let calendarScope = "https://www.googleapis.com/auth/calendar"
+    public static let tasksScope = "https://www.googleapis.com/auth/tasks"
 
     public static func authorizationURL(config: OAuthClientConfig, redirectURI: String, challenge: String, state: String) -> URL {
         var comps = URLComponents(url: config.authURI, resolvingAgainstBaseURL: false)!
@@ -9,7 +10,7 @@ public enum OAuthURLs {
             URLQueryItem(name: "client_id", value: config.clientID),
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "scope", value: scope),
+            URLQueryItem(name: "scope", value: "\(calendarScope) \(tasksScope)"),
             URLQueryItem(name: "code_challenge", value: challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),

@@ -24,7 +24,7 @@ private func fields(_ r: URLRequest) -> [String: String] {
         "client_id": config.clientID,
         "redirect_uri": "http://127.0.0.1:5555",
         "response_type": "code",
-        "scope": "https://www.googleapis.com/auth/calendar",
+        "scope": "https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks",
         "code_challenge": "CHAL",
         "code_challenge_method": "S256",
         "state": "ST",

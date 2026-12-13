@@ -3,6 +3,8 @@ import Foundation
 public enum AuthError: Error, Equatable {
     case signedOut
     case invalidGrant
+    /// The user left the Calendar permission unticked on Google's page.
+    case calendarNotAllowed
     case http(Int, String)
 }
 
@@ -56,6 +58,10 @@ public actor AuthSession {
     public func completeSignIn(code: String, redirectURI: String, verifier: String) async throws {
         let request = OAuthURLs.codeExchangeRequest(config: config, code: code, redirectURI: redirectURI, verifier: verifier)
         let response = try await requestToken(request)
+        // Checked before anything is saved, so a working sign-in survives.
+        if let scope = response.scope, !scope.split(separator: " ").contains(Substring(OAuthURLs.calendarScope)) {
+            throw AuthError.calendarNotAllowed
+        }
         if let refreshToken = response.refreshToken {
             try store.save(refreshToken)
         }
@@ -127,11 +133,14 @@ private struct TokenResponse: Decodable {
     let accessToken: String
     let expiresIn: TimeInterval
     let refreshToken: String?
+    /// What the user allowed, separated by spaces.
+    let scope: String?
 
     enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
         case expiresIn = "expires_in"
         case refreshToken = "refresh_token"
+        case scope
     }
 }
 

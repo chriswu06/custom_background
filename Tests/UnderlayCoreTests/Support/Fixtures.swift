@@ -114,9 +114,10 @@ extension Fixtures {
     """.utf8)
 
     /// A token-endpoint success body; `refresh` is omitted from the JSON when nil.
-    static func tokenJSON(access: String, refresh: String? = nil, expiresIn: Int = 3599) -> String {
+    static func tokenJSON(access: String, refresh: String? = nil, expiresIn: Int = 3599,
+                          scope: String = "https://www.googleapis.com/auth/calendar") -> String {
         let refreshField = refresh.map { #","refresh_token":"\#($0)""# } ?? ""
-        return #"{"access_token":"\#(access)","expires_in":\#(expiresIn)\#(refreshField),"scope":"https://www.googleapis.com/auth/calendar","token_type":"Bearer"}"#
+        return #"{"access_token":"\#(access)","expires_in":\#(expiresIn)\#(refreshField),"scope":"\#(scope)","token_type":"Bearer"}"#
     }
 }
 

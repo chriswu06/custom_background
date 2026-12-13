@@ -16,6 +16,8 @@ public final class AccountSession {
     public private(set) var phase = Phase.starting
     /// Why the last step failed, for display.
     public private(set) var message: String?
+    /// True while the browser is open for `signInAgain`.
+    public private(set) var isSigningInAgain = false
     /// The signed-in account's calendar; nil in every phase but `signedIn`.
     public private(set) var store: CalendarStore?
 
@@ -68,20 +70,34 @@ public final class AccountSession {
     public func signIn() async {
         guard let account, phase == .signedOut else { return }
         phase = .waitingForBrowser
+        if await askInBrowser(account) { finishSignIn(account.auth) } else { phase = .signedOut }
+    }
+
+    /// Asks for Google's permissions once more, for a sign-in from before the app needed one of them.
+    /// The calendar stays as it is until Google has agreed.
+    public func signInAgain() async {
+        guard let account, phase == .signedIn, attempt == nil else { return }
+        isSigningInAgain = true
+        if await askInBrowser(account), phase == .signedIn { finishSignIn(account.auth) }
+        isSigningInAgain = false
+    }
+
+    /// True once Google has agreed. Otherwise `message` says why, unless the user cancelled.
+    private func askInBrowser(_ account: (config: OAuthClientConfig, auth: AuthSession)) async -> Bool {
         message = nil
         let openURL = openURL
         let task = Task {
             try await SignInFlow.run(session: account.auth, config: account.config, openURL: openURL)
         }
         attempt = task
+        defer { attempt = nil }
         do {
             try await task.value
-            finishSignIn(account.auth)
+            return true
         } catch {
-            phase = .signedOut
             if !task.isCancelled { message = Self.message(for: error) }
+            return false
         }
-        attempt = nil
     }
 
     public func cancelSignIn() {
@@ -91,6 +107,7 @@ public final class AccountSession {
     /// Forgets the account on this Mac. The client file stays, so signing in again is one click.
     public func signOut() async {
         guard let account, phase == .signedIn else { return }
+        attempt?.cancel() // or signing in again would save a new token afterwards
         do {
             try await account.auth.signOut()
             leave(message: nil)
@@ -138,6 +155,8 @@ public final class AccountSession {
             "The browser didn't answer in time."
         case LoopbackError.stateMismatch:
             "The answer didn't match this sign-in, so it was ignored."
+        case AuthError.calendarNotAllowed:
+            "Underlay needs the Google Calendar permission. Sign in again and leave it ticked."
         case AuthError.http(_, let detail):
             "Google refused the sign-in: \(detail)"
         case AuthError.invalidGrant, AuthError.signedOut:

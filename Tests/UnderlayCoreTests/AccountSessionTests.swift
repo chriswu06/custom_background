@@ -122,4 +122,40 @@ import Testing
         #expect(session.phase == .signedOut)
         #expect(session.message == "Your Google sign-in expired. Sign in again.")
     }
+
+    /// Google's page lets people leave a permission unticked. That must not cost them a working sign-in.
+    @Test func aSignInWithoutTheCalendarPermissionIsRefused() async throws {
+        transport.enqueue(Fixtures.tokenJSON(access: "A1", refresh: "R1", scope: "https://www.googleapis.com/auth/tasks"))
+        let session = makeSession(openURL: Self.browser())
+        await session.chooseClient(try clientFile(Fixtures.desktopClientJSON))
+        await session.signIn()
+        #expect(session.phase == .signedOut)
+        #expect(session.message == "Underlay needs the Google Calendar permission. Sign in again and leave it ticked.")
+        #expect(try tokens.load() == nil)
+    }
+
+    @Test func signingInAgainReplacesTheStore() async throws {
+        try tokens.save("R0")
+        let session = makeSession(openURL: Self.browser())
+        await session.chooseClient(try clientFile(Fixtures.desktopClientJSON))
+        let old = try #require(session.store)
+        transport.enqueue(Fixtures.tokenJSON(access: "A2", refresh: "R2"))
+        await session.signInAgain()
+        #expect(session.phase == .signedIn)
+        #expect(session.store != nil && session.store !== old)
+        #expect(try tokens.load() == "R2")
+        #expect(!session.isSigningInAgain)
+    }
+
+    @Test func givingUpOnSigningInAgainKeepsTheCalendar() async throws {
+        try tokens.save("R0")
+        let session = makeSession(openURL: Self.browser(error: "access_denied"))
+        await session.chooseClient(try clientFile(Fixtures.desktopClientJSON))
+        let old = session.store
+        await session.signInAgain()
+        #expect(session.phase == .signedIn)
+        #expect(session.store === old)
+        #expect(try tokens.load() == "R0")
+        #expect(session.message == "Google didn't allow the sign-in (access_denied).")
+    }
 }
