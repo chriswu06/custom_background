@@ -6,6 +6,7 @@ import UnderlayCore
 @MainActor @Observable
 final class NoticeSources {
     private(set) var calendar: CalendarWatch?
+    private(set) var messages: MessagesWatch?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let center: NoticeCenter
@@ -41,6 +42,10 @@ final class NoticeSources {
         guard !context.isDemo else { return }
         if isSignedIn, isOn(.calendar) { calendar?.start() } else { calendar?.stop() }
         calendar?.settingsChanged()
+        if isOn(.messages) != (messages != nil) {
+            messages?.stop()
+            messages = isOn(.messages) ? watchMessages() : nil
+        }
         if isOn(.claude) != (claude != nil) {
             claude?.stop()
             claude = isOn(.claude) ? ClaudeNotices(notify: context.notify) : nil
@@ -51,6 +56,13 @@ final class NoticeSources {
         }
     }
 
+    private func watchMessages() -> MessagesWatch {
+        let shared = SharedMessages.current(isDemo: false)
+        let watch = MessagesWatch(source: shared.source, names: { shared.contacts.names }, defaults: .standard, post: context.notify)
+        watch.run()
+        return watch
+    }
+
     private func isOn(_ kind: NoticeKind) -> Bool { settings.offeredNotices(kind)?.isOn == true }
 
     /// For demo mode.
@@ -59,6 +71,8 @@ final class NoticeSources {
                 date: now.addingTimeInterval(-2400), target: .panel(.terminal, item: nil)),
          Notice(id: "demo/claude", kind: .claude, title: "“Tidy up the recipes” needs you", body: "recipes",
                 date: now.addingTimeInterval(-900), target: .panel(.claude, item: nil)),
+         Notice(id: "demo/messages", kind: .messages, title: "Sam · Boat Weekend", body: "Then eleven. Here’s the list: https://example.com/boat",
+                date: now.addingTimeInterval(-600), target: .panel(.messages, item: "demo/boat")),
          Notice(id: "demo/event", kind: .calendar, title: "Walk with Sam", body: "Harbor",
                 date: now.addingTimeInterval(-60), target: .day(now))]
     }

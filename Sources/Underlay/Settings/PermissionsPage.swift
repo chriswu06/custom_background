@@ -1,4 +1,5 @@
 import ApplicationServices
+import Contacts
 import Photos
 import SwiftUI
 import UnderlayCore
@@ -6,6 +7,7 @@ import UnderlayCore
 struct PermissionsPage: View {
     @State private var hasFullDiskAccess = Permissions.hasFullDiskAccess
     @State private var hasAccessibility = Permissions.hasAccessibility
+    @State private var contacts = ContactsBook.currentAccess
     @State private var photos = Permissions.photos
     @State private var clipboard = SystemClipboard().access
 
@@ -14,12 +16,19 @@ struct PermissionsPage: View {
             Section {
                 row("Full Disk Access", isOn: hasFullDiskAccess, page: "Privacy_AllFiles")
             } footer: {
-                SettingsNote("For reading your messages in the Messages panel, which is not part of this version yet. Nothing else uses it. After a change macOS may ask you to reopen Underlay.")
+                SettingsNote("For reading your messages in the Messages panel. Nothing else uses it. After a change macOS may ask you to reopen Underlay.")
             }
             Section {
                 row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility")
             } footer: {
-                SettingsNote("For reactions and edits in the Messages panel. Nothing else uses it.")
+                SettingsNote("For reactions and edits in the Messages panel, which are not part of this version yet. Nothing else uses it.")
+            }
+            Section {
+                row("Contacts", isOn: contacts == .authorized, page: "Privacy_Contacts")
+            } footer: {
+                SettingsNote(contacts == .notDetermined
+                    ? "For names instead of numbers in the Messages panel. Open the panel and choose Show Names from Contacts… first. Until then Underlay isn’t in macOS’s list."
+                    : "For names instead of numbers in the Messages panel. Nothing else uses it.")
             }
             Section {
                 row("Photos", isOn: photos == .authorized || photos == .limited, text: photos == .limited ? "Some Photos" : nil, page: "Privacy_Photos")
@@ -42,6 +51,7 @@ struct PermissionsPage: View {
                 try? await Task.sleep(for: .seconds(1))
                 hasFullDiskAccess = Permissions.hasFullDiskAccess
                 hasAccessibility = Permissions.hasAccessibility
+                contacts = ContactsBook.currentAccess
                 photos = Permissions.photos
                 clipboard = SystemClipboard().access
             }

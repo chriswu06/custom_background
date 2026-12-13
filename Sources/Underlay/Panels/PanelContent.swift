@@ -88,6 +88,7 @@ enum PanelRegistry {
         .notes: NotesPanel.self,
         .calculator: CalculatorPanel.self,
         .terminal: TerminalPanel.self,
+        .messages: MessagesPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,
         .vscode: VSCodePanel.self,

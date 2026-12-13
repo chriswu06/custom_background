@@ -1,0 +1,151 @@
+import AppKit
+import SwiftUI
+import UnderlayCore
+
+struct MessagesView: View {
+    @Bindable var model: MessagesModel
+    let contacts: ContactsBook
+    let input: MessagesPanel.InputHolder
+    let context: PanelContext
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PanelHeader(title: "Messages", overlay: context.overlay) {
+                Button { openMessages() } label: { Image(systemName: "arrow.up.forward.app") }
+                    .help("Open the Messages app, for a new conversation, attachments, and to mark texts as read")
+                    .accessibilityLabel("Open the Messages app")
+            }
+            switch model.status {
+            case .loading: ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Reading your messages")
+            case .unavailable(let error): unavailable(error)
+            case .ready:
+                HStack(spacing: 0) {
+                    list.frame(width: 250)
+                    Divider()
+                    ConversationView(model: model, input: input, context: context, openMessages: openMessages)
+                }
+            }
+        }
+    }
+
+    private func openMessages() {
+        guard !context.isDemo else { return }
+        Task { try? await MessagesApp.open() }
+        context.showTranslucent()
+    }
+
+    private func unavailable(_ error: AppleDatabaseError) -> some View {
+        ContentUnavailableView {
+            Label(error == .notPermitted ? "Messages Needs Full Disk Access" : "Your Messages Can’t Be Shown", systemImage: error == .notPermitted ? "lock" : "message")
+        } description: {
+            Text(error == .notPermitted
+                ? "macOS keeps your messages in a place that apps can only read with Full Disk Access. Underlay only reads them there: it changes nothing, keeps no copy and sends them nowhere.\n\nTurn Underlay on in System Settings → Privacy & Security → Full Disk Access. macOS may ask you to reopen Underlay."
+                : error.advice)
+        } actions: {
+            if error == .notPermitted {
+                Button("Open System Settings…") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+                    context.showTranslucent()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Conversations
+
+    private var list: some View {
+        VStack(spacing: 6) {
+            TextField("Search names", text: $model.search)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+            if contacts.access == .notDetermined {
+                Button("Show Names from Contacts…") { contacts.ask() }.controlSize(.small)
+            }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(model.shown) { conversation in
+                            ConversationRow(model: model, conversation: conversation, isOpen: conversation.id == model.openID)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+                }
+                .onChange(of: model.openID) { if let id = model.openID { scroll.scrollTo(id) } }
+            }
+            .overlay {
+                if model.shown.isEmpty { Text(model.search.isEmpty ? "No messages" : "Nobody found").foregroundStyle(.secondary) }
+            }
+        }
+    }
+}
+
+private struct ConversationRow: View {
+    let model: MessagesModel
+    let conversation: Conversation
+    let isOpen: Bool
+
+    var body: some View {
+        let unread = model.unread(conversation), title = model.title(conversation)
+        Button { model.open(conversation.id) } label: {
+            HStack(alignment: .top, spacing: 8) {
+                Circle().fill(unread > 0 ? Color.accentColor : .clear).frame(width: 8, height: 8).padding(.top, 5)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(title).fontWeight(unread > 0 ? .semibold : .medium).lineLimit(1)
+                        if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Muted") }
+                        Spacer(minLength: 4)
+                        if let last = conversation.last { Text(MessageTimes.short(last.date)).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    Text(summary).font(.callout).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                }
+            }
+            .padding(.vertical, 6)
+            .padding(.trailing, 8)
+            .padding(.leading, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).fill(isOpen ? Color.accentColor.opacity(0.22) : .clear))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue([unread > 0 ? "\(unread) unread" : "", conversation.isMuted ? "muted" : "", summary].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .id(conversation.id)
+    }
+
+    private var summary: String {
+        guard let last = conversation.last else { return "" }
+        let who = last.sender == nil ? "You: " : conversation.isGroup ? MessageTimes.firstName(last.sender, model.names) + ": " : ""
+        return who + last.text
+    }
+}
+
+/// How the panel writes times and names.
+@MainActor
+enum MessageTimes {
+    static func clock(_ date: Date) -> String { date.formatted(AppSettings().geometry.dateStyle.hour().minute()) }
+
+    static func day(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Today" }
+        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        let isRecent = date > calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: .now))!
+        let format = Date.FormatStyle(locale: Locale(identifier: "en_US"))
+        if isRecent { return date.formatted(format.weekday(.wide)) }
+        let isThisYear = calendar.isDate(date, equalTo: .now, toGranularity: .year)
+        return date.formatted(isThisYear ? format.weekday(.abbreviated).month(.abbreviated).day() : format.month(.abbreviated).day().year())
+    }
+
+    static func short(_ date: Date) -> String { Calendar.current.isDateInToday(date) ? clock(date) : day(date) }
+
+    static func firstName(_ address: String?, _ names: ContactNames) -> String {
+        guard let address else { return "You" }
+        guard let name = names.name(for: address) else { return names.title(for: address) }
+        return name.split(separator: " ").first.map(String.init) ?? name
+    }
+}

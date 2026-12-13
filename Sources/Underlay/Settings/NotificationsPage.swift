@@ -12,14 +12,14 @@ struct NotificationsPage: View {
             permission
             ForEach(NoticeKind.allCases.filter(model.isOffered), content: section)
             Section {
-                LabeledContent("Calendar and other apps") {
+                LabeledContent("Calendar, Messages and other apps") {
                     Button("Open System Settings…") { MacAlerts.openSystemSettings() }
                 }
                 LaunchAtLoginToggle()
             } header: {
                 Text("Instead of the original apps")
             } footer: {
-                SettingsNote("If another app also announces your events, both will. To keep only Underlay's, turn off that app in System Settings → Notifications; Underlay never changes it. From then on nothing announces them while Underlay isn't running or is signed out, so let it launch at login.")
+                SettingsNote("If another app also announces your events or texts, both will. To keep only Underlay's, turn off that app in System Settings → Notifications; Underlay never changes it. From then on nothing announces them while Underlay isn't running, is signed out or has lost Full Disk Access, so let it launch at login.")
             }
         }
         .task {
@@ -87,6 +87,7 @@ struct NotificationsPage: View {
     private static func explanation(_ kind: NoticeKind) -> String {
         switch kind {
         case .calendar: "Before each event with a time, unless you declined it. Once a day, from 8:00, the tasks that are due."
+        case .messages: "When a new text arrives, unless its conversation is on screen or muted in Messages. Underlay forgets the text, but a Mac alert also puts it into macOS’s Notification Center."
         case .terminal: "When a command in the Terminal panel that ran for 30 seconds or longer ends, unless its tab is on screen."
         case .claude: "When a Claude Code session anywhere on this Mac needs you, or finishes work that took 30 seconds or longer, unless you are looking at it."
         case .spotify: "When another song starts, without a sound, unless the Spotify panel is on screen."
@@ -100,6 +101,7 @@ struct NotificationsPage: View {
             guard account.store != nil else { return "You aren't signed in to Google. See the Account page." }
             return model.sources.calendar?.problem
         }
+        if kind == .messages { return model.sources.messages?.problem?.advice }
         return missing[kind]
     }
 

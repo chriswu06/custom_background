@@ -135,6 +135,17 @@ outlive it (`nohup`), as in macOS's own Terminal.
 
 ### Messages
 
+Reading, sending and alerts were built 2026-12-13, before the trial of reactions and edits, because the user was away from the Mac.
+What is marked † is the builder's choice.
+
+- **Conversations:** the newest first, with search by name †. Several chats with the same number are one line †. Junk is left out and muted
+  ones are marked, as in Messages. A muted one gives no alert.
+- **Unread:** there is no way to tell Messages that a text was read. Underlay's own mark goes when the conversation was open here, and
+  comes back after a restart; in Messages the text stays unread.
+- **Sending** is confirmed by the text appearing in the database. If it doesn't within 30 seconds, the panel says that it may not have been sent.
+  Underlay never sends a text a second time by itself. A refused text goes back into the field.
+- **Not here †:** new conversations, sending files, and opening one conversation in Messages. A button opens the app for these.
+- **Safety †:** only web, mail and phone links can be clicked. Pictures, videos, audio and PDFs open; other files are shown in Finder.
 - **Reading:** the local Messages database, opened read-only, needs Full Disk Access. Names come from Contacts.
   Nothing is copied or stored.
 - **Sending:** through Messages' scripting (iMessage, SMS, RCS). macOS asks once for permission to control Messages.

@@ -1,0 +1,62 @@
+import AppKit
+import UnderlayCore
+
+/// The Messages app, which sends what is written here.
+struct MessagesApp: MessageSending {
+    static func open(hidden: Bool = false) async throws(MessageSendingError) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MessagesAppEvents.bundleID) else { throw .notAvailable }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = !hidden
+        configuration.hides = hidden
+        let isOpen = await withCheckedContinuation { done in
+            NSWorkspace.shared.openApplication(at: app, configuration: configuration) { _, error in done.resume(returning: error == nil) }
+        }
+        if !isOpen { throw .notAvailable }
+    }
+
+    func send(_ text: String, to chatGUID: String) async throws(MessageSendingError) {
+        if NSRunningApplication.runningApplications(withBundleIdentifier: MessagesAppEvents.bundleID).isEmpty { try await Self.open(hidden: true) }
+        // macOS asks the user the first time, and the answer can take a while, so this waits on a thread of its own.
+        let result = await withCheckedContinuation { (done: CheckedContinuation<Result<Void, MessageSendingError>, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: Self.deliver(text, to: chatGUID)) }
+        }
+        try result.get()
+    }
+
+    private static func deliver(_ text: String, to chatGUID: String) -> Result<Void, MessageSendingError> {
+        let target = NSAppleEventDescriptor(bundleIdentifier: MessagesAppEvents.bundleID)
+        switch Int(AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, true)) {
+        case Int(noErr): break
+        case Int(procNotFound): return .failure(.notAvailable)
+        default: return .failure(.notPermitted)
+        }
+        do {
+            let reply = try MessagesAppEvents.send(text, to: chatGUID, target: target).sendEvent(options: [.waitForReply, .neverInteract], timeout: 30)
+            let code = reply.paramDescriptor(forKeyword: AEKeyword(keyErrorNumber))?.int32Value ?? 0
+            return code == 0 ? .success(()) : .failure(failure(Int(code)))
+        } catch {
+            return .failure(failure((error as NSError).code))
+        }
+    }
+
+    private static func failure(_ code: Int) -> MessageSendingError {
+        switch code {
+        case errAEEventNotPermitted: .notPermitted
+        case Int(procNotFound): .notAvailable
+        // It ended or went silent after it got the text.
+        case errAETimeout, Int(connectionInvalid): .noAnswer
+        default: .refused(code)
+        }
+    }
+}
+
+extension MessageSendingError {
+    var advice: String {
+        switch self {
+        case .notPermitted: "Not sent. macOS doesn’t let Underlay send through Messages. Allow it in System Settings → Privacy & Security → Automation."
+        case .notAvailable: "Not sent. The Messages app couldn’t be opened."
+        case .refused(let code): "Not sent. Messages refused it (error \(code)). Try it in Messages."
+        case .noAnswer: "Messages doesn’t answer. Look there before you send it again."
+        }
+    }
+}
