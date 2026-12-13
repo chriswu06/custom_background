@@ -2,13 +2,15 @@ import Foundation
 import Testing
 @testable import UnderlayCore
 
-@MainActor @Suite(.timeLimit(.minutes(1))) struct VSCodeProcessTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) final class VSCodeProcessTests {
     let folder: URL
 
     init() throws {
         folder = FileManager.default.temporaryDirectory.appending(path: "vscode-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     func script(_ text: String) throws -> URL {
         let file = folder.appending(path: "script-\(UUID().uuidString)")

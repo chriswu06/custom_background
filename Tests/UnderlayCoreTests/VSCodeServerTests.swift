@@ -2,19 +2,21 @@ import Foundation
 import Testing
 @testable import UnderlayCore
 
-@MainActor @Suite(.timeLimit(.minutes(1))) struct VSCodeServerTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) final class VSCodeServerTests {
     let folder: URL
     let settings: VSCodeSettings
     let defaults: UserDefaults
     let code: FakeCode
 
     init() throws {
-        let name = "vscode-\(UUID().uuidString)"
-        folder = FileManager.default.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
-        defaults = UserDefaults(suiteName: name)!
+        folder = FileManager.default.temporaryDirectory.appending(path: "vscode-\(UUID().uuidString)", directoryHint: .isDirectory)
+        // A path keeps the file out of the user's Preferences folder.
+        defaults = UserDefaults(suiteName: folder.appending(path: "settings").path)!
         settings = VSCodeSettings(defaults: defaults)
         code = try FakeCode(in: folder.appending(path: "bin"))
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     var data: URL { folder.appending(path: "My Data") }
     var runs: [String] { (try? FileManager.default.contentsOfDirectory(atPath: data.appending(path: "runs").path)) ?? [] }
@@ -22,7 +24,7 @@ import Testing
     func server(installed: Bool = true, agreed: Bool = true) -> VSCodeServer {
         settings.hasAgreed = agreed
         return VSCodeServer(settings: settings, directory: data, pause: .milliseconds(20),
-                            findCommand: { installed ? code.command : nil })
+                            findCommand: { [code] in installed ? code.command : nil })
     }
 
     func address(_ server: VSCodeServer) async throws -> VSCodeAddress {

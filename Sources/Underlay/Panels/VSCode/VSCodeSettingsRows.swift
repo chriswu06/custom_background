@@ -11,17 +11,16 @@ struct VSCodeSettingsRows: View {
         Group {
             Section {
                 LabeledContent("Folder at the start") {
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Text(model.chosenFolder.map { URL(filePath: $0).lastPathComponent } ?? "The one open last")
-                            .lineLimit(1).truncationMode(.middle)
-                            .help(model.chosenFolder ?? "")
-                        HStack {
-                            if model.chosenFolder != nil {
-                                Button("Use Last") { model.useFolderAtStart(nil) }
-                            }
-                            Button("Choose…") { model.chooseFolderAtStart(for: window) }
-                        }
+                    Text(model.chosenFolder.map { URL(filePath: $0).lastPathComponent } ?? "The one open last")
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(model.chosenFolder ?? "")
+                }
+                HStack {
+                    Spacer()
+                    if model.chosenFolder != nil {
+                        Button("Use Last") { model.useFolderAtStart(nil) }
                     }
+                    Button("Choose…") { model.chooseFolderAtStart(for: window) }
                 }
             } footer: {
                 SettingsNote("VS Code opens it the next time it starts in Underlay.").multilineTextAlignment(.leading)
