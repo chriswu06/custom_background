@@ -144,9 +144,14 @@ something still running asks first. This is the app's first third-party dependen
 
 ### VS Code
 
-Starts the user's installed VS Code with `code serve-web` on 127.0.0.1, a random port and a random token, and shows it
+Starts the user's installed VS Code with `code serve-web` on 127.0.0.1, a random port that is then kept (the editor's
+own storage belongs to it) and a new random token at each start, and shows it
 in a web view. First use asks the user to accept Microsoft's server terms. Without VS Code installed, the panel links
 to the download. The server stops when Underlay quits.
+
+It has a data folder of its own (`~/Library/Application Support/Underlay/VSCode`), apart from the VS Code app's, so the
+app's extensions and settings are not there, and Settings can delete all of it. A sign-in that returns through the
+browser may not finish, because the browser does not have the editor's cookie.
 
 ### Claude
 
