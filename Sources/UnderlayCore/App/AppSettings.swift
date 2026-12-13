@@ -9,6 +9,10 @@ public final class AppSettings {
         static let panelFrame = "panelFrame"
         static let hiddenCalendarIDs = "hiddenCalendarIDs"
         static let hiddenTaskListIDs = "hiddenTaskListIDs"
+        static let panelOrder = "panelOrder"
+        static let disabledPanels = "disabledPanels"
+        static let lastPanel = "lastPanel"
+        static let shortcuts = "shortcuts"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -55,6 +59,33 @@ public final class AppSettings {
     public var hiddenTaskListIDs: Set<String> {
         get { Set(defaults.stringArray(forKey: Key.hiddenTaskListIDs) ?? []) }
         set { defaults.set(newValue.sorted(), forKey: Key.hiddenTaskListIDs) }
+    }
+
+    // MARK: Panels
+
+    /// Empty until the user changes it. Names this version does not know are skipped.
+    public var panelOrder: [PanelID] {
+        get { (defaults.stringArray(forKey: Key.panelOrder) ?? []).compactMap(PanelID.init(rawValue:)) }
+        set { defaults.set(newValue.map(\.rawValue), forKey: Key.panelOrder) }
+    }
+
+    public var disabledPanels: Set<PanelID> {
+        get { Set((defaults.stringArray(forKey: Key.disabledPanels) ?? []).compactMap(PanelID.init(rawValue:))) }
+        set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.disabledPanels) }
+    }
+
+    /// The panel Front returns to.
+    public var lastPanel: PanelID? {
+        get { defaults.string(forKey: Key.lastPanel).flatMap(PanelID.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: Key.lastPanel) }
+    }
+
+    public var shortcuts: PanelShortcuts {
+        get {
+            defaults.data(forKey: Key.shortcuts)
+                .flatMap { try? JSONDecoder().decode(PanelShortcuts.self, from: $0) } ?? .standard
+        }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.shortcuts) }
     }
 }
 

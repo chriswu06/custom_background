@@ -1,0 +1,124 @@
+/// A key with its modifiers. Two shortcuts are equal if the same keys press them.
+public struct Shortcut: Codable, Equatable, Sendable {
+    public struct Modifiers: OptionSet, Codable, Hashable, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+
+        public static let control = Modifiers(rawValue: 1)
+        public static let option = Modifiers(rawValue: 2)
+        public static let shift = Modifiers(rawValue: 4)
+        public static let command = Modifiers(rawValue: 8)
+    }
+
+    /// The virtual key code, which does not depend on the keyboard layout.
+    public let keyCode: UInt16
+    public let modifiers: Modifiers
+    /// What was on the key when it was recorded.
+    public let keyLabel: String
+
+    public init(keyCode: UInt16, modifiers: Modifiers, keyLabel: String) {
+        self.keyCode = keyCode
+        self.modifiers = modifiers
+        self.keyLabel = keyLabel
+    }
+
+    public static func == (a: Shortcut, b: Shortcut) -> Bool {
+        a.keyCode == b.keyCode && a.modifiers == b.modifiers
+    }
+
+    /// As in a menu, such as "⌥⌘K".
+    public var title: String {
+        let symbols: [(Modifiers, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        return symbols.filter { modifiers.contains($0.0) }.map(\.1).joined() + keyLabel
+    }
+}
+
+public struct PanelShortcuts: Codable, Equatable, Sendable {
+    public enum Role: String, CaseIterable, Codable, Identifiable, Sendable {
+        case cycle, previous, next, previousAlways, nextAlways
+
+        public var id: Self { self }
+
+        public var title: String {
+            switch self {
+            case .cycle: "Change mode"
+            case .previous: "Previous panel"
+            case .next: "Next panel"
+            case .previousAlways: "Previous panel, even while typing"
+            case .nextAlways: "Next panel, even while typing"
+            }
+        }
+
+        /// These work while something is being typed in.
+        var needsModifier: Bool { self != .previous && self != .next }
+    }
+
+    private var cycle, previous, next, previousAlways, nextAlways: Shortcut
+
+    public static let standard = PanelShortcuts(
+        cycle: Shortcut(keyCode: 40, modifiers: [.option, .command], keyLabel: "K"),
+        previous: Shortcut(keyCode: 123, modifiers: [], keyLabel: "←"),
+        next: Shortcut(keyCode: 124, modifiers: [], keyLabel: "→"),
+        previousAlways: Shortcut(keyCode: 123, modifiers: [.control, .option], keyLabel: "←"),
+        nextAlways: Shortcut(keyCode: 124, modifiers: [.control, .option], keyLabel: "→"))
+
+    public subscript(role: Role) -> Shortcut {
+        get { self[keyPath: Self.path(role)] }
+        set { self[keyPath: Self.path(role)] = newValue }
+    }
+
+    private static func path(_ role: Role) -> WritableKeyPath<PanelShortcuts, Shortcut> {
+        switch role {
+        case .cycle: \.cycle
+        case .previous: \.previous
+        case .next: \.next
+        case .previousAlways: \.previousAlways
+        case .nextAlways: \.nextAlways
+        }
+    }
+
+    /// Why `shortcut` can't be used for `role`, or nil if it can.
+    public func problem(setting role: Role, to shortcut: Shortcut) -> String? {
+        if shortcut.modifiers.isEmpty, Key.all.contains(shortcut.keyCode) {
+            return "Return and Esc already have a use in Underlay."
+        }
+        if role.needsModifier, shortcut.modifiers.isDisjoint(with: [.command, .option, .control]) {
+            return "Add ⌘, ⌥ or ⌃. Without one, typing would trigger it."
+        }
+        if shortcut.modifiers == .command, "ACQSVWXZ".contains(shortcut.keyLabel.uppercased()) {
+            return "\(shortcut.title) is a standard shortcut for editing."
+        }
+        if let other = Role.allCases.first(where: { $0 != role && self[$0] == shortcut }) {
+            return "Already used for “\(other.title)”."
+        }
+        return nil
+    }
+}
+
+private enum Key {
+    static let `return`: UInt16 = 36
+    static let enter: UInt16 = 76
+    static let escape: UInt16 = 53
+    static let all: Set<UInt16> = [`return`, enter, escape]
+}
+
+public enum PanelKeyAction: Equatable, Sendable {
+    /// Go this many panels forward.
+    case switchBy(Int)
+    /// Start typing in the panel.
+    case focus
+    /// Let the panel have the key.
+    case none
+}
+
+/// What a key press in Front does.
+public func panelKeyAction(keyCode: UInt16, modifiers: Shortcut.Modifiers, isTyping: Bool,
+                           shortcuts: PanelShortcuts) -> PanelKeyAction {
+    let pressed = Shortcut(keyCode: keyCode, modifiers: modifiers, keyLabel: "")
+    if pressed == shortcuts[.previousAlways] { return .switchBy(-1) }
+    if pressed == shortcuts[.nextAlways] { return .switchBy(1) }
+    guard !isTyping else { return .none }
+    if pressed == shortcuts[.previous] { return .switchBy(-1) }
+    if pressed == shortcuts[.next] { return .switchBy(1) }
+    return modifiers.isEmpty && (keyCode == Key.return || keyCode == Key.enter) ? .focus : .none
+}

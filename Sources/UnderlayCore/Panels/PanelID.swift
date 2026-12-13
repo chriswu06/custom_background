@@ -1,0 +1,61 @@
+/// Everything Front can show. The raw values are in settings files.
+public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
+    case calendar, apps, notes, terminal, messages, vscode, claude, spotify
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .calendar: "Calendar"
+        case .apps: "Apps"
+        case .notes: "Notes"
+        case .terminal: "Terminal"
+        case .messages: "Messages"
+        case .vscode: "VS Code"
+        case .claude: "Claude"
+        case .spotify: "Spotify"
+        }
+    }
+
+    /// An SF Symbol.
+    public var symbolName: String {
+        switch self {
+        case .calendar: "calendar"
+        case .apps: "square.grid.3x3"
+        case .notes: "note.text"
+        case .terminal: "terminal"
+        case .messages: "message"
+        case .vscode: "chevron.left.forwardslash.chevron.right"
+        case .claude: "sparkles"
+        case .spotify: "music.note"
+        }
+    }
+}
+
+/// The panels that can be switched to, in order. Never empty: the calendar is always there.
+public struct PanelList: Equatable, Sendable {
+    public let ids: [PanelID]
+
+    /// Panels missing from `order` follow in their default order.
+    public init(order: [PanelID], disabled: Set<PanelID>, built: Set<PanelID>) {
+        ids = Self.completed(order).filter { $0 == .calendar || (built.contains($0) && !disabled.contains($0)) }
+    }
+
+    /// `order` without repeats, followed by every panel it lacks.
+    public static func completed(_ order: [PanelID]) -> [PanelID] {
+        var seen = Set<PanelID>()
+        return (order + PanelID.allCases).filter { seen.insert($0).inserted }
+    }
+
+    /// The panel `offset` places after `current`, wrapping around.
+    public func id(_ offset: Int, from current: PanelID) -> PanelID {
+        let index = ids.firstIndex(of: resolve(current)) ?? 0
+        let count = ids.count
+        return ids[((index + offset) % count + count) % count]
+    }
+
+    /// `id` if it can be shown, else the calendar.
+    public func resolve(_ id: PanelID?) -> PanelID {
+        id.flatMap { ids.contains($0) ? $0 : nil } ?? .calendar
+    }
+}

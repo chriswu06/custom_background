@@ -1,0 +1,56 @@
+import Foundation
+import Testing
+@testable import UnderlayCore
+
+@Suite struct PanelListTests {
+    let all = Set(PanelID.allCases)
+
+    @Test func theDefaultOrderStartsWithTheCalendar() {
+        let list = PanelList(order: [], disabled: [], built: all)
+        #expect(list.ids == [.calendar, .apps, .notes, .terminal, .messages, .vscode, .claude, .spotify])
+    }
+
+    @Test func panelsMissingFromASavedOrderComeLast() {
+        // A panel added by an update is not in the order the user saved before it.
+        let list = PanelList(order: [.terminal, .calendar, .terminal], disabled: [], built: [.calendar, .apps, .terminal, .notes])
+        #expect(list.ids == [.terminal, .calendar, .apps, .notes])
+    }
+
+    @Test func offAndUnbuiltPanelsAreLeftOutButNeverTheCalendar() {
+        let list = PanelList(order: [], disabled: [.calendar, .apps], built: [.calendar, .apps, .terminal])
+        #expect(list.ids == [.calendar, .terminal])
+    }
+
+    @Test func switchingWrapsAroundBothWays() {
+        let list = PanelList(order: [], disabled: [], built: [.calendar, .apps, .terminal])
+        #expect(list.id(1, from: .calendar) == .apps)
+        #expect(list.id(1, from: .terminal) == .calendar)
+        #expect(list.id(-1, from: .calendar) == .terminal)
+    }
+
+    @Test func aPanelThatIsGoneFallsBackToTheCalendar() {
+        let list = PanelList(order: [], disabled: [.apps], built: [.calendar, .apps, .terminal])
+        #expect(list.resolve(.terminal) == .terminal)
+        #expect(list.resolve(.apps) == .calendar)
+        #expect(list.resolve(.claude) == .calendar)
+        #expect(list.resolve(nil) == .calendar)
+        #expect(list.id(1, from: .apps) == .terminal) // counted from the calendar
+    }
+
+    @Test func settingsKeepTheListAndIgnoreUnknownNames() {
+        let suite = freshSuite()
+        let a = AppSettings(defaults: suite)
+        #expect(a.panelOrder.isEmpty && a.disabledPanels.isEmpty && a.lastPanel == nil)
+        a.panelOrder = [.claude, .calendar]
+        a.disabledPanels = [.spotify]
+        a.lastPanel = .claude
+        let b = AppSettings(defaults: suite)
+        #expect(b.panelOrder == [.claude, .calendar])
+        #expect(b.disabledPanels == [.spotify])
+        #expect(b.lastPanel == .claude)
+        suite.set(["claude", "fax", "calendar"], forKey: "panelOrder")
+        suite.set("fax", forKey: "lastPanel")
+        #expect(b.panelOrder == [.claude, .calendar])
+        #expect(b.lastPanel == nil)
+    }
+}
