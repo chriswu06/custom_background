@@ -4,41 +4,44 @@ struct TerminalHeader: View {
     let tabs: TerminalTabs
     let overlay: OverlayState
 
-    private static let widths = 72.0...180.0
+    private static let widths = 88.0...180.0
     private static let spacing = 4.0
+    /// What the title and the button for a new tab take, with the space around them.
+    private static let others = 148.0
 
     var body: some View {
-        PanelHeader(title: "Terminal", overlay: overlay) {
-            HStack(spacing: 6) {
-                tabBar
+        GeometryReader { geometry in
+            PanelHeader(title: "Terminal", overlay: overlay) {
+                tabBar(width: max(geometry.size.width - overlay.barWidth - Self.others, Self.widths.lowerBound))
                 Button { tabs.open() } label: { Image(systemName: "plus") }
                     .help("New Tab (⌘T)")
                     .accessibilityLabel("New Tab")
             }
-            .layoutPriority(1)
         }
     }
 
     /// The tabs share the room evenly, and scroll once they would get too narrow.
-    private var tabBar: some View {
-        GeometryReader { geometry in
-            let count = Double(max(tabs.all.count, 1))
-            let width = min(max((geometry.size.width - (count - 1) * Self.spacing) / count, Self.widths.lowerBound), Self.widths.upperBound)
-            ScrollViewReader { scroll in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Self.spacing) {
-                        ForEach(tabs.all) { tab in
-                            TerminalTabView(title: tabs.title(of: tab), isSelected: tab.id == tabs.list.selected,
-                                            select: { tabs.select(tab) }, close: { tabs.close(tab) })
-                                .frame(width: width)
-                        }
+    private func tabBar(width total: Double) -> some View {
+        let count = Double(max(tabs.all.count, 1))
+        let width = min(max((total - (count - 1) * Self.spacing) / count, Self.widths.lowerBound), Self.widths.upperBound)
+        return ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Self.spacing) {
+                    ForEach(tabs.all) { tab in
+                        TerminalTabView(title: tabs.title(of: tab), isSelected: tab.id == tabs.list.selected,
+                                        select: { tabs.select(tab) }, close: { tabs.close(tab) })
+                            .frame(width: width)
                     }
-                    .frame(minWidth: geometry.size.width, alignment: .trailing)
                 }
-                .onChange(of: tabs.list.selected) { _, id in scroll.scrollTo(id) }
+                .frame(minWidth: total, alignment: .trailing)
+            }
+            // A new tab is there to scroll to only after this update.
+            .onChange(of: tabs.list) { _, list in
+                guard let id = list.selected else { return }
+                Task { scroll.scrollTo(id) }
             }
         }
-        .frame(height: 24)
+        .frame(width: total, height: 24)
     }
 }
 
@@ -56,7 +59,8 @@ private struct TerminalTabView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .foregroundStyle(isSelected ? .primary : .secondary)
-                .padding(.horizontal, 20)
+                .padding(.leading, 20)
+                .padding(.trailing, 8)
                 .frame(maxWidth: .infinity, minHeight: 24)
                 .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(isSelected ? 0.12 : isHovered ? 0.06 : 0)))
                 .contentShape(Rectangle())
