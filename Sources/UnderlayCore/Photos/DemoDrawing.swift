@@ -107,10 +107,15 @@ struct DemoDrawing: Sendable {
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
         ])
-        let frames = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: size.width, kCVPixelBufferHeightKey as String: size.height,
-        ])
+        let frames = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        // Not the adaptor's own pool: it is handed out without a reference, so the writer can free it before
+        // it is used here.
+        var pool: CVPixelBufferPool?
+        CVPixelBufferPoolCreate(nil, nil, [
+            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA, kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+            kCVPixelBufferWidthKey: size.width, kCVPixelBufferHeightKey: size.height,
+        ] as CFDictionary, &pool)
+        guard let pool else { throw MovieError.notWritten }
         writer.add(input)
         guard writer.startWriting() else { throw writer.error ?? MovieError.notWritten }
         writer.startSession(atSourceTime: .zero)
@@ -120,7 +125,7 @@ struct DemoDrawing: Sendable {
                 try await Task.sleep(for: .milliseconds(2))
                 if writer.status != .writing { throw writer.error ?? MovieError.notWritten }
             }
-            guard let buffer = picture(size, time: Double(frame) / Double(count), from: frames.pixelBufferPool),
+            guard let buffer = picture(size, time: Double(frame) / Double(count), from: pool),
                   frames.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(rate))) else {
                 throw writer.error ?? MovieError.notWritten
             }
@@ -131,9 +136,9 @@ struct DemoDrawing: Sendable {
         if writer.status != .completed { throw writer.error ?? MovieError.notWritten }
     }
 
-    private func picture(_ size: CGSize, time: Double, from pool: CVPixelBufferPool?) -> CVPixelBuffer? {
+    private func picture(_ size: CGSize, time: Double, from pool: CVPixelBufferPool) -> CVPixelBuffer? {
         var buffer: CVPixelBuffer?
-        guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else { return nil }
+        guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else { return nil }
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         guard let context = CGContext(
