@@ -174,6 +174,14 @@ private func model(_ texts: String..., storage: MemoryCalculatorStorage = .init(
         #expect(model.slider(of: model.lines[0].id)?.maximum == 5)
     }
 
+    @Test func endsOfASliderAreRead() {
+        let model = model("a = 1")
+        #expect(model.number(from: "-5") == -5)
+        #expect(model.number(from: "2pi") == 2 * .pi)
+        #expect(model.number(from: "2,5") == 2.5)
+        for text in ["", "a", "1/0", "x", "(1, 2)"] { #expect(model.number(from: text) == nil) }
+    }
+
     @Test func playing() {
         let model = model("a = 9", "a")
         let id = model.lines[0].id

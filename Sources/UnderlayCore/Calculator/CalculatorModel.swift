@@ -14,6 +14,10 @@ public struct GraphDot: Equatable, Sendable {
     public var kinds: [InterestPoint.Kind]
     public var lines: [UUID]
     public var color: Int
+
+    public init(point: GraphPoint, kinds: [InterestPoint.Kind], lines: [UUID], color: Int) {
+        (self.point, self.kinds, self.lines, self.color) = (point, kinds, lines, color)
+    }
 }
 
 /// The place on a curve that is being traced.
@@ -257,6 +261,13 @@ public final class CalculatorModel {
     public func setSliderMinimum(_ value: Double, of id: UUID) { edit(id) { $0.setMinimum(value) } }
     public func setSliderMaximum(_ value: Double, of id: UUID) { edit(id) { $0.setMaximum(value) } }
     public func setSliderStep(_ value: Double, of id: UUID) { edit(id) { $0.setStep(value) } }
+
+    /// What was typed as an end or step of a slider, which may be `2pi`.
+    public func number(from text: String) -> Double? {
+        var sheet = Worksheet()
+        guard case .answer(let value) = sheet.solve([text], angle: angle)[0], value.isFinite else { return nil }
+        return value
+    }
 
     private func edit(_ id: UUID, _ change: (inout SliderRange) -> Void) {
         guard let index = index(of: id), var range = slider(of: id), let value = sliderValue(of: id) else { return }
