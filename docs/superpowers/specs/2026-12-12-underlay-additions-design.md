@@ -1,14 +1,14 @@
 # Underlay additions: design
 
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
-widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes and Spotify
-were added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
+widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes, Spotify
+and the calculator were added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
 
-Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, notes, terminal, messages,
-VS Code, Claude and Spotify, one shortcut away. It should be installable by other people later.
+Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, notes, calculator, terminal,
+messages, VS Code, Claude and Spotify, one shortcut away. It should be installable by other people later.
 
 **Anti-goals:** the background calendar gets in the way of the desktop; a panel swallows keys the user is typing;
 it claims a Messages feature works when it does not; it stores message content or tokens of its own.
@@ -99,6 +99,32 @@ search field. Notes can be added, edited and deleted.
 - Until the extension exists, a coding note is added in the panel by choosing the file and typing the line number.
 - Nothing is written to a project folder until a code note is added there.
 
+### Calculator
+
+A list of lines on the left, the graph on the right. One line is one thing, and everything updates while typing:
+
+| Line | Result |
+|---|---|
+| `12% of 80`, `2(3+4)^2`, `sqrt(2)` | The answer at the end of the line. `ans` is the answer above. |
+| `y = x^2 - 3`, `f(x) = a sin(x)`, `sin(x)` | A curve in its own color, which can be hidden. `f` can be used in other lines. |
+| `a = 2` | A variable with a slider; its range and step can be changed, and it can play by itself. |
+| `(2, 3)`, `(a, f(a))` | A point. |
+
+- **Math:** + − × ÷ ^ !, %, brackets, implied multiplication (`2x`, `3 sin x`), roots, powers, logarithms,
+  trigonometric functions with inverses and hyperbolics, abs, round, floor, ceil, min, max, mod, π and e. Degrees or
+  radians. A keypad with these can be shown for use without the keyboard.
+- **Graph:** drag to pan, scroll or pinch to zoom around the pointer, buttons for zoom, both axes alone, and back to
+  the start. Grid and labels adapt. Gaps such as in `1/x` and `tan(x)` are not joined by a line.
+- **Points of interest** in view are marked: where a curve crosses the axes, its highest and lowest points, and where
+  two curves meet. Clicking one shows its coordinates; clicking a curve traces it. They are found numerically, so they
+  are rounded, and one where curves only touch may be missed in rare cases.
+- An unfinished or impossible line says what is wrong with it (`1/0` is "undefined") and leaves the others alone. Lines
+  that define each other in a circle say so.
+- The lines, sliders and view are kept between launches. Clicking an answer copies it.
+- Settings → Panels: degrees or radians, number of decimals.
+- The math is Underlay's own code; no web page, no library, no network. **Left out for now:** inequalities, implicit and
+  polar curves, tables, statistics, symbolic algebra.
+
 ### Terminal
 
 SwiftTerm running the user's login shell in tabs. It keeps running between modes; closing a tab or quitting with
@@ -135,8 +161,8 @@ or copied artwork. Spotify's own rules apply to everything from Spotify (see "Br
 
 **Click wheel:** dragging around the ring, or scrolling on it, moves the selection in a menu and changes the volume on
 Now Playing. The center button selects. On the ring: Menu (back), previous, next, play/pause. The same with the
-keyboard once the panel has focus: ↑ ↓ move, Return selects, Esc goes back and at the top menu gives up the focus,
-Space plays or pauses. Typing letters opens Search and goes into it.
+keyboard, without clicking first: ↑ ↓ move, Return selects, Esc goes back and from the top menu leaves Front, Space
+plays or pauses. Typing a letter opens Search with it. ← → keep switching panels.
 
 **Menu:** Now Playing, Lyrics, Search, Playlists, Liked Songs, Albums, Artists, Podcasts, Queue, Devices.
 
@@ -216,7 +242,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
    sign-in window.
    Then **Google Tasks** in the calendar.
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
-3. **Apps, Notes, Terminal, VS Code, Claude and Spotify, in parallel,** each by its own agent in its own git worktree, then merged
+3. **Apps, Notes, Calculator, Terminal, VS Code, Claude and Spotify, in parallel,** each by its own agent in its own git worktree, then merged
    and tested together. Claude starts once Terminal's terminal view exists.
 4. **Messages:** trial first, then reading and sending, then whatever the trial proved.
 5. **Updates and release:** Sparkle, GitHub release, setup guide.

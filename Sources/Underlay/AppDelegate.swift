@@ -55,7 +55,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func startOverlay(content: (OverlayState) -> AnyView) {
         NSApp.mainMenu = EditMenu.make()
-        let controller = OverlayController(settings: settings, rootView: content)
+        let controller = OverlayController(settings: settings, isDemo: demo,
+                                           openPanelSettings: { [weak self] in self?.menuBar?.openSettings() },
+                                           calendar: content)
         self.controller = controller
         menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, settings: settings, account: account,
                                     onSignIn: { [weak self] in self?.showSignIn() })
@@ -163,7 +165,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         size: CGSize(width: 460, height: 400), content: editor)
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let work = controller?.host.runningWork ?? []
+        return work.isEmpty || Prompts.endWork(title: "Quit Underlay?", work: work, button: "Quit") ? .terminateNow : .terminateCancel
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         hotKey?.unregister()
+        controller?.host.shutDown()
     }
 }

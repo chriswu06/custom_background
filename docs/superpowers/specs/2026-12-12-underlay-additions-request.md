@@ -86,3 +86,6 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
 - Add lyrics to the Spotify panel after all: an optional Lyrics screen in the iPod menu, using LRCLIB (lrclib.net, free,
   no key). Use its time-synced lyrics to scroll along with the current position, fall back to plain lyrics, and show a
   clear "No lyrics found" otherwise. (This replaces "Lyrics … are out for now" above.)
+- New panel: a full graphing calculator (if an earlier note just said "Calculator", this replaces it). It should handle
+  everyday and scientific calculations, plot multiple functions with zoom and pan, show intersections, roots and points
+  on the graph, and support variables with sliders. Add it to the panel list, settings and the parallel panel batch.

@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, apps, notes, terminal, messages, vscode, claude, spotify
+    case calendar, apps, notes, calculator, terminal, messages, vscode, claude, spotify
 
     public var id: Self { self }
 
@@ -9,6 +9,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .calendar: "Calendar"
         case .apps: "Apps"
         case .notes: "Notes"
+        case .calculator: "Calculator"
         case .terminal: "Terminal"
         case .messages: "Messages"
         case .vscode: "VS Code"
@@ -23,6 +24,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .calendar: "calendar"
         case .apps: "square.grid.3x3"
         case .notes: "note.text"
+        case .calculator: "function"
         case .terminal: "terminal"
         case .messages: "message"
         case .vscode: "chevron.left.forwardslash.chevron.right"

@@ -33,7 +33,7 @@
 **Files:** Create `Sources/UnderlayCore/Panels/PanelID.swift`, `Panels/Shortcut.swift`; Modify `App/AppSettings.swift`; Test `PanelListTests.swift`, `ShortcutTests.swift`, `AppSettingsTests.swift`
 
 **Produces:**
-- `enum PanelID: String, CaseIterable, Codable { calendar, apps, notes, terminal, messages, vscode, claude, spotify }`, `title`, `symbolName`
+- `enum PanelID: String, CaseIterable, Codable { calendar, apps, notes, calculator, terminal, messages, vscode, claude, spotify }`, `title`, `symbolName`
 - `struct PanelList { init(order: [PanelID], disabled: Set<PanelID>, built: Set<PanelID>); let ids: [PanelID]; func id(_ offset: Int, from: PanelID) -> PanelID; func resolve(_ id: PanelID?) -> PanelID }`. Switching wraps around.
 - `struct Shortcut: Codable, Equatable { keyCode: UInt16, modifiers: Modifiers, keyLabel: String; var title: String }`, matching on key and modifiers only
 - `struct PanelShortcuts: Codable { cycle, previous, next, previousAlways, nextAlways }`, `.standard`, `func problem(setting: Role, to: Shortcut) -> String?`
@@ -54,7 +54,7 @@
 
 ### Task 3: Panel interface and switching
 
-**Files:** Create `Sources/Underlay/Panels/PanelContent.swift`, `PanelHost.swift`, `PanelBar.swift`, `CalendarPanel.swift`, and stubs `Apps/AppsPanel.swift`, `Notes/NotesPanel.swift`, `Terminal/TerminalPanel.swift`, `VSCode/VSCodePanel.swift`, `Claude/ClaudePanel.swift`, `Spotify/SpotifyPanel.swift`; `Sources/UnderlayCore/Panels/ToolLocator.swift`, `Support/VSCodeApp.swift`; Modify `OverlayController.swift`, `OverlayPanel.swift`, `AppDelegate.swift`, `MenuBarController.swift`, `WeekView.swift`
+**Files:** Create `Sources/Underlay/Panels/PanelContent.swift`, `PanelHost.swift`, `PanelBar.swift`, `CalendarPanel.swift`, and stubs `Apps/AppsPanel.swift`, `Notes/NotesPanel.swift`, `Calculator/CalculatorPanel.swift`, `Terminal/TerminalPanel.swift`, `VSCode/VSCodePanel.swift`, `Claude/ClaudePanel.swift`, `Spotify/SpotifyPanel.swift`; `Sources/UnderlayCore/Panels/ToolLocator.swift`, `Support/VSCodeApp.swift`; Modify `OverlayController.swift`, `OverlayPanel.swift`, `AppDelegate.swift`, `MenuBarController.swift`, `WeekView.swift`
 
 **Produces:**
 

@@ -27,6 +27,11 @@ enum Prompts {
             buttons: ["Delete", "Cancel"]) == 0
     }
 
+    /// Whether to go on although `work` ends with it.
+    static func endWork(title: String, work: [String], button: String) -> Bool {
+        ask(title, message: work.joined(separator: "\n"), buttons: [button, "Cancel"]) == 0
+    }
+
     /// The index of the clicked button.
     private static func ask(_ title: String, message: String, buttons: [String]) -> Int {
         let alert = NSAlert()

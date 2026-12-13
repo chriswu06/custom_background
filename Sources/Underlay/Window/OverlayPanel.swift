@@ -18,8 +18,8 @@ final class OverlayPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    /// In Desktop the panel is not key, and SwiftUI views ignore the click that makes a window key.
-    /// Becoming key first lets that same click reach the event or slot under it.
+    /// After another app had the keyboard the panel is not key, and SwiftUI views ignore the click that
+    /// makes a window key. Becoming key first lets that same click reach what is under it.
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown, !isKeyWindow { makeKey() }
         super.sendEvent(event)

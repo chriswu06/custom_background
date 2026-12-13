@@ -16,23 +16,38 @@ final class OverlayController: NSObject, NSWindowDelegate {
     private let panel: OverlayPanel
     /// True while the controller itself moves the panel, so those moves are not saved as user choices.
     private var isSettingFrame = false
-
     private var dropCheck: Task<Void, Never>?
 
     /// Right below the desktop icons, so only the wallpaper is behind it. (The Dock and wallpaper
     /// apps have windows on the layers just above `desktopWindow`.)
     private static let backgroundLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
 
-    let state = OverlayState()
+    let host: PanelHost
 
     var visibility: OverlayVisibility = .invisible {
         didSet { applyVisibility(from: oldValue) }
     }
 
-    init(settings: AppSettings, rootView: (OverlayState) -> AnyView) {
+    init(settings: AppSettings, isDemo: Bool, openPanelSettings: @escaping () -> Void,
+         calendar: (OverlayState) -> AnyView) {
         self.settings = settings
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
+        // Filled in below: they need the finished controller.
+        var showTranslucent: () -> Void = {}
+        var select: (PanelID) -> Void = { _ in }
+        let state = OverlayState()
+        let calendarView = NSHostingView(rootView: calendar(state))
+        calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
+        host = PanelHost(settings: settings,
+                         context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
+                                               openSettings: openPanelSettings),
+                         calendar: calendarView, select: { select($0) })
         super.init()
+        showTranslucent = { [weak self] in
+            guard let self, visibility == .front else { return }
+            visibility = .translucent
+        }
+        select = { [weak self] in self?.host.showFront($0) }
 
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
@@ -41,21 +56,17 @@ final class OverlayController: NSObject, NSWindowDelegate {
         effect.wantsLayer = true
         effect.layer?.cornerRadius = 12
         effect.layer?.masksToBounds = true
-        let host = NSHostingView(rootView: rootView(state))
-        host.sizingOptions = [] // the panel's size is the user's, never the content's
-        host.translatesAutoresizingMaskIntoConstraints = false
-        effect.addSubview(host)
-        NSLayoutConstraint.activate([
-            host.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
-            host.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
-            host.topAnchor.constraint(equalTo: effect.topAnchor),
-            host.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
-        ])
+        host.view.frame = effect.bounds
+        host.view.autoresizingMask = [.width, .height]
+        effect.addSubview(host.view)
         panel.contentView = effect
         panel.delegate = self
         panel.onCancel = { [weak self] in
-            guard let self, visibility == .front else { return }
+            guard let self, visibility == .front, !host.handleCancel() else { return }
             visibility = .translucent
+        }
+        _ = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            MainActor.assumeIsolated { self?.handleKey(event) ?? false } ? nil : event
         }
 
         // Observers capture self weakly and the controller lives for the whole app run, so the
@@ -71,6 +82,12 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func cycle() { visibility = visibility.next }
+
+    /// Goes to Front on this panel.
+    func open(_ id: PanelID) {
+        settings.lastPanel = id
+        if visibility == .front { host.showFront(id) } else { visibility = .front }
+    }
 
     func setOpacity(_ value: Double) {
         settings.opacity = value
@@ -106,6 +123,12 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     // MARK: Private
 
+    /// True if the key switched panels or a panel used it.
+    private func handleKey(_ event: NSEvent) -> Bool {
+        // Editors, Settings and popovers have windows of their own.
+        visibility == .front && event.window === panel && host.handleKey(event)
+    }
+
     private static var isMouseDown: Bool { NSEvent.pressedMouseButtons & 1 != 0 }
 
     /// Every screen's area without the menu bar and Dock, the primary screen first.
@@ -140,7 +163,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
             panel.resignKey()
             NSApp.deactivate()
         }
-        state.isInteractive = visibility == .front
+        host.context.overlay.isInteractive = visibility == .front
+        if visibility == .front { host.showFront(settings.lastPanel) } else { host.showBackground() }
         panel.ignoresMouseEvents = visibility != .front
         switch visibility {
         case .invisible:
@@ -160,9 +184,15 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 }
 
-/// What the overlay's views need to know about its mode.
+/// What the overlay's views need to know about the window around them.
 @MainActor @Observable
 final class OverlayState {
     /// False in the click-through background, where controls would be dead.
     var isInteractive = false
+    /// The panel on screen.
+    var panel = PanelID.calendar
+    /// The panels to switch between, in order.
+    var panels: [PanelID] = [.calendar]
+    /// The room the panel bar takes at the right of every panel's header.
+    var barWidth: CGFloat = 0
 }

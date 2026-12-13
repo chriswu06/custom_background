@@ -102,12 +102,12 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
                         content: CalendarsView(store: store, settings: settings, account: account))
     }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         let view = SettingsView(opacity: settings.opacity) { [controller] in controller.setOpacity($0) }
         auxWindows.show(id: "settings", title: "Settings", size: CGSize(width: 460, height: 290), content: view)
     }
 
-    @objc private func openCalendar() { controller.visibility = .front }
+    @objc private func openCalendar() { controller.open(.calendar) }
 
     @objc private func resetPosition() { controller.resetPosition() }
 

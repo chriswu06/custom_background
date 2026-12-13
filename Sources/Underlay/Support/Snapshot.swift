@@ -10,7 +10,9 @@ enum Snapshot {
 
     static func write(store: CalendarStore, to path: String) async {
         await store.refresh()
-        let view = WeekView(store: store)
+        let overlay = OverlayState()
+        overlay.isInteractive = true
+        let view = WeekView(store: store, overlay: overlay)
             .background(Color(red: 30 / 255, green: 30 / 255, blue: 30 / 255)) // stands in for the blur
             .environment(\.colorScheme, .dark)
         let host = NSHostingView(rootView: view)

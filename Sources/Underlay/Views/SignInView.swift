@@ -64,7 +64,7 @@ struct AccountView: View {
 
     var body: some View {
         if let store = account.store {
-            WeekView(store: store, actions: actions(store), isInteractive: overlay.isInteractive)
+            WeekView(store: store, actions: actions(store), overlay: overlay)
                 .id(ObjectIdentifier(store))
         } else if account.phase != .starting {
             VStack(spacing: 6) {
@@ -82,5 +82,5 @@ struct DemoView: View {
     let overlay: OverlayState
     let actions: WeekActions
 
-    var body: some View { WeekView(store: store, actions: actions, isInteractive: overlay.isInteractive) }
+    var body: some View { WeekView(store: store, actions: actions, overlay: overlay) }
 }

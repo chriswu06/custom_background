@@ -1,0 +1,75 @@
+import AppKit
+import SwiftUI
+import UnderlayCore
+
+/// One panel of Front. The host makes it when it is first shown and keeps it until it is turned off
+/// or Underlay quits, so work in it goes on while something else is on screen.
+@MainActor
+protocol PanelContent: AnyObject {
+    /// False hides the panel everywhere, for one that is not finished.
+    static var isBuilt: Bool { get }
+
+    init(context: PanelContext)
+
+    /// Fills the window. Always the same view. It starts with a `PanelHeader`.
+    var view: NSView { get }
+
+    /// Puts the keyboard into the panel's main text field. Return does this while nothing is typed in.
+    func focus()
+
+    /// A key pressed while nothing is typed in. Return true if the panel used it. The keys that
+    /// switch panels never arrive here; unused, Return calls `focus()` and Esc leaves Front.
+    func handleKey(_ event: NSEvent) -> Bool
+
+    func didShow()
+    func didHide()
+
+    /// What would be lost by ending the panel, as a sentence such as "2 terminal tabs are still
+    /// running.", or nil. The user is asked before quitting or turning the panel off.
+    var runningWork: String? { get }
+
+    /// Ends every process and server the panel started.
+    func shutDown()
+
+    /// The panel's own controls in Settings → Panels, as rows of a grouped form.
+    static func settingsView(context: PanelContext) -> AnyView?
+}
+
+extension PanelContent {
+    func focus() {}
+    func handleKey(_ event: NSEvent) -> Bool { false }
+    func didShow() {}
+    func didHide() {}
+    var runningWork: String? { nil }
+    func shutDown() {}
+    static func settingsView(context: PanelContext) -> AnyView? { nil }
+}
+
+/// What a panel can use from the rest of the app.
+@MainActor
+struct PanelContext {
+    let overlay: OverlayState
+    /// True with `--demo`: show made-up content, and leave the user's files, apps and accounts alone.
+    let isDemo: Bool
+    /// Leaves Front, so that an app the panel just opened is in view.
+    let showTranslucent: () -> Void
+    /// Opens Settings on the Panels page.
+    let openSettings: () -> Void
+}
+
+/// Every panel but the calendar.
+enum PanelRegistry {
+    @MainActor static let types: [PanelID: any PanelContent.Type] = [
+        .apps: AppsPanel.self,
+        .notes: NotesPanel.self,
+        .calculator: CalculatorPanel.self,
+        .terminal: TerminalPanel.self,
+        .vscode: VSCodePanel.self,
+        .claude: ClaudePanel.self,
+        .spotify: SpotifyPanel.self,
+    ]
+
+    @MainActor static var built: Set<PanelID> {
+        Set(types.filter { $0.value.isBuilt }.keys).union([.calendar])
+    }
+}

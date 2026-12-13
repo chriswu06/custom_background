@@ -34,21 +34,22 @@ enum WeekMetrics {
 struct WeekView: View {
     @Bindable var store: CalendarStore
     var actions: WeekActions = .none
-    /// False in the click-through background: no controls, no popovers.
-    var isInteractive = true
+    let overlay: OverlayState
 
     private var geometry: WeekGeometry { store.geometry }
+    /// False in the click-through background: no controls, no popovers.
+    private var isInteractive: Bool { overlay.isInteractive }
 
     var body: some View {
         let days = geometry.days(from: store.weekStart)
         let events = store.visibleEvents
         VStack(spacing: 0) {
+            header(days: days)
             if let banner = store.banner {
                 ErrorBannerView(message: banner) { store.dismissBanner() }
             } else if let tasks = store.tasks, let banner = tasks.banner {
                 ErrorBannerView(message: banner) { tasks.dismissBanner() }
             }
-            header(days: days)
             GeometryReader { proxy in
                 let dayWidth = max(0, proxy.size.width - WeekMetrics.gutterWidth - WeekMetrics.sidePadding * 2) / 7
                 VStack(spacing: 0) {
@@ -69,25 +70,13 @@ struct WeekView: View {
     }
 
     private func header(days: [Date]) -> some View {
-        HStack(spacing: 8) {
-            Group {
-                WindowDragHandle()
-                    .frame(width: 28, height: 22)
-                    .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))
-                    .help("Drag to move")
-                Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
-                Button("Today") { store.showToday() }
-                Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
-            }
-            .opacity(isInteractive ? 1 : 0)
-            Text(rangeText(days: days)).font(.title3.weight(.semibold)).padding(.leading, 6)
-            Spacer()
-            addButton
-                .opacity(isInteractive ? 1 : 0)
+        // The buttons stay where they are while paging, however long the date is.
+        PanelHeader(title: rangeText(days: days), overlay: overlay) {
+            Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
+            Button("Today") { store.showToday() }
+            Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
+            addButton.padding(.horizontal, 8)
         }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, WeekMetrics.sidePadding)
-        .padding(.vertical, 8)
     }
 
     @ViewBuilder private var addButton: some View {
@@ -132,16 +121,6 @@ struct WeekView: View {
         }
         .padding(.bottom, 4)
     }
-}
-
-/// A header area that moves the borderless window when dragged.
-private struct WindowDragHandle: NSViewRepresentable {
-    final class HandleView: NSView {
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
-    }
-
-    func makeNSView(context: Context) -> HandleView { HandleView() }
-    func updateNSView(_ view: HandleView, context: Context) {}
 }
 
 extension Color {
