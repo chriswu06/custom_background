@@ -39,6 +39,6 @@ struct SettingsNote: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        Text(text).foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
