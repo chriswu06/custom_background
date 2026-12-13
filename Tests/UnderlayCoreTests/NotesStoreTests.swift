@@ -332,6 +332,20 @@ import Testing
         #expect(saved.last?.completed == saved.first?.completed)
     }
 
+    @Test func aSeparateNoteLeavesOutALineThatBecameASecret() async throws {
+        try addProject("p", [("a", fields("one", more: #""file":"a.swift","line":2,"lineText":"two""#))])
+        try listProjects("p")
+        let store = await makeStore()
+        let key = key("a", in: .project(folder.path("p")))
+        store.startEditing(key)
+        store.setText("mine", of: key)
+        try folder.write("one\ntoken = abc\n", to: "p/a.swift")
+        try folder.write(notesJSON([]), to: "p/.underlay-notes.json")
+        store.finishEditing(key)
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["mine"])
+        #expect(notes("p/.underlay-notes.json").first?.place == CodePlace(file: "a.swift", line: 2, lineText: nil))
+    }
+
     /// New general notes belong in the shared file.
     @Test func aSeparateNoteOfAGeneralOneGoesToTheSharedFile() async throws {
         try addProject("p", [("a", fields("one"))])
