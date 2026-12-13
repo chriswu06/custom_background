@@ -16,6 +16,9 @@ public final class AppSettings {
         static let theme = "theme"
         static let clock = "clock"
         static let weekStart = "weekStart"
+        static let notifications = "notifications"
+        static let eventLead = "eventLead"
+        static let tasksAnnouncedOn = "tasksAnnouncedOn"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -111,6 +114,37 @@ public final class AppSettings {
                 .flatMap { try? JSONDecoder().decode(PanelShortcuts.self, from: $0) } ?? .standard
         }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.shortcuts) }
+    }
+
+    // MARK: Notifications
+
+    public func noticePreferences(_ kind: NoticeKind) -> NoticePreferences {
+        savedNotices[kind.rawValue] ?? kind.standard
+    }
+
+    public func setNoticePreferences(_ preferences: NoticePreferences, for kind: NoticeKind) {
+        var saved = savedNotices
+        saved[kind.rawValue] = preferences
+        defaults.set(try? JSONEncoder().encode(saved), forKey: Key.notifications)
+    }
+
+    private var savedNotices: [String: NoticePreferences] {
+        defaults.data(forKey: Key.notifications)
+            .flatMap { try? JSONDecoder().decode([String: NoticePreferences].self, from: $0) } ?? [:]
+    }
+
+    public static let eventLeads = [0, 5, 10, 15, 30, 60]
+
+    /// How many minutes before an event its reminder comes.
+    public var eventLead: Int {
+        get { (defaults.object(forKey: Key.eventLead) as? Int).flatMap { Self.eventLeads.contains($0) ? $0 : nil } ?? 10 }
+        set { defaults.set(newValue, forKey: Key.eventLead) }
+    }
+
+    /// The day, as `YYYY-MM-DD`, whose tasks were announced last.
+    public var tasksAnnouncedOn: String? {
+        get { defaults.string(forKey: Key.tasksAnnouncedOn) }
+        set { defaults.set(newValue, forKey: Key.tasksAnnouncedOn) }
     }
 }
 

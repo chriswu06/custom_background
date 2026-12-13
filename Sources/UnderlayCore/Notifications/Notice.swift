@@ -1,0 +1,73 @@
+import Foundation
+
+/// What Underlay can announce. The raw values are in settings files. Each kind belongs to a panel, and is only
+/// offered while that panel is on.
+public enum NoticeKind: String, CaseIterable, Identifiable, Sendable {
+    case calendar, terminal, claude, spotify
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .calendar: "Calendar and Tasks"
+        case .terminal: "Terminal"
+        case .claude: "Claude"
+        case .spotify: "Spotify"
+        }
+    }
+
+    public var panel: PanelID {
+        switch self {
+        case .calendar: .calendar
+        case .terminal: .terminal
+        case .claude: .claude
+        case .spotify: .spotify
+        }
+    }
+
+    /// Until the user changes it.
+    public var standard: NoticePreferences {
+        self == .spotify ? NoticePreferences(isOn: false, asAlert: false) : NoticePreferences()
+    }
+}
+
+public struct NoticePreferences: Codable, Equatable, Sendable {
+    public var isOn: Bool
+    public var inFeed: Bool
+    /// Also as a notification of macOS.
+    public var asAlert: Bool
+
+    public init(isOn: Bool = true, inFeed: Bool = true, asAlert: Bool = true) {
+        self.isOn = isOn
+        self.inFeed = inFeed
+        self.asAlert = asAlert
+    }
+}
+
+/// Something worth telling. Its text is never logged or saved by Underlay.
+public struct Notice: Identifiable, Equatable, Sendable {
+    /// What a click opens.
+    public enum Target: Equatable, Sendable {
+        /// The calendar, in the week of this day.
+        case day(Date)
+        /// `item` is the panel's own name for the thing in it, such as a tab.
+        case panel(PanelID, item: String?)
+    }
+
+    /// A later notice with the same ID takes this one's place.
+    public let id: String
+    public let kind: NoticeKind
+    public let title: String
+    public let body: String
+    public let date: Date
+    public let target: Target
+
+    public init(id: String, kind: NoticeKind, title: String, body: String, date: Date, target: Target) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.body = body
+        self.date = date
+        self.target = target
+    }
+}

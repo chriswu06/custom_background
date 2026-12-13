@@ -46,4 +46,29 @@ struct AppSettingsTests {
         s.opacity = 5
         #expect(s.opacity == 1.0)
     }
+
+    @Test func onlySongsStartWithoutNotifications() {
+        let s = AppSettings(defaults: freshSuite())
+        for kind in [NoticeKind.calendar, .terminal, .claude] {
+            #expect(s.noticePreferences(kind) == NoticePreferences(isOn: true, inFeed: true, asAlert: true))
+        }
+        #expect(s.noticePreferences(.spotify) == NoticePreferences(isOn: false, inFeed: true, asAlert: false))
+        #expect(s.eventLead == 10)
+        #expect(s.tasksAnnouncedOn == nil)
+    }
+
+    @Test func notificationSettingsPersist() {
+        let suite = freshSuite()
+        let s = AppSettings(defaults: suite)
+        s.setNoticePreferences(NoticePreferences(isOn: true, inFeed: false, asAlert: true), for: .spotify)
+        s.eventLead = 0
+        s.tasksAnnouncedOn = "2026-12-12"
+        let again = AppSettings(defaults: suite)
+        #expect(again.noticePreferences(.spotify) == NoticePreferences(isOn: true, inFeed: false, asAlert: true))
+        #expect(again.noticePreferences(.claude) == NoticeKind.claude.standard)
+        #expect(again.eventLead == 0)
+        #expect(again.tasksAnnouncedOn == "2026-12-12")
+        suite.set(7, forKey: "eventLead")
+        #expect(again.eventLead == 10)
+    }
 }
