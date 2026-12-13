@@ -156,6 +156,7 @@ public final class SpotifyModel {
         switch screen {
         case .menu: return menu.map(SpotifyRow.screen)
         case .podcasts: return [.screen(.episodes)] + items
+        case .playlists: return [.newPlaylist] + items
         case .queue: return [.addSongToQueue] + items
         case .devices: return (devices ?? []).map(SpotifyRow.device)
         case .addToPlaylist:

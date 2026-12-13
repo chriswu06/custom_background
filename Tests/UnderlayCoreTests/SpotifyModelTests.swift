@@ -143,8 +143,8 @@ import Testing
         service.edit { $0.lists[.playlists] = [playlist]; $0.sizes[.contents(playlist)] = 3 }
         let model = await model()
         choose("Playlists", in: model)
-        await eventually { model.rows.count == 1 }
-        model.click(0)
+        await eventually { model.rows.count == 2 }
+        model.click(1)
         #expect(model.screen == .contents(playlist))
         await eventually { model.rows.count == 3 }
         model.click(2)
@@ -246,6 +246,18 @@ import Testing
         model.press(.center)
         await eventually { model.screen == .menu }
         #expect(service.calls.filter { $0.hasPrefix("create") || $0.hasPrefix("add ") } == ["create Fresh false", "add spotify:track:a to new"])
+    }
+
+    @Test func makesAnEmptyPlaylistFromTheListOfPlaylists() async {
+        let model = await model()
+        model.open(.playlists)
+        #expect(model.rows == [.newPlaylist])
+        model.press(.center)
+        #expect(model.screen == .editPlaylist(nil, adding: nil))
+        model.draft.name = "Fresh"
+        model.saveDraft()
+        await eventually { model.screen == .playlists && model.rows.map(\.title) == ["New Playlist…", "Fresh"] }
+        #expect(!service.calls.contains { $0.hasPrefix("add ") })
     }
 
     @Test func removingAPlaylistAsksFirst() async {
