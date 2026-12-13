@@ -2,20 +2,27 @@
 import Foundation
 import UnderlayCore
 
-/// The names from the user's contacts, for Messages. Only names, numbers and email addresses are read, and only kept in memory.
+/// The names from the user's contacts, for Messages and Calls. Only names, numbers and email addresses are read, and only kept in memory.
 @MainActor @Observable
 final class ContactsBook {
     private(set) var names = ContactNames.none
     private(set) var access = ContactsBook.currentAccess
 
-    /// Told with each change of the names.
-    @ObservationIgnored var changed: ((ContactNames) -> Void)?
     @ObservationIgnored private let isDemo: Bool
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
 
     static var currentAccess: CNAuthorizationStatus { CNContactStore.authorizationStatus(for: .contacts) }
 
-    init(isDemo: Bool) {
+    private static var instance: ContactsBook?
+
+    static func shared(isDemo: Bool) -> ContactsBook {
+        if let instance { return instance }
+        let book = ContactsBook(isDemo: isDemo)
+        instance = book
+        return book
+    }
+
+    private init(isDemo: Bool) {
         self.isDemo = isDemo
         if isDemo {
             names = DemoMessages.names
@@ -47,7 +54,6 @@ final class ContactsBook {
             let found = ContactNames(people)
             guard found != names else { return }
             names = found
-            changed?(found)
         }
     }
 

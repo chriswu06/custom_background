@@ -16,13 +16,11 @@ final class MessagesPanel: PanelContent {
 
     init(context: PanelContext) {
         let shared = SharedMessages.current(isDemo: context.isDemo)
-        contacts = shared.contacts
+        contacts = ContactsBook.shared(isDemo: context.isDemo)
         model = MessagesModel(source: shared.source, sender: shared.sender)
-        model.names = contacts.names
         let hosting = NSHostingView(rootView: MessagesView(model: model, contacts: contacts, input: input, context: context))
         hosting.sizingOptions = []
         view = hosting
-        contacts.changed = { [weak model] in model?.names = $0 }
     }
 
     func focus() {
@@ -61,7 +59,6 @@ final class MessagesPanel: PanelContent {
 final class SharedMessages {
     let source: any MessagesSource
     let sender: any MessageSending
-    let contacts: ContactsBook
 
     private static var instance: SharedMessages?
 
@@ -72,7 +69,6 @@ final class SharedMessages {
         } else {
             (source, sender) = (MessagesFile(), MessagesApp())
         }
-        contacts = ContactsBook(isDemo: isDemo)
     }
 
     static func current(isDemo: Bool) -> SharedMessages {

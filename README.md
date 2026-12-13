@@ -41,6 +41,7 @@ Small scenes of the season sit on top of the panel icons. Settings → Appearanc
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
 | Messages | Reads your conversations and sends texts through the Messages app | Full Disk Access; Contacts, for names; and control of Messages, asked for with the first text you send |
+| Calls | Recent and missed calls, and starting one through Phone or FaceTime | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
@@ -51,9 +52,9 @@ Small scenes of the season sit on top of the panel icons. Settings → Appearanc
 
 ## Notifications
 
-The bell beside the panel icons lists what Underlay noticed: events that start soon, tasks due today, new texts, long commands that
+The bell beside the panel icons lists what Underlay noticed: events that start soon, tasks due today, new texts, missed calls, long commands that
 ended in the Terminal panel, and Claude Code sessions that are done or need you. Song changes can be added. Each kind can also
-show a Mac alert; Settings → Notifications has the switches. If you turn off the alerts of Calendar or Messages themselves in favor of these, let
+show a Mac alert; Settings → Notifications has the switches. If you turn off the alerts of Calendar, Messages or Phone themselves in favor of these, let
 Underlay launch at login, as it only announces things while it runs.
 
 ## Connecting Google
@@ -76,6 +77,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   is kept like any other text. Pause and Clear All are in the panel.
 - The Messages panel reads what the Messages app keeps on this Mac. It changes nothing there and keeps no copy, so a text you read in
   Underlay stays unread in Messages. Names from your contacts are only held in memory.
+- The Calls panel reads the call history of this Mac in the same way. Underlay doesn't make, hear or record calls itself.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 

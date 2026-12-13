@@ -2,9 +2,9 @@ import Foundation
 
 /// The names that belong to phone numbers and email addresses.
 public struct ContactNames: Equatable, Sendable {
-    public struct Person: Sendable {
-        let name: String
-        let addresses: [String]
+    public struct Person: Equatable, Sendable {
+        public let name: String
+        public let addresses: [String]
 
         public init(name: String, addresses: [String]) {
             self.name = name
@@ -12,6 +12,7 @@ public struct ContactNames: Equatable, Sendable {
         }
     }
 
+    public let people: [Person]
     /// By the whole number or address as it is in Contacts.
     private var names: [String: String] = [:]
     /// By an international number without its country code, for texts and calls that came without one.
@@ -20,6 +21,7 @@ public struct ContactNames: Equatable, Sendable {
     public static let none = ContactNames([])
 
     public init(_ people: [Person]) {
+        self.people = people
         for person in people where !person.name.isEmpty {
             for address in person.addresses {
                 guard let key = Self.key(address) else { continue }
@@ -52,7 +54,8 @@ public struct ContactNames: Equatable, Sendable {
     /// The name, or else the address in a form that is easy to read.
     public func title(for address: String) -> String { name(for: address) ?? Self.readable(address) }
 
-    static func readable(_ address: String) -> String {
+    /// Only American numbers are grouped, as others differ from country to country.
+    public static func readable(_ address: String) -> String {
         guard address.hasPrefix("+1"), address.count == 12, address.dropFirst().allSatisfy(\.isNumber) else { return address }
         let digits = Array(address.dropFirst(2)).map(String.init)
         return "+1 (\(digits[0..<3].joined())) \(digits[3..<6].joined())-\(digits[6...].joined())"

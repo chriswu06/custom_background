@@ -16,7 +16,7 @@ struct PermissionsPage: View {
             Section {
                 row("Full Disk Access", isOn: hasFullDiskAccess, page: "Privacy_AllFiles")
             } footer: {
-                SettingsNote("For reading your messages in the Messages panel. Nothing else uses it. After a change macOS may ask you to reopen Underlay.")
+                SettingsNote("For reading your messages and your call history in the Messages and Calls panels. Nothing else uses it. After a change macOS may ask you to reopen Underlay.")
             }
             Section {
                 row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility")
@@ -27,8 +27,8 @@ struct PermissionsPage: View {
                 row("Contacts", isOn: contacts == .authorized, page: "Privacy_Contacts")
             } footer: {
                 SettingsNote(contacts == .notDetermined
-                    ? "For names instead of numbers in the Messages panel. Open the panel and choose Show Names from Contacts… first. Until then Underlay isn’t in macOS’s list."
-                    : "For names instead of numbers in the Messages panel. Nothing else uses it.")
+                    ? "For names instead of numbers in the Messages and Calls panels. Open one of them and choose Show Names from Contacts… first. Until then Underlay isn’t in macOS’s list."
+                    : "For names instead of numbers in the Messages and Calls panels. Nothing else uses it.")
             }
             Section {
                 row("Photos", isOn: photos == .authorized || photos == .limited, text: photos == .limited ? "Some Photos" : nil, page: "Privacy_Photos")

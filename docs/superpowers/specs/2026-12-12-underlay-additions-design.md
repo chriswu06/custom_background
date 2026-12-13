@@ -305,6 +305,8 @@ One entry per day, beside that day's calendar.
 
 ### Calls
 
+Built 2026-12-13, except for the check of what macOS asks before it dials, which needs the user at the Mac.
+
 Recent and missed calls, and starting one.
 
 - **List:** all calls or missed only, with name, number, kind (phone, FaceTime audio or video), direction, time and

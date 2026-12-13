@@ -26,6 +26,7 @@ struct MessagesView: View {
                 }
             }
         }
+        .onChange(of: contacts.names, initial: true) { model.names = contacts.names }
     }
 
     private func openMessages() {

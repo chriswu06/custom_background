@@ -7,6 +7,7 @@ import UnderlayCore
 final class NoticeSources {
     private(set) var calendar: CalendarWatch?
     private(set) var messages: MessagesWatch?
+    private(set) var calls: CallsWatch?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let center: NoticeCenter
@@ -46,6 +47,10 @@ final class NoticeSources {
             messages?.stop()
             messages = isOn(.messages) ? watchMessages() : nil
         }
+        if isOn(.calls) != (calls != nil) {
+            calls?.stop()
+            calls = isOn(.calls) ? watchCalls() : nil
+        }
         if isOn(.claude) != (claude != nil) {
             claude?.stop()
             claude = isOn(.claude) ? ClaudeNotices(notify: context.notify) : nil
@@ -57,8 +62,15 @@ final class NoticeSources {
     }
 
     private func watchMessages() -> MessagesWatch {
-        let shared = SharedMessages.current(isDemo: false)
-        let watch = MessagesWatch(source: shared.source, names: { shared.contacts.names }, defaults: .standard, post: context.notify)
+        let contacts = ContactsBook.shared(isDemo: false)
+        let watch = MessagesWatch(source: SharedMessages.current(isDemo: false).source, names: { contacts.names }, defaults: .standard, post: context.notify)
+        watch.run()
+        return watch
+    }
+
+    private func watchCalls() -> CallsWatch {
+        let contacts = ContactsBook.shared(isDemo: false)
+        let watch = CallsWatch(source: CallsFile(), names: { contacts.names }, defaults: .standard, post: context.notify)
         watch.run()
         return watch
     }
@@ -73,6 +85,8 @@ final class NoticeSources {
                 date: now.addingTimeInterval(-900), target: .panel(.claude, item: nil)),
          Notice(id: "demo/messages", kind: .messages, title: "Sam · Boat Weekend", body: "Then eleven. Here’s the list: https://example.com/boat",
                 date: now.addingTimeInterval(-600), target: .panel(.messages, item: "demo/boat")),
+         Notice(id: "demo/call", kind: .calls, title: "Sam Reed", body: "Missed phone call", date: now.addingTimeInterval(-1500),
+                target: .panel(.calls, item: nil)),
          Notice(id: "demo/event", kind: .calendar, title: "Walk with Sam", body: "Harbor",
                 date: now.addingTimeInterval(-60), target: .day(now))]
     }
