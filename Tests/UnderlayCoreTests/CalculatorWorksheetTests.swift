@@ -119,6 +119,15 @@ private func solve(_ lines: String..., angle: AngleUnit = .radians) -> [LineResu
         #expect(solve("y = x", "y = 2x").allSatisfy { $0.curve != nil })
     }
 
+    /// The habit from pocket calculators.
+    @Test func aTrailingEqualsSignAsksForTheAnswer() {
+        #expect(solve("2+3=", "ans*2 =", "7=", "sin(0) =").map(\.answer) == [5, 10, 7, 0])
+        #expect(solve("f(x) = x^2", "f(3) =").last?.answer == 9)
+        for text in ["a =", "a_1 =", "f(x) =", "y ="] { #expect(solve(text)[0].error?.message == "Something is missing after =.") }
+        #expect(solve("a2 =")[0].error?.message == "A number in a name goes after _, as in a_2.")
+        #expect(solve("=")[0].error != nil)
+    }
+
     // MARK: Circles
 
     @Test func everyLineInACircleSaysSo() {

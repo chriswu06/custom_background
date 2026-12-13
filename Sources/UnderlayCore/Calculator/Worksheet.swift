@@ -104,13 +104,24 @@ struct LineHead {
         let parts = text.split(separator: "=", omittingEmptySubsequences: false)
         body = parts.last!.trimmingCharacters(in: .whitespaces)
         guard parts.count > 1 else { return }
+        let left = parts[0].trimmingCharacters(in: .whitespaces)
         do throws(MathError) {
             guard parts.count == 2 else { throw MathError("A line can have only one =.") }
-            kind = try Self.kind(parts[0].trimmingCharacters(in: .whitespaces))
+            if body.isEmpty, Self.isCalculation(left) {
+                body = left
+                return
+            }
+            kind = try Self.kind(left)
             if body.isEmpty { throw MathError("Something is missing after =.") }
         } catch {
             status = .failure(error)
         }
+    }
+
+    /// `2+3 =`, as typed into a pocket calculator, only asks for the answer.
+    private static func isCalculation(_ left: String) -> Bool {
+        guard let first = left.first, (try? kind(left)) == nil else { return false }
+        return !first.isLetter || left.contains { !$0.isNamePart && !$0.isASCIIDigit && $0 != "_" }
     }
 
     private static func kind(_ left: String) throws(MathError) -> Kind {

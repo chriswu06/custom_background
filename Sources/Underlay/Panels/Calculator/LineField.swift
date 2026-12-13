@@ -77,13 +77,14 @@ struct LineField: NSViewRepresentable {
         let field = LineTextField(line: line.id, keyboard: keyboard)
         field.delegate = context.coordinator
         field.placeholderString = "Type math"
-        field.setAccessibilityLabel("Line")
         return field
     }
 
     func updateNSView(_ field: LineTextField, context: Context) {
         context.coordinator.field = self
-        field.setAccessibilityHelp(model.message(of: line.id) ?? model.answer(of: line.id).map { "Answer \($0)" })
+        // VoiceOver reads the text itself as the value.
+        let result = model.message(of: line.id) ?? model.answer(of: line.id).map { "answer \($0)" }
+        field.setAccessibilityLabel(["Line", result].compactMap { $0 }.joined(separator: ", "))
         guard field.stringValue != line.text else { return }
         field.stringValue = line.text
         field.currentEditor()?.selectedRange = NSRange(location: line.text.utf16.count, length: 0)
