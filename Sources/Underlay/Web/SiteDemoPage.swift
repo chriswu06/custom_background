@@ -1,0 +1,53 @@
+import SwiftUI
+import WebKit
+
+/// What the demo shows in place of the real site: made-up mail or messages, without a connection.
+struct SiteDemoPage: NSViewRepresentable {
+    let model: SiteModel
+
+    func makeNSView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.setAccessibilityLabel(model.site.name)
+        view.loadHTMLString(Self.style + (model.panel == .gmail ? Self.mail : Self.chat), baseURL: nil)
+        model.demoView = view
+        return view
+    }
+
+    func updateNSView(_ view: WKWebView, context: Context) {}
+
+    private static let style = """
+        <!DOCTYPE html><meta charset="utf-8"><style>
+        :root { color-scheme: light dark; --bg: light-dark(#fff, #1c1c1e); --side: light-dark(#f4f6fa, #151517); --line: light-dark(#e4e6ea, #2c2c2f);
+                --text: light-dark(#222, #ddd); --dim: light-dark(#6b6f76, #8d9096); --on: light-dark(#dbe6fd, #2b3a57) }
+        * { box-sizing: border-box } html, body { height: 100%; margin: 0 } input { font: inherit; color: inherit }
+        body { display: grid; grid-template-columns: 200px 1fr; background: var(--bg); color: var(--text); font: 13px system-ui; cursor: default; user-select: none }
+        nav { background: var(--side); border-right: 1px solid var(--line); padding: 14px 8px } nav div { padding: 7px 12px; border-radius: 8px; display: flex; justify-content: space-between }
+        nav .on { background: var(--on); font-weight: 600 } nav b { display: block; padding: 4px 12px 10px } main { display: flex; flex-direction: column; min-width: 0 }
+        .row { display: grid; grid-template-columns: 150px 1fr 60px; padding: 11px 18px; border-bottom: 1px solid var(--line) } .row span { color: var(--dim) } .new { font-weight: 650 }
+        .row i { font-style: normal; font-weight: 400; color: var(--dim) } .top { padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 600 }
+        .say { padding: 10px 18px } .say b { margin-right: 8px } .say span { color: var(--dim); font-size: 11px } .fill { flex: 1 }
+        input { margin: 12px 18px; padding: 10px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--side); outline: 0 }
+        </style>
+        """
+
+    private static let mail = """
+        <nav><b>Demo mail</b><div class="on">Inbox <span>3</span></div><div>Starred</div><div>Sent</div><div>Drafts <span>1</span></div><div>Archive</div></nav>
+        <main><input placeholder="Search mail">
+        <div class="row new"><div>Sam Reed</div><div>Ferry times <i>The 9:40 is still running, shall we take it?</i></div><span>16:02</span></div>
+        <div class="row new"><div>Harbor Office</div><div>Your parcel is here <i>Open until 18:00 today</i></div><span>14:30</span></div>
+        <div class="row new"><div>Lena Vogt</div><div>Photos from the cabin <i>Two attachments</i></div><span>11:15</span></div>
+        <div class="row"><div>City Library</div><div>Two books are due <i>Renew them until Friday</i></div><span>Dec 12</span></div>
+        <div class="row"><div>Ola Berg</div><div>Re: Saturday <i>Sounds good, see you there</i></div><span>Dec 11</span></div></main>
+        """
+
+    private static let chat = """
+        <nav><b>Demo workspace</b><div># general</div><div class="on"># garden</div><div># photos</div><div>Sam Reed <span>•</span></div><div>Lena Vogt</div></nav>
+        <main><div class="top"># garden</div>
+        <div class="say"><b>Lena Vogt</b><span>10:12</span><br>The beans are up!</div>
+        <div class="say"><b>Sam Reed</b><span>10:15</span><br>Already? I watered them on Monday.</div>
+        <div class="say"><b>Ola Berg</b><span>10:21</span><br>I can bring the small umbrella for the seedlings.</div>
+        <div class="fill"></div><input placeholder="Message #garden"></main>
+        """
+}

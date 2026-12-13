@@ -38,6 +38,27 @@ extension PanelHeader where Controls == EmptyView {
     }
 }
 
+/// Something to know, below the header, until it is dismissed.
+struct PanelNoticeRow: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "info.circle").foregroundStyle(.secondary)
+            Text(text).font(.callout).lineLimit(3).help(text)
+            Spacer(minLength: 8)
+            Button(action: dismiss) { Image(systemName: "xmark") }
+                .buttonStyle(.borderless)
+                .help("Dismiss")
+                .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, PanelMetrics.sidePadding + 4)
+        .padding(.vertical, 6)
+        .background(.primary.opacity(0.08))
+    }
+}
+
 /// The panel icons, the bell and the handle that moves the window. The host draws it over every panel, in Front only.
 struct PanelBar: View {
     let overlay: OverlayState
@@ -48,7 +69,7 @@ struct PanelBar: View {
         HStack(spacing: 0) {
             if overlay.panels.count > 1 {
                 HStack(spacing: 0) {
-                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, select: select) }
+                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: overlay.badges[$0] ?? .none, select: select) }
                 }
                 .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
@@ -67,6 +88,7 @@ struct PanelBar: View {
 private struct PanelTab: View {
     let id: PanelID
     let isSelected: Bool
+    let badge: TabBadge
     let select: (PanelID) -> Void
     @State private var isPointedAt = false
 
@@ -78,13 +100,33 @@ private struct PanelTab: View {
                 .background(RoundedRectangle(cornerRadius: 6)
                     .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.12 : 0)))
                     .padding(2))
+                .overlay(alignment: .topTrailing) { if let text = badge.text { BadgeLabel(text: text).allowsHitTesting(false) } }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isPointedAt = $0 }
         .help(id.title)
-        .accessibilityLabel(id.title)
+        .accessibilityLabel(badge.text.map { "\(id.title), \($0.isEmpty ? "something" : $0) unread" } ?? id.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A number, or with an empty text only a dot, at the corner of an icon.
+struct BadgeLabel: View {
+    let text: String
+
+    var body: some View {
+        if text.isEmpty {
+            Circle().fill(.red).frame(width: 7, height: 7).padding(3)
+        } else {
+            Text(text)
+                .font(.system(size: 9, weight: .bold)).monospacedDigit()
+                .foregroundStyle(.white)
+                .padding(.horizontal, 3.5)
+                .frame(minWidth: 14, minHeight: 14)
+                .background(.red, in: .capsule)
+                .fixedSize()
+        }
     }
 }
 

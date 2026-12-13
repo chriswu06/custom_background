@@ -101,6 +101,8 @@ enum PanelRegistry {
         .terminal: TerminalPanel.self,
         .messages: MessagesPanel.self,
         .calls: CallsPanel.self,
+        .gmail: GmailPanel.self,
+        .slack: SlackPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,
         .vscode: VSCodePanel.self,

@@ -22,6 +22,7 @@ Nothing is asked until you use the part that needs it. **Settings → Permission
 | Names in Messages and Calls | Contacts | Choose "Show Names from Contacts…" in one of them |
 | Sending a text | Control of Messages | macOS asks with the first text |
 | Phone calls | "Calls on Other Devices" on your iPhone | iPhone Settings → Apps → Phone |
+| Gmail, Slack | Signing in on their own page in the tab | Settings → Panels signs out again |
 | Photos | Photos | Choose "Show My Photos…" |
 | Clipboard | Usually nothing | Choose "Start" |
 | Alerts | Notifications | macOS asks with the first one |

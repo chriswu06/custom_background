@@ -28,25 +28,10 @@ struct VSCodeView: View {
                 }
                 .disabled(!isRunning)
             }
-            if isRunning, let notice = model.notice { noticeRow(notice) }
+            if isRunning, let notice = model.notice { PanelNoticeRow(text: notice) { model.notice = nil } }
             if model.isDemo { VSCodeDemoPage(model: model) } else { content }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-
-    private func noticeRow(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "info.circle").foregroundStyle(.secondary)
-            Text(text).font(.callout).lineLimit(3).help(text)
-            Spacer(minLength: 8)
-            Button { model.notice = nil } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless)
-                .help("Dismiss")
-                .accessibilityLabel("Dismiss")
-        }
-        .padding(.horizontal, PanelMetrics.sidePadding + 4)
-        .padding(.vertical, 6)
-        .background(.primary.opacity(0.08))
     }
 
     @ViewBuilder private var content: some View {

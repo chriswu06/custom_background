@@ -87,7 +87,7 @@ Order and on/off come from settings; the calendar is always there.
 
 ### Tab switcher
 
-Asked for on 2026-12-13. **Status: proposed, not approved yet.** What the user decided comes first; what is marked † is a proposal.
+Asked for and **approved 2026-12-13**, with ⌥⇥ and ⇧⌥⇥. What the user decided comes first; what is marked † was proposed and approved.
 
 **Decided:** a shortcut and a menu button open a wheel with 8 favorite tabs around the pointer or in the middle of the screen. Moving
 toward a slice and releasing, clicking, or 1 to 8 picks one; Esc closes it. A palette, opened by the same shortcut pressed twice
@@ -183,6 +183,24 @@ arguments, scripts, pipes, and shells started inside this one. Other terminals a
 - The function asks with an escape sequence that carries a key made for that tab. Text that only passes through the terminal,
   such as a file from the internet, doesn't know the key and can't open anything.
 - With the VS Code panel turned off, the folder opens in VS Code.
+
+### Gmail and Slack
+
+Asked for 2026-12-13: the real web apps inside a tab, with an unread badge. What is marked † is the builder's choice.
+
+- **Tried without an account, 2026-12-13:** both sign-in pages load. Slack turns away browsers it thinks are old, so the page gives the name and
+  version of the Safari that is installed, whose engine it is. Whether Google lets a user in is only seen after the address or password.
+  If it refuses, the panel says so and offers the browser; nothing tries to get around that. Then Gmail is built on the Gmail API instead: read,
+  search, reply, compose, archive, labels, attachments, and nothing is sent before Send is pressed.
+- **What stays in the tab:** the app, its own windows (a message, an attachment) and signing in, which can lead over a school's or company's
+  pages. While it isn't the app's own page, the header names whose page it is †. Links in mail and messages open in the browser.
+- **Badge:** Gmail's number comes from the feed it has for each account, else from the page's title; Slack's from its title, a dot if there
+  is no number. Once a minute and when the title changes. Nothing else is read from the pages, and nothing is stored.
+- **From the start †:** once signed in, the page loads in the background a few seconds after Underlay starts, so that the badge is there. A switch in
+  Settings turns this off, which saves memory.
+- **Sign-in** is kept in web storage of its own: one for Google's sites, one for Slack. Underlay never sees the password. Settings can sign out
+  and delete it.
+- **Not here †:** the camera and microphone (Slack's huddles), and the sites' own alerts.
 
 ### Messages
 

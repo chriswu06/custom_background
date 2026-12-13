@@ -899,12 +899,16 @@ After the merge, in this order. Parts 8 and 9 are built in parallel, one agent a
 Asked for on 2026-12-13, in this order, all before the first release:
 
 - [x] Part 13: `code .` in Underlay's terminal opens the folder in the VS Code panel; `code --vscode .` is VS Code itself
-- [ ] Part 14: Gmail panel
+- [ ] Part 14 (built; open: the user signs in, which shows whether Google allows it, and the unread number with real mail): Gmail panel: the real Gmail web app in the tab, with an unread badge. First a test whether Google allows signing in there; if
+  not, a panel on the Gmail API (read, search, reply, compose, archive, labels, attachments; nothing is sent before Send is pressed)
+- [ ] Part 14b (built; open: the same check with a real workspace): Slack panel, the same way: the Slack web app in the tab, with an unread badge
 - [ ] Part 15: browser panel with back, forward and an address bar
 - [ ] Part 15b: tab switcher: a wheel with 8 favorites, and a search palette. Before the many new panels, because the row of
-  icons gets too long with them. Design: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
+  icons gets too long with them. Gmail and Slack are tabs like any other there. Design approved 2026-12-13: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
 - [ ] Part 16: more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
-  (a short list from chosen sources, a few times a day, opens in the browser panel)
+  (a short list from chosen sources, a few times a day, opens in the browser panel). With the focus timer comes a separate **Focus**
+  state (decided 2026-12-13): during its work rounds News, the badges on the tabs and the bell, and all alerts are hidden; they are back in
+  the breaks and at the end. Front itself stays as it is
 - [ ] Part 17: Claude Duet's web version inside the Claude panel, with a switch
 - [ ] Part 18: Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
 - [ ] Part 19: a detailed security check, as a skill that can be run again before each release

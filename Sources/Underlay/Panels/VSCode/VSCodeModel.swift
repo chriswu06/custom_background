@@ -115,7 +115,7 @@ final class VSCodeModel {
 
     func openFolder() {
         guard let page, let window = page.webView.window else { return }
-        VSCodeFilePanels.chooseFolder(for: window, button: "Open") { path in
+        FilePanels.chooseFolder(for: window, button: "Open") { path in
             guard let path else { return }
             page.open(path)
         }
@@ -131,7 +131,7 @@ final class VSCodeModel {
     // MARK: Settings
 
     func chooseFolderAtStart(for window: NSWindow?) {
-        VSCodeFilePanels.chooseFolder(for: window, button: "Choose") { [weak self] path in
+        FilePanels.chooseFolder(for: window, button: "Choose") { [weak self] path in
             guard let path else { return }
             self?.useFolderAtStart(path)
         }

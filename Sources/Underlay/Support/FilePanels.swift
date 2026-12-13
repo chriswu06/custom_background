@@ -2,7 +2,7 @@ import AppKit
 
 /// The questions for files and folders, as sheets. Nil means Cancel.
 @MainActor
-enum VSCodeFilePanels {
+enum FilePanels {
     static func chooseFolder(for window: NSWindow?, button: String, completion: @escaping (String?) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false

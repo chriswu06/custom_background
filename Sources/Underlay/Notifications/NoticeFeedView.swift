@@ -22,15 +22,7 @@ struct NoticeBell: View {
                 .foregroundStyle(.secondary)
                 .frame(width: PanelMetrics.iconWidth, height: 24)
                 .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        Text(count > 99 ? "99+" : "\(count)")
-                            .font(.system(size: 9, weight: .bold)).monospacedDigit()
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 3.5)
-                            .frame(minWidth: 14, minHeight: 14)
-                            .background(.red, in: .capsule)
-                            .fixedSize()
-                    }
+                    if let text = TabBadge.count(count).text { BadgeLabel(text: text) }
                 }
                 .contentShape(.rect)
         }

@@ -44,6 +44,8 @@ changes them, keeps them to the icons, or removes them.
 | Journal | One entry per day, beside that day's calendar | – |
 | Messages | Reads your conversations and sends texts through the Messages app | Full Disk Access; Contacts, for names; and control of Messages, asked for with the first text you send |
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
+| Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
+| Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |

@@ -1,0 +1,207 @@
+import AppKit
+import UnderlayCore
+import WebKit
+
+/// The web view with a site's app, and the windows the app opens. Links that leave the app go to the browser.
+@MainActor
+final class SitePage: WebHost {
+    var onLeave: (URL) -> Void = { _ in }
+    /// The main page shows another address, or the same one with another title.
+    var onChange: () -> Void = {}
+    var onFailure: (String) -> Void = { _ in }
+
+    /// Where a page is, and where it is being sent. A way in over several pages counts as one.
+    private struct Place {
+        var shown: URL?
+        var next: URL?
+        var window: NSWindow?
+    }
+
+    private let site: WebSite
+    private var places: [ObjectIdentifier: Place] = [:]
+    private var windows: [WKWebView] = []
+    private var observations: [NSKeyValueObservation] = []
+    private var lastCrash: Date?
+
+    /// The address of the main page, or nil before there is one.
+    var address: URL? { places[ObjectIdentifier(webView)]?.shown == nil ? nil : webView.url }
+
+    init(site: WebSite, dataStore: WKWebsiteDataStore) {
+        self.site = site
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = dataStore
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // It counts what is unread while another panel is on screen.
+        configuration.preferences.inactiveSchedulingPolicy = .none
+        configuration.applicationNameForUserAgent = Self.browserName
+        // Pages lay themselves out even before the panel is shown.
+        super.init(name: site.name, webView: WKWebView(frame: CGRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration))
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        webView.setAccessibilityLabel(site.name)
+        observations = [
+            webView.observe(\.title) { [weak self] _, _ in MainActor.assumeIsolated { self?.onChange() } },
+            webView.observe(\.url) { [weak self] _, _ in MainActor.assumeIsolated { self?.onChange() } },
+        ]
+    }
+
+    /// This is the engine of the Mac's Safari, so it says so, with the version that is installed. Slack turns away versions it thinks are old.
+    private static let browserName: String = {
+        let safari = Bundle(path: "/Applications/Safari.app")?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return "Version/\(safari ?? "18.6") Safari/605.1.15"
+    }()
+
+    func open() { webView.load(URLRequest(url: site.start)) }
+
+    /// Also after a first try that failed.
+    func reload() { if address == nil { open() } else { webView.reload() } }
+
+    func close() {
+        observations = []
+        for page in windows + [webView] {
+            page.navigationDelegate = nil
+            page.uiDelegate = nil
+            page.stopLoading()
+            places[ObjectIdentifier(page)]?.window?.close()
+        }
+        webView.removeFromSuperview()
+        windows = []
+        places = [:]
+    }
+
+    private func refuse(_ kind: String?) {
+        if let kind { onNotice("Underlay does not open “\(kind):” links.") }
+    }
+
+    // MARK: Windows
+
+    override func makeWindow(_ configuration: WKWebViewConfiguration, for action: WKNavigationAction, from opener: WKWebView,
+                             features: WKWindowFeatures) -> WKWebView? {
+        let address = action.request.url.flatMap { $0.absoluteString.isEmpty ? nil : $0 } ?? URL(string: "about:blank")!
+        let origin = places[ObjectIdentifier(opener)]?.shown
+        switch site.decide(address, from: origin, isMainFrame: true, opensWindow: true) {
+        case .openOutside(let url): onLeave(url); return nil
+        case .refuse(let kind): refuse(kind); return nil
+        case .load, .openWindow: break
+        }
+        let size = CGSize(width: features.width?.doubleValue ?? 900, height: features.height?.doubleValue ?? 700)
+        let page = WKWebView(frame: CGRect(origin: .zero, size: size), configuration: configuration)
+        page.navigationDelegate = self
+        page.uiDelegate = self
+        let window = NSWindow(contentRect: page.frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.level = AuxWindows.level
+        window.title = name
+        window.contentView = page
+        window.delegate = self
+        window.center()
+        windows.append(page)
+        places[ObjectIdentifier(page)] = Place(shown: nil, next: origin, window: window)
+        return page
+    }
+
+    override func closeWindow(_ window: WKWebView) {
+        guard window !== webView else { return }
+        places[ObjectIdentifier(window)]?.window?.close()
+    }
+
+    /// Says whose page it is while that isn't the site's own.
+    private func showWindow(of page: WKWebView, isLater: Bool = false) {
+        guard let window = places[ObjectIdentifier(page)]?.window, let url = page.url else { return }
+        // A blank one is usually sent somewhere else at once.
+        if url.scheme == "about", !window.isVisible, !isLater {
+            Task { [weak self, weak page] in
+                try? await Task.sleep(for: .milliseconds(600))
+                if let page { self?.showWindow(of: page, isLater: true) }
+            }
+            return
+        }
+        window.title = site.isApp(url) ? (page.title.flatMap { $0.isEmpty ? nil : $0 } ?? name) : url.host() ?? name
+        guard !window.isVisible else { return }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+}
+
+extension SitePage: NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, let page = window.contentView as? WKWebView else { return }
+        page.stopLoading()
+        windows.removeAll { $0 === page }
+        places[ObjectIdentifier(page)] = nil
+    }
+}
+
+// MARK: - Where it goes
+
+extension SitePage: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        // `makeWindow` decides about new windows.
+        guard let url = action.request.url, let frame = action.targetFrame else { return decisionHandler(action.request.url == nil ? .cancel : .allow) }
+        if action.shouldPerformDownload, url.scheme == "https" || url.scheme == "blob" { return decisionHandler(.download) }
+        let id = ObjectIdentifier(webView), place = places[id] ?? Place()
+        switch site.decide(url, from: place.next ?? place.shown, isMainFrame: frame.isMainFrame, opensWindow: false) {
+        case .load, .openWindow:
+            if frame.isMainFrame, url.scheme != "about", url.scheme != "blob" { places[id, default: Place()].next = url }
+            decisionHandler(.allow)
+        case .openOutside(let url):
+            decisionHandler(.cancel)
+            places[id]?.next = nil
+            onLeave(url)
+            // A blank window that was only made to open a link.
+            if webView !== self.webView, place.shown == nil { closeWindow(webView) }
+        case .refuse(let kind):
+            decisionHandler(.cancel)
+            refuse(kind)
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
+        let http = response.response as? HTTPURLResponse
+        let isAttachment = http?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") ?? false
+        decisionHandler(isAttachment || !response.canShowMIMEType ? .download : .allow)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+        // A window that was only opened for the file stays blank.
+        if webView !== self.webView, places[ObjectIdentifier(webView)]?.shown == nil { closeWindow(webView) }
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // A blank window still belongs to the page that opened it, which decides where it may go next.
+        if webView.url?.scheme != "about" {
+            let id = ObjectIdentifier(webView)
+            places[id, default: Place()].shown = webView.url
+            places[id]?.next = nil
+        }
+        if webView === self.webView { onChange() } else { showWindow(of: webView) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView !== self.webView { showWindow(of: webView) }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        let error = error as NSError
+        // Stopped by another load, or by one of the decisions above.
+        let isStopped = error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && error.code == 102)
+        guard !isStopped else { return }
+        places[ObjectIdentifier(webView)]?.next = nil
+        if webView === self.webView { onFailure(error.localizedDescription) } else { onNotice(error.localizedDescription) }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === self.webView else { return closeWindow(webView) }
+        defer { lastCrash = Date() }
+        if let lastCrash, lastCrash.timeIntervalSinceNow > -30 { return onFailure("The page stopped working.") }
+        webView.reload()
+    }
+}

@@ -268,6 +268,8 @@ final class OverlayState {
     var panel = PanelID.calendar
     /// The panels to switch between, in order.
     var panels: [PanelID] = [.calendar]
+    /// What the tabs say about things not read yet.
+    var badges: [PanelID: TabBadge] = [:]
     /// The room the panel bar takes at the right of every panel's header.
     var barWidth: CGFloat = 0
 }
