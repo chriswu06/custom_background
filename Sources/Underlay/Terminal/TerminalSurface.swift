@@ -55,6 +55,7 @@ final class TerminalSurface: NSView {
         terminal.nativeBackgroundColor = colors.background.withAlphaComponent(0)
         terminal.caretColor = colors.text
         terminal.selectedTextBackgroundColor = colors.selection
+        terminal.selectedTextForegroundColor = colors.text
         // Programs that asked are told that light changed to dark.
         terminal.updateColorScheme(isDark ? .dark : .light)
     }
