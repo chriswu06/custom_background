@@ -164,6 +164,9 @@ final class PanelHost {
         return item.map { panels[id]?.isShowing($0) ?? false } ?? true
     }
 
+    /// False if the user has the panel turned off.
+    func has(_ id: PanelID) -> Bool { list.ids.contains(id) }
+
     func reveal(_ item: String, in id: PanelID) {
         if state.panel == id { panels[id]?.reveal(item) }
     }

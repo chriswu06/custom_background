@@ -23,6 +23,10 @@ final class VSCodeModel {
     /// The editor, or the demo's page, while it is on screen.
     @ObservationIgnored weak var webView: WKWebView?
     @ObservationIgnored private var page: VSCodePage?
+    /// What the page has open.
+    @ObservationIgnored private var opened: String?
+    /// Asked for before there was a page.
+    @ObservationIgnored private var requested: String?
     @ObservationIgnored private let settings: VSCodeSettings
     @ObservationIgnored private let makeDataStore: () -> WKWebsiteDataStore
 
@@ -68,11 +72,14 @@ final class VSCodeModel {
         page.onNotice = { [weak self] in self?.notice = $0 }
         page.onFailure = { [weak self] in self?.server.fail($0) }
         page.onOpen = { [weak self] opened in
-            self?.settings.lastFolder = if case .item(let path) = opened { path } else { nil }
+            let path: String? = if case .item(let path) = opened { path } else { nil }
+            self?.opened = path
+            self?.settings.lastFolder = path
         }
         self.page = page
         webView = page.webView
-        page.open(folderAtStart())
+        page.open(requested ?? folderAtStart())
+        requested = nil
         if address.isTemporary {
             notice = "Another program uses VS Code’s usual port, so the settings, sign-ins and unsaved files you have here are missing. Quit that program, then quit Underlay and open it again."
         }
@@ -89,10 +96,22 @@ final class VSCodeModel {
     func closePage() {
         page?.close()
         page = nil
+        opened = nil
         webView = nil
     }
 
     func reload() { page?.reload() }
+
+    /// Opens a folder or workspace here, or as soon as the editor has started.
+    func open(_ path: String) {
+        guard !isDemo else { return }
+        guard let page else {
+            requested = path
+            return start()
+        }
+        // Loading it again would close what is open in it.
+        if opened != path { page.open(path) }
+    }
 
     func openFolder() {
         guard let page, let window = page.webView.window else { return }

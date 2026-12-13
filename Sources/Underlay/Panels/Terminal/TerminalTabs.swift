@@ -30,9 +30,15 @@ final class TerminalTabs {
     @ObservationIgnored private var lastID = 0
     @ObservationIgnored private let home: String
     @ObservationIgnored private let command: () -> TerminalCommand
+    /// Where the scripts for `code` are. Without them it is VS Code's own.
+    @ObservationIgnored private let scripts: URL?
+    @ObservationIgnored private let openCode: @MainActor @Sendable (CodeCommand.Request) -> Void
     @ObservationIgnored private let openLink: (URL) -> Void
 
-    init(home: String, command: @escaping () -> TerminalCommand, openLink: @escaping (URL) -> Void) {
+    init(home: String, scripts: URL?, command: @escaping () -> TerminalCommand,
+         openCode: @escaping @MainActor @Sendable (CodeCommand.Request) -> Void, openLink: @escaping (URL) -> Void) {
+        self.scripts = scripts
+        self.openCode = openCode
         self.home = home
         self.command = command
         self.openLink = openLink
@@ -113,7 +119,14 @@ final class TerminalTabs {
     // MARK: Private
 
     private func makeSession(id: Int) -> TerminalSession {
-        let session = TerminalSession(command(), openLink: openLink)
+        let session: TerminalSession
+        // Without the script the shell would not find the user's own files, so look each time.
+        if let scripts, (try? CodeCommand.writeScripts(to: scripts)) != nil {
+            let code = CodeCommand()
+            session = TerminalSession(code.prepare(command(), scripts: scripts), code: code, openCode: openCode, openLink: openLink)
+        } else {
+            session = TerminalSession(command(), openLink: openLink)
+        }
         session.onExit = { [weak self] in self?.shellEnded(id, $0) }
         session.onActivity = { [weak self] in self?.checkCommand(id) }
         return session

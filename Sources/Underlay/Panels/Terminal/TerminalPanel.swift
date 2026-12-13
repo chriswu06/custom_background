@@ -17,8 +17,15 @@ final class TerminalPanel: PanelContent {
         self.context = context
         let demoHome = context.isDemo ? Self.makeDemoHome() : nil
         self.demoHome = demoHome
-        tabs = TerminalTabs(home: demoHome?.path ?? UserAccount.current.home,
+        let scripts = URL.applicationSupportDirectory.appending(path: "Underlay/Terminal", directoryHint: .isDirectory)
+        tabs = TerminalTabs(home: demoHome?.path ?? UserAccount.current.home, scripts: demoHome == nil ? scripts : nil,
                             command: { demoHome.map(TerminalCommand.demoShell) ?? .loginShell() },
+                            openCode: { request in
+                                switch request {
+                                case .show: context.showCode(nil)
+                                case .open(let path): context.showCode(path)
+                                }
+                            },
                             openLink: { url in
                                 if !context.isDemo { NSWorkspace.shared.open(url) }
                                 context.showTranslucent()

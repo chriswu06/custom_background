@@ -15,11 +15,16 @@ enum VSCodeApp {
 
     /// Opens `file` with the cursor on `line` (from 1).
     static func open(file: URL, line: Int) throws {
+        try open(["--goto", "\(file.path(percentEncoded: false)):\(line)"])
+    }
+
+    /// Runs its command with these arguments.
+    static func open(_ arguments: [String]) throws {
         guard let command else { throw CocoaError(.fileNoSuchFile) }
         let process = Process()
         process.executableURL = command
         // As separate arguments, so nothing in a file's name is ever run by a shell.
-        process.arguments = ["--goto", "\(file.path(percentEncoded: false)):\(line)"]
+        process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()

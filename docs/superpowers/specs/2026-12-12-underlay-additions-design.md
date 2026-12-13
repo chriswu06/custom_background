@@ -139,6 +139,16 @@ something still running asks first. This is the app's first third-party dependen
 Only a command in the foreground counts for that question. Background jobs end with their tab, except those told to
 outlive it (`nohup`), as in macOS's own Terminal.
 
+Added 2026-12-13 at the user's request: `code` with a folder or `.code-workspace` file opens it in the VS Code panel, and
+`code` alone goes there. `code --vscode …` is VS Code's own command, and so is everything else: files, options, several
+arguments, scripts, pipes, and shells started inside this one. Other terminals are not affected.
+
+- The shell gets a function, through a `ZDOTDIR` of Underlay's that hands over to the user's own files at once; none of them is
+  changed. This works in zsh only. A `code` function of the user's wins.
+- The function asks with an escape sequence that carries a key made for that tab. Text that only passes through the terminal,
+  such as a file from the internet, doesn't know the key and can't open anything.
+- With the VS Code panel turned off, the folder opens in VS Code.
+
 ### Messages
 
 Reading, sending and alerts were built 2026-12-13, before the trial of reactions and edits, because the user was away from the Mac.

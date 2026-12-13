@@ -895,4 +895,21 @@ After the merge, in this order. Parts 8 and 9 are built in parallel, one agent a
 - [ ] Part 10b: the trial of reactions and edits with the user at the Mac, its report, then the controls that it proves
 - [x] Part 11: Calls panel, with missed-call notifications — `2026-12-13-calls.md`. Still open: what macOS asks before it dials, with the user at the Mac
 - [x] Part 12a: in-app updates, release script and setup guide — `2026-12-13-updates.md`
+
+Asked for on 2026-12-13, in this order, all before the first release:
+
+- [x] Part 13: `code .` in Underlay's terminal opens the folder in the VS Code panel; `code --vscode .` is VS Code itself
+- [ ] Part 14: Gmail panel
+- [ ] Part 15: browser panel with back, forward and an address bar
+- [ ] Part 16: more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
+  (a short list from chosen sources, a few times a day, opens in the browser panel)
+- [ ] Part 17: Claude Duet's web version inside the Claude panel, with a switch
+- [ ] Part 18: Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
+- [ ] Part 19: a detailed security check, as a skill that can be run again before each release
 - [ ] Part 12b: with the user: the first release (MIT license and update key are done)
+
+Later, only after the first public release:
+
+- [ ] Add-on store inside Underlay, to share and install (1) themes and decorations: colors, transparency styles, seasonal
+  packs; and (2) panels that others build. No shared layouts. Shared panels are other people's code on the user's Mac, so
+  they need a review step and limits on what they can reach. Both are to be designed from the findings of the security check (Part 19).

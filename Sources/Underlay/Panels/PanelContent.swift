@@ -85,6 +85,8 @@ struct PanelContext {
     let openSettings: (PanelID) -> Void
     /// Goes to the calendar, on the week of this day.
     let showCalendar: (Date) -> Void
+    /// Opens a folder in the VS Code panel, or with nil only goes there.
+    let showCode: (String?) -> Void
     /// Announces something, unless the user is looking at it.
     let notify: (Notice) -> Void
 }

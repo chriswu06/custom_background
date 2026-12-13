@@ -47,7 +47,7 @@ changes them, keeps them to the icons, or removes them.
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
-| Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size | – |
+| Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size. `code .` opens the folder in the VS Code panel, `code --vscode .` in VS Code itself | – |
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
 | Claude | Chat, and the list of your Claude Code sessions | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |

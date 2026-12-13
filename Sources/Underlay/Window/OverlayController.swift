@@ -38,6 +38,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var showTranslucent: () -> Void = {}
         var select: (PanelID) -> Void = { _ in }
         var showCalendar: (Date) -> Void = { _ in }
+        var showCode: (String?) -> Void = { _ in }
         var notify: (Notice) -> Void = { _ in }
         var openTarget: (Notice.Target) -> Void = { _ in }
         let state = OverlayState()
@@ -46,6 +47,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
+                                               showCode: { showCode($0) },
                                                notify: { notify($0) }),
                          calendar: calendarView,
                          notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications, nil) }),
@@ -60,7 +62,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             self?.store?.show(weekOf: date)
             self?.open(.calendar)
         }
-
+        showCode = { [weak self] in self?.openCode($0) }
         notify = { [weak self] notice in
             if self?.host.isShowing(notice.target) != true { notices.post(notice) }
         }
@@ -124,6 +126,18 @@ final class OverlayController: NSObject, NSWindowDelegate {
             open(id)
             if let item { host.reveal(item, in: id) }
         }
+    }
+
+    /// In the VS Code panel, or in VS Code itself if the panel is turned off.
+    private func openCode(_ path: String?) {
+        guard host.has(.vscode) else {
+            do { try VSCodeApp.open(path.map { [$0] } ?? []) } catch { NSSound.beep() }
+            host.context.showTranslucent()
+            return
+        }
+        open(.vscode)
+        if let path { host.reveal(path, in: .vscode) }
+        host.select(.vscode)
     }
 
     func setOpacity(_ value: Double) {

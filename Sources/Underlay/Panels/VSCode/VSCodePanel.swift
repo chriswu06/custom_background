@@ -21,6 +21,9 @@ final class VSCodePanel: PanelContent {
     /// Only the editor takes keys. Agreeing to the terms with a stray Return would be wrong.
     let isForWriting = true
 
+    /// A folder, from `code` in the Terminal panel.
+    func reveal(_ item: String) { model.open(item) }
+
     func focus() {
         guard let webView = model.webView else { return }
         view.window?.makeFirstResponder(webView)

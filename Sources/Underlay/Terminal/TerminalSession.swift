@@ -32,12 +32,15 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private let events = TerminalEvents()
     @ObservationIgnored private var started = ContinuousClock.now
     @ObservationIgnored private var hadInput = false
+    /// Ends with the session.
+    @ObservationIgnored private var codeMessages: TerminalOscObservation?
     /// Known from the start of the program until its end has been noticed.
     @ObservationIgnored private var processes: ProcessSession?
 
-    /// `openLink` gets the web address of a link the user ⌘-clicked. Nothing runs before `start()`.
-    init(_ command: TerminalCommand, preferences: TerminalPreferences = TerminalPreferences(),
-         openLink: @escaping (URL) -> Void) {
+    /// `openLink` gets the web address of a link the user ⌘-clicked. `code` and `openCode` belong to a command that was
+    /// prepared with it. Nothing runs before `start()`.
+    init(_ command: TerminalCommand, preferences: TerminalPreferences = TerminalPreferences(), code: CodeCommand? = nil,
+         openCode: @escaping @MainActor @Sendable (CodeCommand.Request) -> Void = { _ in }, openLink: @escaping (URL) -> Void) {
         self.command = command
         self.preferences = preferences
         folder = command.folder
@@ -46,6 +49,12 @@ final class TerminalSession: Identifiable {
         events.openLink = openLink
         events.onTitle = { [weak self] in self?.title = $0 }
         surface.terminal.terminalDelegate = events
+        if let code {
+            codeMessages = surface.terminal.observeOscEvents(codes: [CodeCommand.messageNumber]) { event in
+                guard let request = code.request(in: event.payload[...]) else { return }
+                Task { @MainActor in openCode(request) }
+            }
+        }
         surface.terminal.onExit = { [weak self] in self?.ended(code: $0) }
         surface.terminal.onInput = { [weak self] in self?.hadInput = true }
         surface.terminal.setProcessOutputHandler(OutputWatch { [weak self] in

@@ -29,6 +29,14 @@ struct TerminalSettingsView: View {
         } footer: {
             SettingsNote("In each tab. More lines use more memory.")
         }
+        Section {
+            LabeledContent("In Underlay") { Text("code .").monospaced().textSelection(.enabled) }
+            LabeledContent("In VS Code itself") { Text("code --vscode .").monospaced().textSelection(.enabled) }
+        } header: {
+            Text("Opening a folder")
+        } footer: {
+            SettingsNote("Only in this terminal, and with zsh, the Mac’s usual shell. Files and other options always go to VS Code itself.")
+        }
     }
 
     private var choices: [Int] { Set([1_000, 10_000, 50_000, 200_000, scrollback]).sorted() }
