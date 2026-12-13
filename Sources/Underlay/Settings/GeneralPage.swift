@@ -2,6 +2,8 @@ import ServiceManagement
 import SwiftUI
 
 struct GeneralPage: View {
+    let model: SettingsModel
+
     var body: some View {
         Form {
             Section {
@@ -11,6 +13,19 @@ struct GeneralPage: View {
             }
             Section {
                 LabeledContent("Version", value: Self.version)
+                if AppUpdates.isAvailable {
+                    LabeledContent("Updates") {
+                        Button("Check for Updates…") {
+                            // Front would cover what Sparkle shows.
+                            model.controller.host.context.showTranslucent()
+                            AppUpdates.check()
+                        }
+                    }
+                }
+            } footer: {
+                SettingsNote(AppUpdates.isAvailable
+                    ? "Underlay asks GitHub for a newer version only when you click this. It isn’t signed by Apple yet, so after an update macOS may have turned off Full Disk Access, Accessibility, Contacts, Photos or clipboard access. The Permissions page shows which."
+                    : "This copy was built on a Mac, not downloaded, so it doesn’t update itself.")
             }
         }
     }

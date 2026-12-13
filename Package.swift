@@ -7,10 +7,11 @@ let package = Package(
     dependencies: [
         // Without its default traits it needs no other package in the app.
         .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.99.6", traits: []),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
         .target(name: "UnderlayCore"),
-        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm"], exclude: ["Support/Info.plist"]),
+        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm", .product(name: "Sparkle", package: "Sparkle")], exclude: ["Support/Info.plist"]),
         .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore"]),
     ],
     swiftLanguageModes: [.v6]

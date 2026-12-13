@@ -1,14 +1,33 @@
 #!/bin/bash
+# Builds build/Underlay.app for this Mac, or with --universal for Macs with Apple silicon and Intel.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release --product Underlay
-BIN="$(swift build -c release --product Underlay --show-bin-path)/Underlay"
+ARCHS=()
+[ "${1:-}" = "--universal" ] && ARCHS=(--arch arm64 --arch x86_64)
+# The packages are public, so no password is needed from the Keychain.
+BUILD=(swift build -c release --product Underlay --disable-keychain ${ARCHS[@]+"${ARCHS[@]}"})
+"${BUILD[@]}"
+BIN="$("${BUILD[@]}" --show-bin-path)/Underlay"
 
 APP=build/Underlay.app
+CONTENTS=$APP/Contents
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Underlay"
-cp Sources/Underlay/Support/Info.plist "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$CONTENTS/Frameworks"
+cp "$BIN" "$CONTENTS/MacOS/Underlay"
+cp Sources/Underlay/Support/Info.plist "$CONTENTS/Info.plist"
+cp THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
+# Updates compare this number, so it has to grow with every release.
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$CONTENTS/Info.plist"
+
+# Sparkle's helpers for sandboxed apps are left out, as Underlay isn't one.
+SPARKLE=$CONTENTS/Frameworks/Sparkle.framework
+ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$SPARKLE"
+rm -rf "$SPARKLE/XPCServices" "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/Headers" "$SPARKLE/PrivateHeaders" "$SPARKLE/Modules" \
+    "$SPARKLE/Versions/B/Headers" "$SPARKLE/Versions/B/PrivateHeaders" "$SPARKLE/Versions/B/Modules"
+install_name_tool -add_rpath @executable_path/../Frameworks "$CONTENTS/MacOS/Underlay" 2>/dev/null
+
+# From the inside out.
+for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP"; do codesign --force --sign - "$part" 2>/dev/null; done
+codesign --verify --deep --strict "$APP"
 echo "$PWD/$APP"

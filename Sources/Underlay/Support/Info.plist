@@ -9,6 +9,8 @@
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>SUFeedURL</key><string>https://github.com/chriswu06/custom_background/releases/latest/download/appcast.xml</string>
+    <key>SUEnableAutomaticChecks</key><false/>
     <key>LSUIElement</key><true/>
     <key>NSPhotoLibraryUsageDescription</key><string>Underlay shows your photos. It never changes or uploads them.</string>
     <key>NSContactsUsageDescription</key><string>Underlay shows names instead of phone numbers and email addresses. Your contacts stay on this Mac.</string>

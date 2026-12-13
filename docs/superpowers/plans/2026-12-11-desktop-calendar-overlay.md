@@ -893,4 +893,5 @@ After the merge, in this order. Parts 8 and 9 are built in parallel, one agent a
 - [x] Part 10a: Messages panel: reading, sending and notifications — `2026-12-13-messages.md`
 - [ ] Part 10b: the trial of reactions and edits with the user at the Mac, its report, then the controls that it proves
 - [x] Part 11: Calls panel, with missed-call notifications — `2026-12-13-calls.md`. Still open: what macOS asks before it dials, with the user at the Mac
-- [ ] Part 12: in-app updates and the GitHub release
+- [x] Part 12a: in-app updates, release script and setup guide — `2026-12-13-updates.md`
+- [ ] Part 12b: with the user: the update key, a license for the repository, the first release

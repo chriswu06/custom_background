@@ -3,8 +3,8 @@
 A Mac menu bar app that puts your Google Calendar week on the desktop, behind your icons and windows. One shortcut brings
 it to the front, with more panels beside it.
 
-**Still being built.** There is no download yet, and the app isn't signed by Apple. Planned parts are in
-[the design](docs/superpowers/specs/2026-12-12-underlay-additions-design.md).
+**Still being built.** There is no download yet, and the app isn't signed by Apple. The [setup guide](docs/setup-guide.md) is ready for
+the first one. Planned parts are in [the design](docs/superpowers/specs/2026-12-12-underlay-additions-design.md).
 
 ## Build and start
 
@@ -15,7 +15,8 @@ scripts/build-app.sh
 open build/Underlay.app
 ```
 
-Run the tests with `swift test`. To look around without any account, use `swift run Underlay --demo`.
+Run the tests with `swift test`. To look around without any account, use `swift run Underlay --demo`. If the first of these waits
+without end, SwiftPM is asking the Keychain for a password it doesn't need: add `--disable-keychain`.
 
 ## Three modes
 
@@ -69,7 +70,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 ## Your data
 
-- Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use.
+- Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use. It asks GitHub for a newer
+  version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.
 - The Clipboard panel keeps its history in `~/Library/Application Support/Underlay/Clipboard`, not encrypted, readable by your user account
@@ -83,4 +85,4 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 ## Licenses
 
-Underlay uses SwiftTerm; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Underlay uses SwiftTerm and Sparkle; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
