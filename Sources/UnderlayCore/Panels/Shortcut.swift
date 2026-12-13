@@ -31,6 +31,19 @@ public struct Shortcut: Codable, Equatable, Sendable {
         let symbols: [(Modifiers, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
         return symbols.filter { modifiers.contains($0.0) }.map(\.1).joined() + keyLabel
     }
+
+    /// What to call a key that types `characters` without modifiers.
+    public static func label(keyCode: UInt16, characters: String) -> String {
+        if let name = keyNames[keyCode] { return name }
+        return characters.isEmpty ? "Key \(keyCode)" : characters.uppercased()
+    }
+
+    private static let keyNames: [UInt16: String] = [
+        36: "↩", 48: "⇥", 49: "Space", 51: "⌫", 53: "⎋", 76: "⌤", 117: "⌦",
+        115: "↖", 119: "↘", 116: "⇞", 121: "⇟", 123: "←", 124: "→", 125: "↓", 126: "↑",
+        122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
+        98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
+    ]
 }
 
 public struct PanelShortcuts: Codable, Equatable, Sendable {

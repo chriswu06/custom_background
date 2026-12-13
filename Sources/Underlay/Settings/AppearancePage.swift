@@ -1,0 +1,40 @@
+import SwiftUI
+import UnderlayCore
+
+struct AppearancePage: View {
+    @Bindable var model: SettingsModel
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Appearance", selection: $model.theme) {
+                    Text("Match macOS").tag(Theme.system)
+                    Text("Light").tag(Theme.light)
+                    Text("Dark").tag(Theme.dark)
+                }
+                Slider(value: $model.opacity, in: AppSettings.opacityRange) {
+                    Text("Translucency")
+                } minimumValueLabel: {
+                    Text("10%").font(.caption)
+                } maximumValueLabel: {
+                    Text("100%").font(.caption)
+                }
+            } footer: {
+                SettingsNote("How solid the calendar is in Translucent. Front is always at full strength.")
+            }
+            Section {
+                Picker("Clock", selection: $model.clock) {
+                    Text("Match macOS").tag(ClockStyle.system)
+                    Text("12-hour").tag(ClockStyle.twelveHour)
+                    Text("24-hour").tag(ClockStyle.twentyFourHour)
+                }
+                Picker("Week starts on", selection: $model.weekStart) {
+                    Text("Match macOS").tag(WeekStart.system)
+                    Text("Saturday").tag(WeekStart.saturday)
+                    Text("Sunday").tag(WeekStart.sunday)
+                    Text("Monday").tag(WeekStart.monday)
+                }
+            }
+        }
+    }
+}

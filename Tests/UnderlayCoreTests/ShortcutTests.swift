@@ -70,4 +70,12 @@ import Testing
         suite.set(Data("nonsense".utf8), forKey: "shortcuts")
         #expect(AppSettings(defaults: suite).shortcuts == .standard)
     }
+
+    @Test func keysWithoutAPrintedCharacterGetTheirSymbol() {
+        #expect(Shortcut.label(keyCode: 40, characters: "k") == "K")
+        #expect(Shortcut.label(keyCode: 124, characters: "\u{F703}") == "→")
+        #expect(Shortcut.label(keyCode: 49, characters: " ") == "Space")
+        #expect(Shortcut.label(keyCode: 111, characters: "\u{F70F}") == "F12")
+        #expect(Shortcut.label(keyCode: 10, characters: "") == "Key 10")
+    }
 }

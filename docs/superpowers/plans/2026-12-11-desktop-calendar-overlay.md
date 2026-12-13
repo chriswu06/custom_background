@@ -871,7 +871,7 @@ this folder.
 
 - [x] Part 1: window and modes — `2026-12-12-window-and-modes.md`
 - [x] Part 1b: Google Tasks in the calendar — `2026-12-12-google-tasks.md`
-- [ ] Part 2: panel switching, settings window, custom shortcuts, appearance — `2026-12-12-panels-and-settings.md`
+- [x] Part 2: panel switching, settings window, custom shortcuts, appearance — `2026-12-12-panels-and-settings.md`
 
 Parts 3–6 and 6b–6d are built in parallel, one agent and git worktree each, then merged.
 

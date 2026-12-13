@@ -5,24 +5,23 @@ import UnderlayCore
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let controller: OverlayController
-    private let auxWindows: AuxWindows
-    private let settings: AppSettings
     /// Nil in demo mode, which has no account.
     private let account: AccountSession?
     private let onSignIn: () -> Void
+    private let onSettings: () -> Void
     private let accountItem = NSMenuItem(title: "Sign In…", action: #selector(showSignIn), keyEquivalent: "")
-    /// Set after creation; when its registration failed the menu does not advertise the shortcut.
-    var hotKey: HotKey?
+    /// When macOS refused its keys the menu does not show them.
+    private let hotKey: HotKey
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
-    init(controller: OverlayController, auxWindows: AuxWindows, settings: AppSettings,
-         account: AccountSession?, onSignIn: @escaping () -> Void) {
+    init(controller: OverlayController, hotKey: HotKey, account: AccountSession?,
+         onSignIn: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.controller = controller
-        self.auxWindows = auxWindows
-        self.settings = settings
+        self.hotKey = hotKey
         self.account = account
         self.onSignIn = onSignIn
+        self.onSettings = onSettings
         super.init()
         statusItem.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
         statusItem.menu = buildMenu()
@@ -43,8 +42,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         menu.addItem(.separator())
         menu.addItem(item("Reset Position", #selector(resetPosition)))
         menu.addItem(item("Refresh", #selector(refresh), key: "r"))
-        menu.addItem(item("Calendars…", #selector(openCalendars)))
-        menu.addItem(item("Settings…", #selector(openSettings)))
+        menu.addItem(item("Settings…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         if account != nil {
             accountItem.target = self
@@ -71,9 +69,9 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         let current = controller.visibility
         for (state, item) in visibilityItems {
             item.state = state == current ? .on : .off
-            if state == current.next, hotKey?.isRegistered ?? true {
-                item.keyEquivalent = "k"
-                item.keyEquivalentModifierMask = [.command, .option]
+            if state == current.next, hotKey.isRegistered, let key = hotKey.shortcut.menuKey {
+                item.keyEquivalent = key
+                item.keyEquivalentModifierMask = hotKey.shortcut.modifiers.eventFlags
             } else {
                 item.keyEquivalent = ""
             }
@@ -82,7 +80,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(refresh), #selector(openCalendars): controller.store != nil
+        case #selector(refresh): controller.store != nil
         default: true
         }
     }
@@ -96,16 +94,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     @objc private func refresh() { controller.refreshNow() }
 
-    @objc private func openCalendars() {
-        guard let store = controller.store else { return }
-        auxWindows.show(id: "calendars", title: "Calendars", size: CalendarsView.size,
-                        content: CalendarsView(store: store, settings: settings, account: account))
-    }
-
-    @objc func openSettings() {
-        let view = SettingsView(opacity: settings.opacity) { [controller] in controller.setOpacity($0) }
-        auxWindows.show(id: "settings", title: "Settings", size: CGSize(width: 460, height: 290), content: view)
-    }
+    @objc private func openSettings() { onSettings() }
 
     @objc private func openCalendar() { controller.open(.calendar) }
 
@@ -115,5 +104,30 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     @objc private func signOut() {
         Task { await account?.signOut() }
+    }
+}
+
+private extension Shortcut {
+    /// The key as a menu item wants it; nil for the few that menus can't show.
+    var menuKey: String? {
+        let special = ["←": NSLeftArrowFunctionKey, "→": NSRightArrowFunctionKey, "↑": NSUpArrowFunctionKey,
+                       "↓": NSDownArrowFunctionKey]
+        if let code = special[keyLabel] { return UnicodeScalar(code).map { String($0) } }
+        if keyLabel == "Space" { return " " }
+        if keyLabel.hasPrefix("F"), let number = Int(keyLabel.dropFirst()) {
+            return UnicodeScalar(NSF1FunctionKey + number - 1).map { String($0) }
+        }
+        return keyLabel.count == 1 ? keyLabel.lowercased() : nil
+    }
+}
+
+private extension Shortcut.Modifiers {
+    var eventFlags: NSEvent.ModifierFlags {
+        var flags: NSEvent.ModifierFlags = []
+        if contains(.control) { flags.insert(.control) }
+        if contains(.option) { flags.insert(.option) }
+        if contains(.shift) { flags.insert(.shift) }
+        if contains(.command) { flags.insert(.command) }
+        return flags
     }
 }

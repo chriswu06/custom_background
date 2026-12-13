@@ -40,8 +40,8 @@
 - `func panelKeyAction(keyCode:modifiers:isTyping:shortcuts:) -> PanelKeyAction` (`.switchBy(-1 / 1)`, `.focus`, `.none`)
 - `AppSettings.panelOrder`, `.disabledPanels`, `.lastPanel`, `.shortcuts`
 
-- [ ] **Step 1: Failing tests** for the above: missing panels are appended in default order and unknown names dropped; wrap-around both ways; arrows while typing → `.none`; ⌃⌥→ while typing → `.switchBy(1)`; Return → `.focus` only when not typing; each refusal in Review Focus 2; saved settings survive a reload and damaged ones give defaults.
-- [ ] **Step 2: See them fail. Step 3: Implement. Step 4: pass, commit** `feat(core): panel list, shortcuts and key routing`
+- [x] **Step 1: Failing tests** for the above: missing panels are appended in default order and unknown names dropped; wrap-around both ways; arrows while typing → `.none`; ⌃⌥→ while typing → `.switchBy(1)`; Return → `.focus` only when not typing; each refusal in Review Focus 2; saved settings survive a reload and damaged ones give defaults.
+- [x] **Step 2: See them fail. Step 3: Implement. Step 4: pass, commit** `feat(core): panel list, shortcuts and key routing`
 
 ### Task 2: Display preferences
 
@@ -49,8 +49,8 @@
 
 **Produces:** `Theme { system, light, dark }`, `ClockStyle { system, twelveHour, twentyFourHour }`, `WeekStart { system, saturday, sunday, monday }`; `func displayCalendar(base: Calendar, clock:, weekStart:) -> Calendar` (sets `locale` and `firstWeekday`); `WeekGeometry.locale`. Views format with the geometry's calendar and locale only.
 
-- [ ] **Step 1: Failing tests:** en_US with 24-hour gives "15:00" and no "PM"; a 24-hour locale with 12-hour gives "PM"; week start changes `weekStart(containing:)`; `store.use` with another week start keeps the shown date range's first day on screen.
-- [ ] **Step 2: See them fail. Step 3: Implement. Step 4: pass, commit** `feat: light or dark, 12 or 24 hours, first weekday`
+- [x] **Step 1: Failing tests:** en_US with 24-hour gives "15:00" and no "PM"; a 24-hour locale with 12-hour gives "PM"; week start changes `weekStart(containing:)`; `store.use` with another week start keeps the shown date range's first day on screen.
+- [x] **Step 2: See them fail. Step 3: Implement. Step 4: pass, commit** `feat: light or dark, 12 or 24 hours, first weekday`
 
 ### Task 3: Panel interface and switching
 
@@ -75,18 +75,18 @@ struct PanelContext { let settings: AppSettings; let overlay: OverlayState; let 
 - `PanelHeader(title:overlay:) { controls }`: the 38 pt top row every panel starts with. It leaves room for `PanelBar` (panel icons and the drag handle), which the host draws at the top right in Front only.
 - `ToolLocator.find(_ name: String, extra: [URL]) -> URL?`; `VSCodeApp.command`, `VSCodeApp.open(file: URL, line: Int)`.
 
-- [ ] **Step 1: Failing tests** for `ToolLocator` (order, skips files that are not executable). **Step 2: Implement it.**
-- [ ] **Step 3: Implement** the host and switching. A local key monitor acts only when the overlay itself is key, and swallows the keys it uses. "Typing" means the first responder is inside a panel and takes text input.
-- [ ] **Step 4: Live check** in `--demo` with two stubs temporarily on: arrows, always-pair while a text field has focus, wrap-around, Return, Esc from a field then Esc again, popover open, Translucent shows the calendar, Front returns to the last panel, "Open Calendar".
-- [ ] **Step 5: Commit** `feat(app): panel interface and switching`
+- [x] **Step 1: Failing tests** for `ToolLocator` (order, skips files that are not executable). **Step 2: Implement it.**
+- [x] **Step 3: Implement** the host and switching. A local key monitor acts only when the overlay itself is key, and swallows the keys it uses. "Typing" means the first responder is inside a panel and takes text input.
+- [x] **Step 4: Live check** in `--demo` with two stubs temporarily on: arrows, always-pair while a text field has focus, wrap-around, Return, Esc from a field then Esc again, popover open, Translucent shows the calendar, Front returns to the last panel, "Open Calendar".
+- [x] **Step 5: Commit** `feat(app): panel interface and switching`
 
 ### Task 4: Settings window
 
 **Files:** Replace `Views/SettingsView.swift`, `Views/CalendarsView.swift` with `Sources/Underlay/Settings/` (one file per page, `ShortcutRecorder.swift`, `Permissions.swift`); Modify `HotKey.swift`, `MenuBarController.swift`, `AppDelegate.swift`
 
-- [ ] **Step 1: Implement.**
+- [x] **Step 1: Implement.**
   - Shortcuts: click, press the new keys, Esc cancels. ⌥⌘K pauses while recording. A refused, doubled or system-owned shortcut keeps the old one and says why. "Restore Defaults".
   - Panels: on/off and drag to reorder, built panels only, the calendar can't be turned off. Turning off a panel with running work asks first. A panel's own settings appear below the list.
   - Permissions: Full Disk Access is checked by opening the privacy database for reading, Accessibility with `AXIsProcessTrusted()`. Neither check shows a prompt. Refreshes while the page is open.
   - Changes apply at once, without a restart.
-- [ ] **Step 2: Live check** of every page. **Step 3: Commit** `feat(app): settings window with six pages`
+- [x] **Step 2: Live check** of every page. **Step 3: Commit** `feat(app): settings window with six pages`

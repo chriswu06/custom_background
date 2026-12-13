@@ -1,36 +1,60 @@
 import SwiftUI
 import UnderlayCore
 
-/// Which calendars and task lists the week shows.
-struct CalendarsView: View {
-    static let size = CGSize(width: 340, height: 460)
-
-    @Bindable var store: CalendarStore
-    let settings: AppSettings
-    /// Nil in demo mode.
-    let account: AccountSession?
+/// The Google account, and which of its calendars and task lists the week shows.
+struct AccountPage: View {
+    let model: SettingsModel
+    let showSignIn: () -> Void
 
     var body: some View {
         Form {
-            Section("Calendars") {
-                if store.calendars.isEmpty {
-                    Text(store.isLoading ? "Loading calendars…" : "No calendars loaded yet.").foregroundStyle(.secondary)
+            Section("Google") { accountRow }
+            if let store = model.controller.store {
+                CalendarSection(store: store, settings: model.settings)
+                if let tasks = store.tasks {
+                    Section("Google Tasks") { TaskListRows(tasks: tasks, settings: model.settings, account: model.account) }
                 }
-                ForEach(store.calendars) { calendar in
-                    Toggle(isOn: isShown(calendar.id)) {
-                        HStack(spacing: 8) {
-                            Circle().fill(Color(hex: calendar.backgroundColor ?? "#4285f4")).frame(width: 10, height: 10)
-                            Text(calendar.displayName).lineLimit(1)
-                        }
+            }
+        }
+    }
+
+    @ViewBuilder private var accountRow: some View {
+        if let account = model.account {
+            switch account.phase {
+            case .starting:
+                Text("Connecting…").foregroundStyle(.secondary)
+            case .signedIn:
+                // The main calendar is named after the account's address.
+                LabeledContent(account.store?.calendars.first { $0.primary == true }?.id ?? "Signed in") {
+                    Button("Sign Out") { Task { await account.signOut() } }
+                }
+            case .needsClient, .signedOut, .waitingForBrowser:
+                LabeledContent("Not signed in") { Button("Sign In…", action: showSignIn) }
+            }
+        } else {
+            Text("Made-up data, without an account.").foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct CalendarSection: View {
+    @Bindable var store: CalendarStore
+    let settings: AppSettings
+
+    var body: some View {
+        Section("Calendars") {
+            if store.calendars.isEmpty {
+                Text(store.isLoading ? "Loading calendars…" : "No calendars loaded yet.").foregroundStyle(.secondary)
+            }
+            ForEach(store.calendars) { calendar in
+                Toggle(isOn: isShown(calendar.id)) {
+                    HStack(spacing: 8) {
+                        Circle().fill(Color(hex: calendar.backgroundColor ?? "#4285f4")).frame(width: 10, height: 10)
+                        Text(calendar.displayName).lineLimit(1)
                     }
                 }
             }
-            if let tasks = store.tasks {
-                Section("Google Tasks") { TaskListRows(tasks: tasks, settings: settings, account: account) }
-            }
         }
-        .formStyle(.grouped)
-        .frame(width: Self.size.width, height: Self.size.height)
     }
 
     private func isShown(_ id: String) -> Binding<Bool> {

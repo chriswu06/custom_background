@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var account: AccountSession?
     private var controller: OverlayController?
     private var menuBar: MenuBarController?
-    private var hotKey: HotKey?
+    private var settingsModel: SettingsModel?
     private var editorHasEdits = false
 
     init(demo: Bool, snapshotPath: String? = nil) {
@@ -56,14 +56,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startOverlay(content: (OverlayState) -> AnyView) {
         NSApp.mainMenu = EditMenu.make()
         let controller = OverlayController(settings: settings, isDemo: demo,
-                                           openPanelSettings: { [weak self] in self?.menuBar?.openSettings() },
+                                           openPanelSettings: { [weak self] in self?.showSettings(page: .panels) },
                                            calendar: content)
         self.controller = controller
-        menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, settings: settings, account: account,
-                                    onSignIn: { [weak self] in self?.showSignIn() })
-        let hotKey = HotKey { [weak controller] in controller?.cycle() }
-        self.hotKey = hotKey
-        menuBar?.hotKey = hotKey
+        let hotKey = HotKey(settings.shortcuts[.cycle]) { [weak controller] in controller?.cycle() }
+        settingsModel = SettingsModel(settings: settings, account: account, controller: controller, hotKey: hotKey,
+                                      onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
+        menuBar = MenuBarController(controller: controller, hotKey: hotKey, account: account,
+                                    onSignIn: { [weak self] in self?.showSignIn() },
+                                    onSettings: { [weak self] in self?.showSettings() })
         controller.visibility = settings.visibility
         for name in [Notification.Name.NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -72,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The user traveled, or changed the region's first weekday.
+    /// The user traveled, or changed how times or weeks look, here or in System Settings.
     private func calendarSettingsChanged() {
         NSTimeZone.resetSystemTimeZone()
         let geometry = settings.geometry
@@ -85,15 +86,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store?.hiddenCalendarIDs = settings.hiddenCalendarIDs
         store?.tasks?.hiddenListIDs = settings.hiddenTaskListIDs
         controller?.store = store
-        // These windows belong to the previous store.
+        // It belongs to the previous store.
         auxWindows.close(id: "editor")
-        auxWindows.close(id: "calendars")
         if store == nil { showSignIn() } else { auxWindows.close(id: "signin") }
     }
 
     private func showSignIn() {
         guard let account else { return }
         auxWindows.show(id: "signin", title: "Sign In", size: SignInView.size, content: SignInView(account: account))
+    }
+
+    private func showSettings(page: SettingsModel.Page? = nil) {
+        guard let settingsModel else { return }
+        if let page { settingsModel.page = page }
+        if auxWindows.reveal(id: "settings") { return }
+        auxWindows.show(id: "settings", title: "Settings", size: SettingsView.size,
+                        content: SettingsView(model: settingsModel) { [weak self] in self?.showSignIn() })
     }
 
     private func openInBrowser(_ url: URL) {
@@ -171,7 +179,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        hotKey?.unregister()
         controller?.host.shutDown()
     }
 }
