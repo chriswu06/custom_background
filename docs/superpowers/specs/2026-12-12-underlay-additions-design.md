@@ -328,8 +328,8 @@ Each part gets its own task plan when it starts, and works on its own when it en
 3. **Apps, Notes, Calculator, Terminal, VS Code, Claude and Spotify, in parallel,** each by its own agent in its own git worktree, then merged
    and tested together. Claude starts once Terminal's terminal view exists.
 4. **Notifications** for the panels that exist by then: Calendar and Tasks, Terminal, Claude, Spotify.
-5. **Journal,** then **Photos.** Neither depends on anything else. Each starts with a few lines in the shared panel
-   interface: the journal needs a day from the calendar, a large photo needs the plain arrow keys.
+5. **Journal and Photos, in parallel,** each by its own agent in its own git worktree, starting right after the merge and
+   alongside the notifications. What they need from the shared panel interface is already there.
 6. **Messages:** trial first, then reading and sending, then whatever the trial proved, and its notifications.
 7. **Calls,** with missed-call notifications. Right after Messages, because it shares Full Disk Access, the read-only
    database reading and the names from Contacts. A short trial first: reading the list, and what macOS asks before dialing.

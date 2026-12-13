@@ -10,6 +10,7 @@
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>NSPhotoLibraryUsageDescription</key><string>Underlay shows your photos. It never changes or uploads them.</string>
     <key>NSAppleEventsUsageDescription</key><string>Underlay shows and controls Spotify, and sends the messages you write.</string>
 </dict>
 </plist>

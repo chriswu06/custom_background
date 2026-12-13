@@ -21,6 +21,10 @@ protocol PanelContent: AnyObject {
     /// switch panels never arrive here; unused, Return calls `focus()` and Esc leaves Front.
     func handleKey(_ event: NSEvent) -> Bool
 
+    /// True while plain arrow keys mean something in the panel itself, such as the next photo. Then they
+    /// go to `handleKey`, and only the other pair of shortcuts switches panels.
+    var usesArrowKeys: Bool { get }
+
     func didShow()
     func didHide()
 
@@ -38,6 +42,7 @@ protocol PanelContent: AnyObject {
 extension PanelContent {
     func focus() {}
     func handleKey(_ event: NSEvent) -> Bool { false }
+    var usesArrowKeys: Bool { false }
     func didShow() {}
     func didHide() {}
     var runningWork: String? { nil }
@@ -55,15 +60,19 @@ struct PanelContext {
     let showTranslucent: () -> Void
     /// Opens Settings on the Panels page.
     let openSettings: () -> Void
+    /// Goes to the calendar, on the week of this day.
+    let showCalendar: (Date) -> Void
 }
 
 /// Every panel but the calendar.
 enum PanelRegistry {
     @MainActor static let types: [PanelID: any PanelContent.Type] = [
+        .journal: JournalPanel.self,
         .apps: AppsPanel.self,
         .notes: NotesPanel.self,
         .calculator: CalculatorPanel.self,
         .terminal: TerminalPanel.self,
+        .photos: PhotosPanel.self,
         .vscode: VSCodePanel.self,
         .claude: ClaudePanel.self,
         .spotify: SpotifyPanel.self,

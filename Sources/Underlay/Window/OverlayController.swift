@@ -9,6 +9,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     var store: CalendarStore? {
         didSet {
             guard store !== oldValue else { return }
+            host.context.overlay.calendar = store
             oldValue?.stopPolling()
             if visibility != .invisible { store?.startPolling() }
         }
@@ -35,12 +36,13 @@ final class OverlayController: NSObject, NSWindowDelegate {
         // Filled in below: they need the finished controller.
         var showTranslucent: () -> Void = {}
         var select: (PanelID) -> Void = { _ in }
+        var showCalendar: (Date) -> Void = { _ in }
         let state = OverlayState()
         let calendarView = NSHostingView(rootView: calendar(state))
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
-                                               openSettings: openPanelSettings),
+                                               openSettings: openPanelSettings, showCalendar: { showCalendar($0) }),
                          calendar: calendarView, select: { select($0) })
         super.init()
         showTranslucent = { [weak self] in
@@ -48,6 +50,10 @@ final class OverlayController: NSObject, NSWindowDelegate {
             visibility = .translucent
         }
         select = { [weak self] in self?.host.showFront($0) }
+        showCalendar = { [weak self] date in
+            self?.store?.show(weekOf: date)
+            self?.open(.calendar)
+        }
 
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
@@ -189,6 +195,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
 final class OverlayState {
     /// False in the click-through background, where controls would be dead.
     var isInteractive = false
+    /// The signed-in account's calendar, for panels that show some of it; nil while signed out.
+    var calendar: CalendarStore?
     /// The panel on screen.
     var panel = PanelID.calendar
     /// The panels to switch between, in order.

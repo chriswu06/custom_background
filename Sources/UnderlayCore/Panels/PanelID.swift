@@ -1,17 +1,19 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, apps, notes, calculator, terminal, messages, vscode, claude, spotify
+    case calendar, journal, apps, notes, calculator, terminal, messages, photos, vscode, claude, spotify
 
     public var id: Self { self }
 
     public var title: String {
         switch self {
         case .calendar: "Calendar"
+        case .journal: "Journal"
         case .apps: "Apps"
         case .notes: "Notes"
         case .calculator: "Calculator"
         case .terminal: "Terminal"
         case .messages: "Messages"
+        case .photos: "Photos"
         case .vscode: "VS Code"
         case .claude: "Claude"
         case .spotify: "Spotify"
@@ -22,11 +24,13 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
     public var symbolName: String {
         switch self {
         case .calendar: "calendar"
+        case .journal: "book.closed"
         case .apps: "square.grid.3x3"
         case .notes: "note.text"
         case .calculator: "function"
         case .terminal: "terminal"
         case .messages: "message"
+        case .photos: "photo.on.rectangle"
         case .vscode: "chevron.left.forwardslash.chevron.right"
         case .claude: "sparkles"
         case .spotify: "music.note"

@@ -44,7 +44,9 @@ public final class TaskStore {
     // MARK: Reading
 
     /// Tasks of the lists that are on: open ones first, then in Google's order.
-    public var visibleTasks: [GoogleTask] {
+    public var visibleTasks: [GoogleTask] { shown(tasks, of: lists) }
+
+    private func shown(_ tasks: [GoogleTask], of lists: [GoogleTaskList]) -> [GoogleTask] {
         let order = Dictionary(lists.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         func key(_ task: GoogleTask) -> (Int, Int, String, String) {
             (task.isCompleted ? 1 : 0, order[task.listID] ?? .max, task.position ?? "", task.taskID)
@@ -103,6 +105,28 @@ public final class TaskStore {
             guard !(error is CancellationError || error is AuthError || Task.isCancelled) else { return }
             banner = "Couldn't load Google Tasks: \(CalendarStore.message(for: error))."
             bannerIsLoadFailure = true
+        }
+    }
+
+    /// One day's tasks of the lists that are on; none if Google doesn't answer.
+    func tasks(on day: Date) async -> [GoogleTask] {
+        guard access != .needsPermission else { return [] }
+        let day = date(day)
+        let hidden = hiddenListIDs
+        let service = service
+        do {
+            let lists = try await service.taskLists()
+            let found = try await withThrowingTaskGroup(of: [GoogleTask].self) { group in
+                for list in lists where !hidden.contains(list.id) {
+                    group.addTask { try await service.tasks(listID: list.id, from: day, through: day, includeCompleted: true) }
+                }
+                var all: [GoogleTask] = []
+                for try await chunk in group { all += chunk }
+                return all
+            }
+            return shown(found, of: lists)
+        } catch {
+            return []
         }
     }
 

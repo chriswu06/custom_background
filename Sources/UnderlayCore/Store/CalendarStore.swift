@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+/// What one day holds, each part in order.
+public struct DayAgenda: Sendable {
+    public let allDay: [CalendarEvent]
+    public let timed: [CalendarEvent]
+    public let tasks: [GoogleTask]
+}
+
 /// The app's single source of truth: the visible week's calendars and events, kept in sync
 /// with Google by polling, with optimistic writes that roll back per event on failure.
 @MainActor @Observable
@@ -136,6 +143,33 @@ public final class CalendarStore {
         }
     }
 
+    /// Fetches any day's events and tasks, without touching the week on screen.
+    public func agenda(for date: Date) async throws -> DayAgenda {
+        let calendar = geometry.calendar
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        let service = service
+        async let tasks = self.tasks?.tasks(on: start) ?? []
+        let calendars = self.calendars.isEmpty ? try await service.calendars() : self.calendars
+        let events = try await withThrowingTaskGroup(of: [CalendarEvent].self) { group in
+            for calendar in calendars where !hiddenCalendarIDs.contains(calendar.id) {
+                group.addTask { try await service.events(calendarID: calendar.id, in: DateInterval(start: start, end: end)) }
+            }
+            var all: [CalendarEvent] = []
+            for try await chunk in group { all += chunk }
+            return all
+        }
+        // Google also returns events that only touch the day in the calendar's own time zone.
+        let shown = events.filter { event in
+            let (from, to) = (event.start.resolvedDate(in: calendar), event.end.resolvedDate(in: calendar))
+            return !event.isCancelled && from < end && (to > start || from == start)
+        }.sorted { a, b in
+            let (first, second) = (a.start.resolvedDate(in: calendar), b.start.resolvedDate(in: calendar))
+            return first == second ? a.id < b.id : first < second
+        }
+        return DayAgenda(allDay: shown.filter(\.isAllDay), timed: shown.filter { !$0.isAllDay }, tasks: await tasks)
+    }
+
     public func showNextWeek() { show(week: shiftedWeek(by: 7)) }
     public func showPreviousWeek() { show(week: shiftedWeek(by: -7)) }
     public func showToday() { show(week: geometry.weekStart(containing: now())) }
@@ -161,6 +195,8 @@ public final class CalendarStore {
     private func shiftedWeek(by days: Int) -> Date {
         geometry.calendar.date(byAdding: .day, value: days, to: weekStart) ?? weekStart
     }
+
+    public func show(weekOf date: Date) { show(week: geometry.weekStart(containing: date)) }
 
     private func show(week: Date) {
         weekStart = week

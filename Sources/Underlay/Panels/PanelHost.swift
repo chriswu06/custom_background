@@ -140,7 +140,8 @@ final class PanelHost {
         // An open popover belongs to the panel that is showing.
         let hasPopover = view.window?.childWindows?.contains(where: \.isVisible) ?? false
         let action = panelKeyAction(keyCode: event.keyCode, modifiers: .init(event.modifierFlags),
-                                    isTyping: isTyping || hasPopover, shortcuts: settings.shortcuts)
+                                    isTyping: isTyping || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
+                                    shortcuts: settings.shortcuts)
         if case .switchBy(let offset) = action {
             showFront(list.id(offset, from: state.panel))
             return true
