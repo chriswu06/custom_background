@@ -83,6 +83,26 @@ public struct RunningProcess: Equatable, Sendable {
         return path.isEmpty ? nil : URL(filePath: path, directoryHint: .isDirectory)
     }
 
+    /// What started it, or took it over since. Nil for the first process, or if it is gone.
+    var parent: RunningProcess? {
+        // Unlike the long form, this one also answers for other users' processes, such as `login` in Terminal.
+        var info = proc_bsdshortinfo()
+        let size = Int32(MemoryLayout<proc_bsdshortinfo>.size)
+        guard proc_pidinfo(id, PROC_PIDT_SHORTBSDINFO, 0, &info, size) == size, info.pbsi_ppid > 0 else { return nil }
+        return RunningProcess(id: pid_t(info.pbsi_ppid))
+    }
+
+    /// Whether it is this process, or was started by it or one of its children.
+    public func belongs(to other: pid_t) -> Bool {
+        var process: RunningProcess? = self
+        for _ in 0..<64 {
+            guard let current = process else { return false }
+            if current.id == other { return true }
+            process = current.parent
+        }
+        return false
+    }
+
     public var name: String? {
         var buffer = [UInt8](repeating: 0, count: 256)
         let length = proc_name(id, &buffer, UInt32(buffer.count))

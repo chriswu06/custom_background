@@ -32,6 +32,11 @@ import Testing
         #expect(throws: (any Error).self) { try list("") }
     }
 
+    @Test func knowsItsProcess() throws {
+        let sessions = try list(#"[{"sessionId":"s1","pid":41,"kind":"interactive"},{"sessionId":"s2","kind":"background","state":"done"}]"#)
+        #expect(Set(sessions.map(\.processID)) == [41, nil])
+    }
+
     @Test func eachKindOpensInItsOwnWay() throws {
         func one(_ fields: String) throws -> ClaudeSession { try #require(try list("[{\"sessionId\":\"s1\",\(fields)}]").first) }
         let blocked = try one(#""id":"d1","kind":"background","state":"blocked""#)

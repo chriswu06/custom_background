@@ -34,7 +34,9 @@ public struct ClaudeSession: Identifiable, Equatable, Sendable {
     public let name: String
     public let folder: URL?
     public let isBackground: Bool
-    public let isRunning: Bool
+    /// Nil once it has ended.
+    public let processID: pid_t?
+    public var isRunning: Bool { processID != nil }
     public let state: State
     public let startedAt: Date?
 
@@ -56,7 +58,7 @@ public struct ClaudeSession: Identifiable, Equatable, Sendable {
         folder = (entry["cwd"] as? String).flatMap { $0.hasPrefix("/") ? URL(filePath: $0, directoryHint: .isDirectory) : nil }
         name = (entry["name"] as? String).flatMap(shortTitle) ?? folder?.lastPathComponent ?? "Session"
         isBackground = entry["kind"] as? String == "background"
-        isRunning = process != nil
+        processID = process.flatMap(pid_t.init(exactly:))
         state = Self.state(entry["state"] as? String, status: entry["status"] as? String, isRunning: process != nil)
         startedAt = (entry["startedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
     }
