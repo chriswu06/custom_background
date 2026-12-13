@@ -112,7 +112,7 @@ public final class SpotifySession {
     /// Every failed request comes by here, in case the sign-in ended.
     public func handle(_ error: any Error) {
         guard phase == .signedIn, error as? SpotifyError == .signedOut else { return }
-        leave("Your Spotify sign-in ended, as it does every six months. Sign in again.")
+        leave("Your Spotify sign-in ended. Spotify asks for a new one every six months.")
     }
 
     /// Asks who is signed in, unless that is known. Only the owner of a playlist can change it.
