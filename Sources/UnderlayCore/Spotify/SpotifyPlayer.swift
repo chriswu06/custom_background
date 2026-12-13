@@ -16,6 +16,9 @@ public final class SpotifyPlayer {
     /// True once it is known what is playing.
     public private(set) var hasLooked = false
 
+    /// Called when another song starts.
+    @ObservationIgnored var onItemChange: (() -> Void)?
+
     @ObservationIgnored let feedback: SpotifyFeedback
     @ObservationIgnored private let app: any SpotifyAppControl
     @ObservationIgnored private let session: SpotifySession
@@ -148,10 +151,12 @@ public final class SpotifyPlayer {
     private func show(_ playback: SpotifyPlayback?, _ source: Source?) {
         var playback = playback
         if volumeTask != nil { playback?.volume = self.playback?.volume } // the wheel is still turning
+        let isOther = self.playback?.item?.uri != playback?.item?.uri
         self.playback = playback
         self.source = source
         hasLooked = true
         feedback.readingWorked()
+        if isOther { onItemChange?() }
     }
 
     // MARK: Controls
