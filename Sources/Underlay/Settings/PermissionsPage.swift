@@ -1,9 +1,11 @@
 import ApplicationServices
+import Photos
 import SwiftUI
 
 struct PermissionsPage: View {
     @State private var hasFullDiskAccess = Permissions.hasFullDiskAccess
     @State private var hasAccessibility = Permissions.hasAccessibility
+    @State private var photos = Permissions.photos
 
     var body: some View {
         Form {
@@ -17,6 +19,13 @@ struct PermissionsPage: View {
             } footer: {
                 SettingsNote("For reactions and edits in the Messages panel. Nothing else uses it.")
             }
+            Section {
+                row("Photos", isOn: photos == .authorized || photos == .limited, text: photos == .limited ? "Some Photos" : nil, page: "Privacy_Photos")
+            } footer: {
+                SettingsNote(photos == .notDetermined
+                    ? "For the Photos panel, which only looks. Open the panel and choose Show My Photos… first. Until then Underlay isn’t in macOS’s list."
+                    : "For the Photos panel, which only looks. Nothing else uses it.")
+            }
         }
         .task {
             // macOS does not tell an app when these change.
@@ -24,13 +33,14 @@ struct PermissionsPage: View {
                 try? await Task.sleep(for: .seconds(1))
                 hasFullDiskAccess = Permissions.hasFullDiskAccess
                 hasAccessibility = Permissions.hasAccessibility
+                photos = Permissions.photos
             }
         }
     }
 
-    private func row(_ title: String, isOn: Bool, page: String) -> some View {
+    private func row(_ title: String, isOn: Bool, text: String? = nil, page: String) -> some View {
         LabeledContent(title) {
-            Label(isOn ? "On" : "Off", systemImage: isOn ? "checkmark.circle.fill" : "circle")
+            Label(text ?? (isOn ? "On" : "Off"), systemImage: isOn ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isOn ? .green : .secondary)
             Button("Open System Settings…") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(page)")!)
@@ -50,4 +60,6 @@ enum Permissions {
     }
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
+
+    static var photos: PHAuthorizationStatus { PHPhotoLibrary.authorizationStatus(for: .readWrite) }
 }

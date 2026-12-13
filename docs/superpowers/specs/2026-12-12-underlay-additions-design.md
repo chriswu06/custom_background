@@ -234,10 +234,11 @@ uploads anything †.
 - A grid by date, newest at the bottom as in Photos †, and a list of albums, with Favorites, Videos and Screenshots †.
 - A click opens a photo large: zoom, pan, play videos and Live Photos †. While one is open, ← and → go to the previous and
   next photo, since the panel has the focus then; ⌃⌥← / ⌃⌥→ still switch panels, and Esc goes back to the grid †.
-- "Show in Photos" opens the Photos app †. Drag a photo out to another app, or copy it †.
+- "Show in Photos" opens the Photos app and shows the photo there †. macOS asks once whether Underlay may control Photos
+  (Privacy & Security → Automation). Drag a photo out to another app, or copy it †; both take the file at full quality.
 - macOS asks once for access and lets the user choose all photos or only some. With only some, the panel says so.
-- If the library keeps its originals in iCloud, Photos itself downloads one when it is opened large; the panel shows the
-  progress. Small previews need no download.
+- If the library keeps its originals in iCloud, Photos itself downloads one when it is opened large, copied or dragged out; the
+  panel shows the progress. Small previews need no download.
 
 ### Clipboard
 
@@ -368,10 +369,10 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
 
 ## Settings
 
-One window with six pages (a seventh, Notifications, comes with that part; Permissions gains Photos, Contacts and the clipboard), replacing today's Calendars and Settings windows:
+One window with six pages (a seventh, Notifications, comes with that part; Permissions has gained Photos, and gains Contacts and the clipboard), replacing today's Calendars and Settings windows:
 **Account** (Google account, sign out, calendars), **Appearance** (light/dark/match, slider, 12/24-hour, week start, seasonal decorations),
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
-**Permissions** (Full Disk Access and Accessibility state, with a button that opens each), **General** (launch at login,
+**Permissions** (Full Disk Access, Accessibility and Photos state, with a button that opens each), **General** (launch at login,
 check for updates).
 
 ## Distribution
