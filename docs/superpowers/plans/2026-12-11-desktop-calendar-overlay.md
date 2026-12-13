@@ -886,7 +886,7 @@ Parts 3–6 and 6b–6d are built in parallel, one agent and git worktree each, 
 After the merge, in this order. Parts 8 and 9 are built in parallel, one agent and git worktree each, alongside Part 7.
 
 - [ ] Part 7: Underlay's own notifications: feed and Mac alerts, switches per kind; Mac alerts for Calendar and Messages start on — `2026-12-12-notifications.md`
-- [ ] Part 8: Journal panel (one local file per day, beside that day's calendar)
+- [x] Part 8: Journal panel (one local file per day, beside that day's calendar)
 - [ ] Part 9: Photos panel (viewer for the Photos library)
 - [ ] Part 9b: seasonal decorations on the panel tabs, after Part 7 (both change the row with the tabs)
 - [ ] Part 9c: Clipboard panel (history of what was copied; check macOS's clipboard permission first)

@@ -37,6 +37,7 @@ Shortcuts. Settings → Panels turns panels on and off and sorts them.
 | Calendar | Google Calendar and Google Tasks, with editing | Your own Google client file, see below |
 | Apps | Opens the apps on this Mac | – |
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
+| Journal | One entry per day, beside that day's calendar | – |
 | Calculator | Calculations, graphs, variables with sliders | – |
 | Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size | – |
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
@@ -57,6 +58,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 - Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
+- Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 
 ## Licenses

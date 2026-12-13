@@ -282,6 +282,11 @@ One entry per day, beside that day's calendar.
 - Nothing goes to a server: entries are not sent to Google, Claude or anyone, are not in the log or in notifications, and
   the day's events are not copied into the file. (The user's own backups, such as Time Machine, do include it.)
 - A day without text has no file; emptying an entry moves its file to the Trash †.
+- If another app changed the file while something unsaved was typed, the typed text stays and the other version is kept
+  beside it as `2026-12-12 (conflict 1).md`. Text that can't be saved stays in the panel, which keeps trying and says so.
+- At midnight the page moves on to the new day, but not before ten minutes without a key †.
+- macOS's own Look Up, Translate, Share, Services and Writing Tools are off in the entry, as they can send text away.
+  Dictation and the text in the Find field, which macOS shares between apps, belong to macOS and stay as the user set them.
 - It works without a Google account and offline; then only the calendar side is empty.
 
 ### Calls
