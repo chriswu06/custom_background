@@ -183,8 +183,8 @@ plays or pauses. Typing a letter opens Search with it. ← → keep switching pa
 |---|---|
 | Now Playing | Artwork, title, artist, album, position (click to seek), shuffle, repeat, add to Liked Songs, volume |
 | Lyrics | See below |
-| Search | As you type: songs, artists, albums, playlists, podcasts, episodes. Ten results at a time, more on scrolling. |
-| Playlists | Yours and followed ones. Create, rename, describe, public or private, add, remove and reorder songs. Only your own can be edited. |
+| Search | As you type: songs, artists, albums, playlists, podcasts, episodes. At most 20 of each kind (Spotify's rule), then a link into Spotify. |
+| Playlists | Yours and followed ones. Create, rename, describe, public or private, add, remove and reorder songs. Only your own can be edited. Spotify can't delete a playlist for other apps, only take it out of the library, and hides the songs of other people's playlists from them; those can be played. |
 | Liked Songs, Albums, Artists, Podcasts | The library. Save and remove. An artist opens to their albums, a podcast to its episodes. |
 | Queue | What plays next; add songs to it. The API can't remove or reorder. |
 | Devices | Where Spotify can play; choosing one moves the music there. |
@@ -207,6 +207,9 @@ Panels; then the menu entry is gone and nothing is sent to LRCLIB.
 - A lookup happens only while the Lyrics screen is open, and sends the song's title, artist, album and length.
   Nothing about the user. Results are kept in memory until quitting. `Retry-After` is honored.
 - It works without the Spotify sign-in.
+
+On this Mac, repeat is only on or off; repeating one song needs the Web API. A Spotify sign-in ends after about six months, and the
+panel then asks for a new one.
 
 **Sign-in** is OAuth with PKCE in the browser and a loopback address, like Google's. The refresh token is kept in the
 Keychain only. What it needs (Spotify's rules, checked 2026-12-12): each person registers their own free app on
