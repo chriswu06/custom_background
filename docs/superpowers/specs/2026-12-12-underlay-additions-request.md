@@ -104,3 +104,8 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
      to a server.
   4. Calls tab: recent and missed calls, one-click to start a call (handed off to FaceTime; phone calls via his iPhone),
      and missed-call notifications in Underlay's feed.
+- Seasonal decorations on top of the panel tabs. Winter: snowmen, Christmas lights, snowflakes, rolling snowballs. Spring:
+  rain, puddles, leaves/flowers. Summer and fall: your picks in the same spirit (e.g. sun, fireflies; falling leaves,
+  pumpkins). Suggested defaults: the season follows the date automatically, small animations along the top of the tab bar
+  that never cover content or block clicks, paused when Underlay is Invisible to save battery, and a switch in Settings →
+  Appearance to turn them off or pick a season.

@@ -130,6 +130,9 @@ A list of lines on the left, the graph on the right. One line is one thing, and 
 SwiftTerm running the user's login shell in tabs. It keeps running between modes; closing a tab or quitting with
 something still running asks first. This is the app's first third-party dependency.
 
+Only a command in the foreground counts for that question. Background jobs end with their tab, except those told to
+outlive it (`nohup`), as in macOS's own Terminal.
+
 ### Messages
 
 - **Reading:** the local Messages database, opened read-only, needs Full Disk Access. Names come from Contacts.
@@ -296,10 +299,34 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 - Each panel reports what it sees through one small interface; the feed and the alerts know nothing about the panels.
 - To try first: whether macOS shows alerts from an app without an Apple signature, and keeps the permission after an update.
 
+## Seasonal decorations
+
+Added 2026-12-12 at the user's request: small drawn scenes on top of the panel tabs.
+
+| Season | Scene |
+|---|---|
+| Winter | Snowmen standing on the tabs, a string of Christmas lights that twinkle slowly, snowflakes, now and then a snowball that rolls across and grows |
+| Spring | Light rain, puddles with rings where drops land, leaves and flowers that grow along the tabs |
+| Summer | A sun by day and fireflies in the evening, grass, now and then a beach ball that rolls across |
+| Fall | Falling leaves that gather in small piles, pumpkins that glow in the evening, now and then an acorn that rolls across |
+
+- **Where:** a strip about 14 points high directly above the tab icons and as wide as they are. The panel below starts that
+  much lower, so nothing is covered. Falling pieces may drift on behind the icons, never in front of them. With
+  decorations off, or with only one panel turned on (then there are no tabs), the strip is gone.
+- **Never in the way:** it takes no clicks, the window's drag handle works as before, and VoiceOver skips it.
+- **When it moves:** the tabs are only visible in Front, so that is the only mode with decorations. In Translucent and
+  Invisible nothing is drawn and no timer runs. It also stops while the display sleeps. With Reduce Motion or Low Power
+  Mode on, the scene stands still. Few pieces, slow movement, at most 30 pictures a second; the processor use is measured
+  before it ships.
+- **Season:** from the date, by whole months: winter December to February, spring March to May, summer June to August, fall
+  September to November. Swapped if the Mac's region lies south of the equator. It changes at midnight without a restart.
+- **Setting:** Appearance → Seasonal decorations: Follow the date (default), Winter, Spring, Summer, Fall, Off.
+- Everything is drawn by Underlay in code, so there are no pictures to license, and it fits light and dark.
+
 ## Settings
 
 One window with six pages (a seventh, Notifications, comes with that part; Permissions gains Photos and Contacts), replacing today's Calendars and Settings windows:
-**Account** (Google account, sign out, calendars), **Appearance** (light/dark/match, slider, 12/24-hour, week start),
+**Account** (Google account, sign out, calendars), **Appearance** (light/dark/match, slider, 12/24-hour, week start, seasonal decorations),
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
 **Permissions** (Full Disk Access and Accessibility state, with a button that opens each), **General** (launch at login,
 check for updates).
@@ -335,8 +362,10 @@ Each part gets its own task plan when it starts, and works on its own when it en
 4. **Notifications** for the panels that exist by then: Calendar and Tasks, Terminal, Claude, Spotify.
 5. **Journal and Photos, in parallel,** each by its own agent in its own git worktree, starting right after the merge and
    alongside the notifications. What they need from the shared panel interface is already there.
-6. **Messages:** trial first, then reading and sending, then whatever the trial proved, and its notifications.
-7. **Calls,** with missed-call notifications. Right after Messages, because it shares Full Disk Access, the read-only
+6. **Seasonal decorations.** Right after the notifications, because their bell goes into the same row as the tabs. Small, and
+   needs no trial.
+7. **Messages:** trial first, then reading and sending, then whatever the trial proved, and its notifications.
+8. **Calls,** with missed-call notifications. Right after Messages, because it shares Full Disk Access, the read-only
    database reading and the names from Contacts. A short trial first: reading the list, and what macOS asks before dialing.
-8. **Updates and release:** Sparkle, GitHub release, setup guide. Photos and Contacts access can also be lost with an
+9. **Updates and release:** Sparkle, GitHub release, setup guide. Photos and Contacts access can also be lost with an
    unsigned update, like the other permissions.
