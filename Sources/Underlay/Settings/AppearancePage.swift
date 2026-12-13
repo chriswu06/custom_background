@@ -33,8 +33,9 @@ struct AppearancePage: View {
                     Divider()
                     Text("Off").tag(Decorations.off)
                 }
+                Toggle("Across the whole screen", isOn: $model.decoratesScreen).disabled(model.decorations == .off)
             } footer: {
-                SettingsNote("A small scene on top of the panel icons in Front. It stands still with Reduce Motion or in Low Power Mode.")
+                SettingsNote("Shown in Front, behind what you work with. Clicks go through it, and it leaves when you switch to another app. Nothing moves with Reduce Motion or in Low Power Mode.")
             }
             Section {
                 Picker("Clock", selection: $model.clock) {

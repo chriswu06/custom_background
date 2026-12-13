@@ -7,6 +7,7 @@ struct MessagesView: View {
     let contacts: ContactsBook
     let input: MessagesPanel.InputHolder
     let context: PanelContext
+    @FocusState private var isSearching: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,9 +57,26 @@ struct MessagesView: View {
 
     // MARK: Conversations
 
+    /// Opens it with the cursor in the message field, which is made anew for each conversation.
+    private func open(_ id: Conversation.ID) {
+        let previous = input.view, isSame = id == model.openID
+        model.open(id)
+        Task {
+            for _ in 0..<25 {
+                if let field = input.view, let window = field.window, isSame || field !== previous {
+                    window.makeFirstResponder(field)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+    }
+
     private var list: some View {
         VStack(spacing: 6) {
             TextField("Search names", text: $model.search)
+                .focused($isSearching)
+                .onChange(of: input.searches) { isSearching = true }
                 .textFieldStyle(.roundedBorder)
                 .padding(.horizontal, 12)
                 .padding(.top, 4)
@@ -69,7 +87,7 @@ struct MessagesView: View {
                 ScrollView {
                     LazyVStack(spacing: 2) {
                         ForEach(model.shown) { conversation in
-                            ConversationRow(model: model, conversation: conversation, isOpen: conversation.id == model.openID)
+                            ConversationRow(model: model, conversation: conversation, isOpen: conversation.id == model.openID) { open(conversation.id) }
                         }
                     }
                     .padding(.horizontal, 8)
@@ -88,10 +106,11 @@ private struct ConversationRow: View {
     let model: MessagesModel
     let conversation: Conversation
     let isOpen: Bool
+    let open: () -> Void
 
     var body: some View {
         let unread = model.unread(conversation), title = model.title(conversation)
-        Button { model.open(conversation.id) } label: {
+        Button(action: open) { 
             HStack(alignment: .top, spacing: 8) {
                 Circle().fill(unread > 0 ? Color.accentColor : .clear).frame(width: 8, height: 8).padding(.top, 5)
                 VStack(alignment: .leading, spacing: 1) {

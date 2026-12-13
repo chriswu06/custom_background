@@ -71,4 +71,11 @@ struct AppSettingsTests {
         suite.set(7, forKey: "eventLead")
         #expect(again.eventLead == 10)
     }
+
+    @Test func theSeasonIsOnTheWholeScreenUnlessTurnedOff() {
+        let suite = freshSuite()
+        #expect(AppSettings(defaults: suite).decoratesScreen)
+        AppSettings(defaults: suite).decoratesScreen = false
+        #expect(!AppSettings(defaults: suite).decoratesScreen)
+    }
 }

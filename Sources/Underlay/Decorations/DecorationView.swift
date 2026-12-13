@@ -1,7 +1,7 @@
 import AppKit
 import UnderlayCore
 
-/// A small scene of the season on top of the panel tabs. It only looks nice: it takes no clicks and VoiceOver doesn't
+/// A scene of the season, such as the small one on top of the panel tabs. It only looks nice: it takes no clicks and VoiceOver doesn't
 /// know it. While it isn't shown it draws nothing and no timer runs.
 @MainActor
 final class DecorationView: NSView {
@@ -10,7 +10,10 @@ final class DecorationView: NSView {
     /// Pieces may fall on behind the tabs.
     static let height = stripHeight + PanelMetrics.headerHeight
 
-    private static let picturesPerSecond = 20.0
+    private let kind: SeasonScenery
+    private var pause: Double { 1 / kind.picturesPerSecond }
+    /// Things stand only on this much at the right end, where the tabs are. Nil: everywhere.
+    var standWidth: CGFloat? { didSet { if standWidth != oldValue { needsDisplay = true } } }
 
     var choice: Decorations { didSet { if choice != oldValue { update() } } }
     /// Set by the host: the tabs are on screen.
@@ -23,8 +26,9 @@ final class DecorationView: NSView {
     private var isDisplayAsleep = false
     private var canvas: (CGContext, SeasonPalette)?
 
-    init(choice: Decorations) {
+    init(choice: Decorations, kind: SeasonScenery = .tabs) {
         self.choice = choice
+        self.kind = kind
         super.init(frame: .zero)
         wantsLayer = true
         isHidden = true
@@ -51,12 +55,12 @@ final class DecorationView: NSView {
     @objc private func displayWoke() { isDisplayAsleep = false; update() }
     @objc private func surroundingsChanged() { update() }
 
-    private static var isStill: Bool {
+    static var isStill: Bool {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 
     private func update() {
-        let now = choice.season(on: .now, calendar: .current, isSouthern: Season.isSouthern(region: Locale.current.region?.identifier))
+        let now = choice.current
         if now != season { (season, elapsed) = (now, 0) }
         let isVisible = isShown && season != nil
         isHidden = !isVisible
@@ -66,18 +70,25 @@ final class DecorationView: NSView {
         timer?.invalidate()
         timer = nil
         guard moves else { return }
-        let timer = Timer(timeInterval: 1 / Self.picturesPerSecond, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: pause, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.step() }
         }
-        timer.tolerance = 0.2 / Self.picturesPerSecond
+        timer.tolerance = 0.2 * pause
         // Also while a menu is open or the window is dragged.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
 
+    /// In winter nothing on the ground moves, except now and then a snowball.
+    private var moves: Bool {
+        guard kind == .floor, season == .winter else { return true }
+        return SeasonScene(width: bounds.width / kind.zoom, height: bounds.height / kind.zoom).roll(radius: 1.5...5, at: elapsed) != nil
+    }
+
     private func step() {
-        elapsed += 1 / Self.picturesPerSecond
-        needsDisplay = true
+        let wasMoving = moves
+        elapsed += pause
+        if wasMoving || moves { needsDisplay = true }
     }
 
     // `draw` would set up the graphics processor for each of these small pictures. A bitmap in the display's own format
@@ -90,10 +101,11 @@ final class DecorationView: NSView {
         context.clear(CGRect(x: 0, y: 0, width: context.width, height: context.height))
         context.saveGState()
         context.translateBy(x: 0, y: CGFloat(context.height))
-        context.scaleBy(x: scale, y: -scale)
+        context.scaleBy(x: scale * kind.zoom, y: -scale * kind.zoom)
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        SeasonArtist(context: context, palette: palette, size: bounds.size, time: Self.isStill ? SeasonScene.still : elapsed, isDark: isDark,
-                     isEvening: Season.isEvening(.now, calendar: .current)).draw(season)
+        let size = CGSize(width: bounds.width / kind.zoom, height: bounds.height / kind.zoom)
+        SeasonArtist(context: context, palette: palette, size: size, time: Self.isStill ? SeasonScene.still : elapsed, isDark: isDark,
+                     isEvening: Season.isEvening(.now, calendar: .current), kind: kind, standFrom: standWidth.map { max(0, bounds.width - $0) } ?? 0).draw(season)
         context.restoreGState()
         layer.contentsScale = scale
         layer.contents = context.makeImage()

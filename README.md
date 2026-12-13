@@ -28,10 +28,11 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 | Translucent | The calendar just above the wallpaper. Clicks go through it. |
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
-In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. All of these can be changed in Settings →
+In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them.
 
-Small scenes of the season sit on top of the panel icons. Settings → Appearance changes or removes them.
+In Front, scenes of the season sit on the panel icons and along the edges of the screen, and never take a click. Settings → Appearance
+changes them, keeps them to the icons, or removes them.
 
 ## Panels
 

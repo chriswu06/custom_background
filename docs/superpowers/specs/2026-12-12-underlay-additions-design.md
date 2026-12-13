@@ -75,9 +75,15 @@ Order and on/off come from settings; the calendar is always there.
 - In Front, ← and → switch panels while nothing is being typed in. A terminal, an editor or a message field needs those
   keys itself, so once one has focus, plain arrows go to it.
 - A second pair, **⌃⌥← / ⌃⌥→**, always switches, even while typing. Both pairs can be changed.
-- Front opens with nothing focused, so the plain arrows work right after ⌥⌘K. Clicking a panel or pressing Return
-  starts typing in it.
-- Esc leaves Front only when nothing is focused, because terminal programs use it. ⌥⌘K always works.
+- Front opens with nothing focused, so the plain arrows work right after ⌥⌘K. Clicking a panel, pressing Return or
+  just typing a letter starts typing in it (letters since 2026-12-13; the first one is kept).
+- Clicking the tab of a panel made for writing (Journal, Messages, Terminal, VS Code, Claude) puts the cursor in it. The
+  editors for events and tasks open with the cursor in the title.
+- Esc leaves Front only when nothing is focused, because terminal programs use it. An open popover closes first. ⌥⌘K
+  always works.
+- **Look of Front** (2026-12-13, at the user's request: still see-through, but firmer): a light tint over the blur, a
+  slightly denser header band with a hairline below it, a fine outline, a shadow, and the tabs in one rounded group with
+  the chosen one filled in the accent color. Translucent looks as before.
 
 ### Apps
 
@@ -369,14 +375,18 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
 | Summer | A sun by day and fireflies in the evening, grass, now and then a beach ball that rolls across |
 | Fall | Falling leaves that gather in small piles, pumpkins that glow in the evening, now and then an acorn that rolls across |
 
-- **Where:** a strip about 14 points high directly above the tab icons and as wide as they are. The panel below starts that
-  much lower, so nothing is covered. Falling pieces may drift on behind the icons, never in front of them. With
-  decorations off, or with only one panel turned on (then there are no tabs), the strip is gone.
+- **Where:** a strip about 14 points high along the top of the overlay, with figures standing on the tabs. The panel below
+  starts that much lower, so nothing is covered. With decorations off, or with only one panel turned on (then there are no
+  tabs), the strip is gone.
+- **Across the whole screen** (2026-12-13, at the user's request: more of them, but never in the way; a switch in Appearance,
+  on by default): a click-through window right below the overlay has a larger scene along the top and bottom edges of the
+  screen, and pieces that fall the whole way down. A few also fall faintly behind the overlay's content. It shows
+  only while Underlay is the app in use, so it is gone when you work in another one.
 - **Never in the way:** it takes no clicks, the window's drag handle works as before, and VoiceOver skips it.
 - **When it moves:** the tabs are only visible in Front, so that is the only mode with decorations. In Translucent and
   Invisible nothing is drawn and no timer runs. It also stops while the display sleeps. With Reduce Motion or Low Power
-  Mode on, the scene stands still. Few pieces, slow movement, at most 30 pictures a second (20 as built, which takes about
-  4% of one processor core, measured 2026-12-13).
+  Mode on, the scene stands still. Few pieces, slow movement, 8 to 15 pictures a second; macOS moves
+  the falling pieces by itself. Together about 11% of one processor core, about 7% without the whole screen (measured 2026-12-13).
 - **Season:** from the date, by whole months: winter December to February, spring March to May, summer June to August, fall
   September to November. Swapped if the Mac's region lies south of the equator. It changes at midnight without a restart.
 - **Setting:** Appearance → Seasonal decorations: Follow the date (default), Winter, Spring, Summer, Fall, Off.

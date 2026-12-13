@@ -11,8 +11,13 @@ final class MessagesPanel: PanelContent {
     private let contacts: ContactsBook
     private let input = InputHolder()
 
-    /// The view that takes the keyboard, once there is one.
-    final class InputHolder { weak var view: NSTextView? }
+    /// What takes the keyboard.
+    @Observable
+    final class InputHolder {
+        @ObservationIgnored weak var view: NSTextView?
+        /// Goes up when the search should have it.
+        var searches = 0
+    }
 
     init(context: PanelContext) {
         let shared = SharedMessages.current(isDemo: context.isDemo)
@@ -23,9 +28,11 @@ final class MessagesPanel: PanelContent {
         view = hosting
     }
 
+    let isForWriting = true
+
+    /// The message, or the search while no conversation is open.
     func focus() {
-        guard let input = input.view else { return }
-        view.window?.makeFirstResponder(input)
+        if let field = input.view, model.openID != nil { view.window?.makeFirstResponder(field) } else { input.searches += 1 }
     }
 
     func handleKey(_ event: NSEvent) -> Bool {

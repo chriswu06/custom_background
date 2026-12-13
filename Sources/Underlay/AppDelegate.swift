@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startOverlay(content: (OverlayState) -> AnyView) {
         NSApp.mainMenu = EditMenu.make()
         let controller = OverlayController(settings: settings, notices: notices, isDemo: demo,
-                                           openSettings: { [weak self] in self?.showSettings(page: $0) },
+                                           openSettings: { [weak self] in self?.showSettings(page: $0, panel: $1) },
                                            calendar: content)
         self.controller = controller
         let alerts = MacAlerts(isDemo: demo) { [weak controller] in controller?.open($0) }
@@ -108,9 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         auxWindows.show(id: "signin", title: "Sign In", size: SignInView.size, content: SignInView(account: account))
     }
 
-    private func showSettings(page: SettingsModel.Page? = nil) {
+    private func showSettings(page: SettingsModel.Page? = nil, panel: PanelID? = nil) {
         guard let settingsModel else { return }
         if let page { settingsModel.page = page }
+        if let panel { settingsModel.panel = panel }
         if auxWindows.reveal(id: "settings") { return }
         auxWindows.show(id: "settings", title: "Settings", size: SettingsView.size,
                         content: SettingsView(model: settingsModel) { [weak self] in self?.showSignIn() })

@@ -14,8 +14,15 @@ protocol PanelContent: AnyObject {
     /// Fills the window. Always the same view. It starts with a `PanelHeader`.
     var view: NSView { get }
 
-    /// Puts the keyboard into the panel's main text field. Return does this while nothing is typed in.
+    /// Puts the keyboard into the panel's main text field. Return does this while nothing is typed in, and so does the
+    /// first letter, which then goes into the field. A field in SwiftUI may take it a moment later.
     func focus()
+
+    /// True for panels made for writing: they take the keyboard as soon as their tab is clicked.
+    var isForWriting: Bool { get }
+
+    /// False while typing should do nothing by itself, as in a terminal whose shell has ended.
+    var takesLetters: Bool { get }
 
     /// A key pressed while nothing is typed in. Return true if the panel used it. The keys that
     /// switch panels never arrive here; unused, Return calls `focus()` and Esc leaves Front.
@@ -52,6 +59,8 @@ protocol PanelContent: AnyObject {
 
 extension PanelContent {
     func focus() {}
+    var isForWriting: Bool { false }
+    var takesLetters: Bool { true }
     func handleKey(_ event: NSEvent) -> Bool { false }
     var usesArrowKeys: Bool { false }
     func didShow() {}
@@ -72,8 +81,8 @@ struct PanelContext {
     let isDemo: Bool
     /// Leaves Front, so that an app the panel just opened is in view.
     let showTranslucent: () -> Void
-    /// Opens Settings on the Panels page.
-    let openSettings: () -> Void
+    /// Opens this panel's own settings.
+    let openSettings: (PanelID) -> Void
     /// Goes to the calendar, on the week of this day.
     let showCalendar: (Date) -> Void
     /// Announces something, unless the user is looking at it.

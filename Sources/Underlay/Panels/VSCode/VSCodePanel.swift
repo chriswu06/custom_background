@@ -19,6 +19,8 @@ final class VSCodePanel: PanelContent {
     }
 
     /// Only the editor takes keys. Agreeing to the terms with a stray Return would be wrong.
+    let isForWriting = true
+
     func focus() {
         guard let webView = model.webView else { return }
         view.window?.makeFirstResponder(webView)

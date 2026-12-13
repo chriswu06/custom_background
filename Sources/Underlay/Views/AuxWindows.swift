@@ -1,10 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// Small floating windows (editor, Calendars, Settings), one per id and reused, so they never
-/// end up behind other windows.
+/// Small floating windows (editor, sign-in, Settings), one per id and reused. They are above the overlay, which
+/// would cover them with the next click on it.
 @MainActor
 final class AuxWindows {
+    static let level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+
     private var panels: [String: NSPanel] = [:]
 
     func show(id: String, title: String, size: CGSize, content: some View) {
@@ -18,7 +20,7 @@ final class AuxWindows {
             panel = NSPanel(contentRect: CGRect(origin: .zero, size: size),
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
             panel.isReleasedWhenClosed = false
-            panel.level = .floating
+            panel.level = Self.level
             panel.hidesOnDeactivate = false
             panel.title = title
             panel.contentView = NSHostingView(rootView: content)

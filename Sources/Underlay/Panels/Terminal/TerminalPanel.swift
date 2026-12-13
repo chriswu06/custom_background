@@ -49,6 +49,10 @@ final class TerminalPanel: PanelContent {
         if let tab = tabs.selected, tab.failure == nil { tab.session.focus() } else { tabs.startAgain() }
     }
 
+    let isForWriting = true
+    /// After that, only Return starts a new one.
+    var takesLetters: Bool { tabs.selected?.failure == nil }
+
     func didShow() {
         // The shell should begin with the size it is going to have.
         root.superview?.layoutSubtreeIfNeeded()

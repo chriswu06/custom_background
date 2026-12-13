@@ -16,7 +16,7 @@ public final class AppSettings {
         static let theme = "theme"
         static let clock = "clock"
         static let weekStart = "weekStart"
-        static let decorations = "decorations"
+        static let decorations = "decorations", decoratesScreen = "decoratesScreen"
         static let notifications = "notifications"
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
@@ -88,6 +88,12 @@ public final class AppSettings {
     public var decorations: Decorations {
         get { defaults.string(forKey: Key.decorations).flatMap(Decorations.init(rawValue:)) ?? .date }
         set { defaults.set(newValue.rawValue, forKey: Key.decorations) }
+    }
+
+    /// Whether the season is also around the panel, not only on its tabs.
+    public var decoratesScreen: Bool {
+        get { defaults.object(forKey: Key.decoratesScreen) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.decoratesScreen) }
     }
 
     /// How the calendar shows weeks, dates and times right now.

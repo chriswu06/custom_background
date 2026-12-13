@@ -24,12 +24,13 @@ final class OverlayController: NSObject, NSWindowDelegate {
     private static let backgroundLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
 
     let host: PanelHost
+    private let season = SeasonScreen()
 
     var visibility: OverlayVisibility = .invisible {
         didSet { applyVisibility(from: oldValue) }
     }
 
-    init(settings: AppSettings, notices: NoticeCenter, isDemo: Bool, openSettings: @escaping (SettingsModel.Page) -> Void,
+    init(settings: AppSettings, notices: NoticeCenter, isDemo: Bool, openSettings: @escaping (SettingsModel.Page, PanelID?) -> Void,
          calendar: (OverlayState) -> AnyView) {
         self.settings = settings
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
@@ -44,17 +45,17 @@ final class OverlayController: NSObject, NSWindowDelegate {
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
-                                               openSettings: { openSettings(.panels) }, showCalendar: { showCalendar($0) },
+                                               openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
                                                notify: { notify($0) }),
                          calendar: calendarView,
-                         notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications) }),
+                         notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications, nil) }),
                          select: { select($0) })
         super.init()
         showTranslucent = { [weak self] in
             guard let self, visibility == .front else { return }
             visibility = .translucent
         }
-        select = { [weak self] in self?.host.showFront($0) }
+        select = { [weak self] in self?.host.select($0) }
         showCalendar = { [weak self] date in
             self?.store?.show(weekOf: date)
             self?.open(.calendar)
@@ -70,7 +71,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         effect.blendingMode = .behindWindow
         effect.state = .active
         effect.wantsLayer = true
-        effect.layer?.cornerRadius = 12
+        effect.layer?.cornerRadius = FrontBackdrop.radius
         effect.layer?.masksToBounds = true
         host.view.frame = effect.bounds
         host.view.autoresizingMask = [.width, .height]
@@ -90,6 +91,16 @@ final class OverlayController: NSObject, NSWindowDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                             object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.revalidateFrame() }
+        }
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification,
+                     .NSProcessInfoPowerStateDidChange, .NSCalendarDayChanged] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reloadDecoration() }
+            }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reloadDecoration() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -139,12 +150,31 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func windowDidEndLiveResize(_ notification: Notification) { settle() }
+    func windowDidBecomeKey(_ notification: Notification) { updateSeason() }
+    func windowDidResignKey(_ notification: Notification) { updateSeason() }
 
     /// Forgets the user's position and size.
     func resetPosition() {
         dropCheck?.cancel()
         settings.panelFrame = nil
         revalidateFrame()
+    }
+
+    // MARK: Decorations
+
+    func reloadDecoration() {
+        host.reloadDecoration()
+        updateSeason()
+    }
+
+    /// The screen around the overlay is decorated only while the user is in Underlay.
+    private func updateSeason() {
+        let isInUse = visibility == .front && (NSApp.isActive || panel.isKeyWindow)
+        if isInUse, settings.decoratesScreen, settings.decorations != .off, let screen = panel.screen {
+            season.show(settings.decorations, in: screen.visibleFrame)
+        } else {
+            season.hide()
+        }
     }
 
     // MARK: Private
@@ -174,6 +204,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         isSettingFrame = true
         panel.setFrame(frame, display: true)
         isSettingFrame = false
+        updateSeason()
     }
 
     private func refreshAfterWake() {
@@ -192,6 +223,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host.context.overlay.isInteractive = visibility == .front
         if visibility == .front { host.showFront(settings.lastPanel) } else { host.showBackground() }
         panel.ignoresMouseEvents = visibility != .front
+        panel.hasShadow = visibility == .front
         switch visibility {
         case .invisible:
             panel.orderOut(nil)
@@ -207,6 +239,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             store?.startPolling() // from Hidden this starts with a refresh
             if previous != .invisible { refreshNow() }
         }
+        updateSeason()
     }
 }
 

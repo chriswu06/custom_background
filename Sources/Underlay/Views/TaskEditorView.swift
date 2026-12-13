@@ -10,13 +10,14 @@ struct TaskEditorView: View {
     let onEdited: () -> Void
     let close: () -> Void
 
+    @FocusState private var isTitleFocused: Bool
     @State private var error: String?
 
     var body: some View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    TextField("Title", text: $draft.title, prompt: Text("Add title"))
+                    TextField("Title", text: $draft.title, prompt: Text("Add title")).focused($isTitleFocused)
                     DatePicker("Date", selection: $draft.day, displayedComponents: .date)
                     Picker("List", selection: $draft.listID) {
                         ForEach(store.lists) { Text($0.title ?? "Tasks").tag($0.id) }
@@ -48,6 +49,7 @@ struct TaskEditorView: View {
         }
         .frame(width: 460, height: 400)
         .onChange(of: draft) { onEdited() }
+        .task { isTitleFocused = true } // in onAppear the field isn't in the window yet
     }
 
     private func save() {

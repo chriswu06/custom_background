@@ -10,6 +10,7 @@ struct EventEditorView: View {
     let onEdited: () -> Void
     let close: () -> Void
 
+    @FocusState private var isTitleFocused: Bool
     @State private var guestText = ""
     @State private var error: String?
     private var calendar: Calendar { store.geometry.calendar }
@@ -17,7 +18,7 @@ struct EventEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                TextField("Title", text: $draft.title, prompt: Text("Add title"))
+                TextField("Title", text: $draft.title, prompt: Text("Add title")).focused($isTitleFocused)
                 calendarPicker
                 Toggle("All day", isOn: Binding(get: { draft.isAllDay },
                                                 set: { draft.setAllDay($0, calendar: calendar) }))
@@ -52,6 +53,7 @@ struct EventEditorView: View {
         .environment(\.calendar, store.geometry.calendar)
         .environment(\.locale, store.geometry.locale)
         .onChange(of: draft) { onEdited() }
+        .task { isTitleFocused = true } // in onAppear the field isn't in the window yet
         .onChange(of: guestText) { onEdited() }
     }
 

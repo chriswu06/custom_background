@@ -135,3 +135,14 @@ public func panelKeyAction(keyCode: UInt16, modifiers: Shortcut.Modifiers, isTyp
     if pressed == shortcuts[.next] { return .switchBy(1) }
     return modifiers.isEmpty && (keyCode == Key.return || keyCode == Key.enter) ? .focus : .none
 }
+
+/// Whether a key pressed while nothing has the keyboard is the beginning of a text.
+public func startsTyping(_ characters: String?, modifiers: Shortcut.Modifiers) -> Bool {
+    guard modifiers.isDisjoint(with: [.command, .control]), let characters, characters.count == 1,
+          let scalar = characters.unicodeScalars.first else { return false }
+    // Arrow and function keys have characters from the private range.
+    return switch scalar.properties.generalCategory {
+    case .control, .privateUse, .spaceSeparator, .lineSeparator, .paragraphSeparator, .unassigned: false
+    default: true
+    }
+}

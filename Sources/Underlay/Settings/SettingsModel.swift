@@ -24,6 +24,8 @@ final class SettingsModel {
     }
 
     var page = Page.account
+    /// The one whose settings the Panels page shows.
+    var panel: PanelID? = .calendar
 
     @ObservationIgnored let settings: AppSettings
     /// Nil in demo mode.
@@ -49,6 +51,7 @@ final class SettingsModel {
         clock = settings.clock
         weekStart = settings.weekStart
         decorations = settings.decorations
+        decoratesScreen = settings.decoratesScreen
         shortcuts = settings.shortcuts
         panelOrder = PanelList.completed(settings.panelOrder)
         disabledPanels = settings.disabledPanels
@@ -64,7 +67,8 @@ final class SettingsModel {
     var opacity: Double { didSet { controller.setOpacity(opacity) } }
     var clock: ClockStyle { didSet { settings.clock = clock; onCalendarChange() } }
     var weekStart: WeekStart { didSet { settings.weekStart = weekStart; onCalendarChange() } }
-    var decorations: Decorations { didSet { settings.decorations = decorations; controller.host.reloadDecoration() } }
+    var decorations: Decorations { didSet { settings.decorations = decorations; controller.reloadDecoration() } }
+    var decoratesScreen: Bool { didSet { settings.decoratesScreen = decoratesScreen; controller.reloadDecoration() } }
 
     private func applyTheme() {
         NSApp.appearance = switch theme {

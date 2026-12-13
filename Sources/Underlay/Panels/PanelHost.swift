@@ -6,7 +6,7 @@ import UnderlayCore
 @MainActor
 final class PanelHost {
     /// The overlay's whole content.
-    let view = NSView()
+    let view: NSView = PanelStack()
     let context: PanelContext
 
     private let settings: AppSettings
@@ -17,7 +17,13 @@ final class PanelHost {
     private let barWidth: NSLayoutConstraint
     /// Behind the bar, over the panels.
     private let decoration: DecorationView
-    private let decorationWidth: NSLayoutConstraint
+    /// Behind the panels, only in Front: the tint and some of what falls.
+    private let backdrop = FrontBackdrop()
+    private let falling = FallingView(density: 45)
+    /// Over everything.
+    private let edge = FrontEdge()
+    /// How far the decorations stay away from the round corners.
+    private static let cornerRoom = FrontBackdrop.radius
     /// Where the bar and each panel start, below the decorations.
     private let barTop: NSLayoutConstraint
     private var tops: [NSView: NSLayoutConstraint] = [:]
@@ -38,9 +44,13 @@ final class PanelHost {
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
         decoration = DecorationView(choice: settings.decorations)
         decoration.translatesAutoresizingMaskIntoConstraints = false
-        decorationWidth = decoration.widthAnchor.constraint(equalToConstant: 0)
-        view.addSubview(decoration)
-        view.addSubview(bar)
+        for back in [backdrop, falling, edge] {
+            back.frame = view.bounds
+            back.autoresizingMask = [.width, .height]
+            back.isHidden = true
+        }
+        falling.alphaValue = 0.4
+        [backdrop, falling, decoration, bar, edge].forEach(view.addSubview)
         add(calendar)
         NSLayoutConstraint.activate([
             barTop,
@@ -49,8 +59,8 @@ final class PanelHost {
             barWidth,
             decoration.topAnchor.constraint(equalTo: view.topAnchor),
             decoration.heightAnchor.constraint(equalToConstant: DecorationView.height),
-            decoration.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -PanelMetrics.besideIcons),
-            decorationWidth,
+            decoration.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.cornerRoom),
+            decoration.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.cornerRoom),
         ])
         updateState()
         follow()
@@ -140,6 +150,10 @@ final class PanelHost {
             top.constant = content === calendar && !isFront ? 0 : strip
         }
         decoration.isShown = isFront && strip > 0
+        backdrop.bandHeight = strip + PanelMetrics.headerHeight
+        backdrop.isHidden = !isFront
+        edge.isHidden = !isFront
+        falling.season = isFront && settings.decoratesScreen && !DecorationView.isStill ? decoration.choice.current : nil
     }
 
     // MARK: Notices
@@ -181,13 +195,16 @@ final class PanelHost {
     private func updateState() {
         state.panels = list.ids
         let icons = list.ids.count > 1 ? list.ids.count : 0
-        decorationWidth.constant = CGFloat(icons) * PanelMetrics.iconWidth
-        state.barWidth = decorationWidth.constant + PanelMetrics.besideIcons
+        state.barWidth = CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
+        decoration.standWidth = state.barWidth - Self.cornerRoom
         barWidth.constant = state.barWidth
         updateDecoration()
     }
 
     // MARK: Keys
+
+    /// An open popover belongs to the panel that is showing.
+    private var hasPopover: Bool { view.window?.childWindows?.contains(where: \.isVisible) ?? false }
 
     /// Whether the focused view takes text: a field, a terminal or a web page.
     private var isTyping: Bool {
@@ -195,10 +212,41 @@ final class PanelHost {
         return focused is NSTextInputClient && focused.isDescendant(of: view)
     }
 
+    /// Letters typed before the panel's field had the keyboard.
+    private var early: [NSEvent] = []
+
+    /// Puts the keyboard into the field of the panel on screen. A panel that just opened has none yet, and SwiftUI takes
+    /// a moment, so this tries for half a second. False if there is nothing to type in.
+    private func focusField(of panel: any PanelContent) async -> Bool {
+        let id = state.panel
+        for attempt in 0..<25 {
+            if attempt % 5 == 0 { panel.focus() }
+            if isTyping { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+            guard state.panel == id, state.isInteractive else { return false }
+        }
+        return isTyping
+    }
+
+    /// Types this letter, and those that follow meanwhile, into the panel's field.
+    private func startTyping(with event: NSEvent, in panel: any PanelContent) {
+        early.append(event)
+        guard early.count == 1 else { return }
+        Task {
+            let hasField = await focusField(of: panel), events = early
+            early = []
+            if hasField { events.forEach { view.window?.sendEvent($0) } }
+        }
+    }
+
+    /// The user clicked its icon.
+    func select(_ id: PanelID) {
+        showFront(id)
+        if let panel = panels[id], panel.isForWriting, panel.takesLetters { Task { _ = await focusField(of: panel) } }
+    }
+
     /// Handles a key pressed in the overlay. False lets it continue on its way.
     func handleKey(_ event: NSEvent) -> Bool {
-        // An open popover belongs to the panel that is showing.
-        let hasPopover = view.window?.childWindows?.contains(where: \.isVisible) ?? false
         let action = panelKeyAction(keyCode: event.keyCode, modifiers: .init(event.modifierFlags),
                                     isTyping: isTyping || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
                                     shortcuts: settings.shortcuts)
@@ -206,15 +254,27 @@ final class PanelHost {
             showFront(list.id(offset, from: state.panel))
             return true
         }
+        if !early.isEmpty {
+            early.append(event)
+            return true
+        }
         guard !isTyping, !hasPopover, let panel = panels[state.panel] else { return false }
         if panel.handleKey(event) { return true }
-        guard action == .focus else { return false }
-        panel.focus()
+        if action == .focus {
+            panel.focus()
+            return true
+        }
+        guard panel.takesLetters, startsTyping(event.characters, modifiers: .init(event.modifierFlags)) else { return false }
+        startTyping(with: event, in: panel)
         return true
     }
 
-    /// Esc. True if it only took the keyboard out of a text field, or belongs to a terminal or web page.
+    /// Esc. True if it only closed a popover or took the keyboard out of a text field, or belongs to a terminal or web page.
     func handleCancel() -> Bool {
+        if hasPopover {
+            closePopovers()
+            return true
+        }
         guard isTyping else { return false }
         // A field's text is edited in a shared text view; the others use Esc themselves.
         if view.window?.firstResponder is NSText { view.window?.makeFirstResponder(nil) }
@@ -241,5 +301,18 @@ extension Shortcut.Modifiers {
         if flags.contains(.option) { insert(.option) }
         if flags.contains(.shift) { insert(.shift) }
         if flags.contains(.command) { insert(.command) }
+    }
+}
+
+/// The overlay's content: the panels on top of each other, of which one is visible.
+private final class PanelStack: NSView {
+    /// A hidden SwiftUI view still claims clicks, so a panel left behind would take those meant for the one on screen.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let inside = convert(point, from: superview)
+        guard !isHidden, bounds.contains(inside) else { return nil }
+        for content in subviews.reversed() where !content.isHidden {
+            if let hit = content.hitTest(inside) { return hit }
+        }
+        return self
     }
 }

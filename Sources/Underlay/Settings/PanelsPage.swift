@@ -3,13 +3,12 @@ import UnderlayCore
 
 /// The panels to switch between, and the chosen one's own settings beside them.
 struct PanelsPage: View {
-    let model: SettingsModel
-    @State private var selection: PanelID? = .calendar
+    @Bindable var model: SettingsModel
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                List(selection: $selection) {
+                List(selection: $model.panel) {
                     ForEach(model.panels) { id in
                         HStack {
                             Label(id.title, systemImage: id.symbolName)
@@ -32,7 +31,7 @@ struct PanelsPage: View {
     }
 
     @ViewBuilder private var detail: some View {
-        let id = selection ?? .calendar
+        let id = model.panel ?? .calendar
         if id == .calendar {
             note("The calendar is always on, and is what Translucent shows. Its calendars and task lists are on the Account page.")
         } else if !model.isOn(id) {

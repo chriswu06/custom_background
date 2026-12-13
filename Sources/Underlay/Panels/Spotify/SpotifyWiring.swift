@@ -40,12 +40,12 @@ enum SpotifyWiring {
 
     private static func outside(_ context: PanelContext) -> SpotifyOutside {
         SpotifyOutside(openInSpotify: { address in if let url = URL(string: address) { open(url, context) } },
-                       launchSpotify: LocalSpotify.launch, openSettings: context.openSettings, openPage: { open($0, context) })
+                       launchSpotify: LocalSpotify.launch, openSettings: { context.openSettings(.spotify) }, openPage: { open($0, context) })
     }
 
     private static func demoOutside(_ context: PanelContext, _ feedback: SpotifyFeedback) -> SpotifyOutside {
         SpotifyOutside(openInSpotify: { _ in feedback.say("The demo doesn't open Spotify.") }, launchSpotify: { world.app.setStatus(.running) },
-                       openSettings: context.openSettings, openPage: { _ in feedback.say("The demo doesn't open other apps.") })
+                       openSettings: { context.openSettings(.spotify) }, openPage: { _ in feedback.say("The demo doesn't open other apps.") })
     }
 
     /// Front would cover what opens.

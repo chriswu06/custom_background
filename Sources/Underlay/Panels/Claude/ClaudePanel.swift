@@ -17,6 +17,7 @@ final class ClaudePanel: PanelContent {
     }
 
     func focus() { model.focus() }
+    let isForWriting = true
     func didShow() { model.didShow() }
     func didHide() { model.didHide() }
     func reveal(_ item: String) { model.reveal(session: item) }

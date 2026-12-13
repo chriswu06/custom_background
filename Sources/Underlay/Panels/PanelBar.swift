@@ -7,6 +7,7 @@ enum PanelMetrics {
     static let headerHeight: CGFloat = 38
     static let sidePadding: CGFloat = 12
     static let iconWidth: CGFloat = 28
+    static let tabHeight: CGFloat = 26
     static let handleWidth: CGFloat = 32
     /// What is at the right of the panel icons: the bell, the handle and the edge.
     static let besideIcons = iconWidth + handleWidth + sidePadding - 4
@@ -46,20 +47,11 @@ struct PanelBar: View {
     var body: some View {
         HStack(spacing: 0) {
             if overlay.panels.count > 1 {
-                ForEach(overlay.panels) { id in
-                    Button { select(id) } label: {
-                        Image(systemName: id.symbolName)
-                            .foregroundStyle(id == overlay.panel ? Color.accentColor : .secondary)
-                            .frame(width: PanelMetrics.iconWidth, height: 24)
-                            .background(RoundedRectangle(cornerRadius: 6)
-                                .fill(.primary.opacity(id == overlay.panel ? 0.12 : 0)))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(id.title)
-                    .accessibilityLabel(id.title)
-                    .accessibilityAddTraits(id == overlay.panel ? .isSelected : [])
+                HStack(spacing: 0) {
+                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, select: select) }
                 }
+                .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
             }
             NoticeBell(feed: notices, overlay: overlay)
             WindowDragHandle()
@@ -69,6 +61,30 @@ struct PanelBar: View {
         }
         .padding(.trailing, PanelMetrics.sidePadding - 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+    }
+}
+
+private struct PanelTab: View {
+    let id: PanelID
+    let isSelected: Bool
+    let select: (PanelID) -> Void
+    @State private var isPointedAt = false
+
+    var body: some View {
+        Button { select(id) } label: {
+            Image(systemName: id.symbolName)
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.75)))
+                .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
+                .background(RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.12 : 0)))
+                    .padding(2))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isPointedAt = $0 }
+        .help(id.title)
+        .accessibilityLabel(id.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

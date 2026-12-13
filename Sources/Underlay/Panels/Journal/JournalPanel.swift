@@ -24,6 +24,7 @@ final class JournalPanel: PanelContent {
     }
 
     func focus() { editor.focus() }
+    let isForWriting = true
 
     func didShow() { store.appear() }
 

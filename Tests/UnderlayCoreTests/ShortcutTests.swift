@@ -38,6 +38,19 @@ import Testing
         #expect(action(returnKey, .command) == .none)
     }
 
+    @Test func printedCharactersStartTyping() {
+        for text in ["a", "Z", "é", "7", "?", "漢"] { #expect(startsTyping(text, modifiers: [])) }
+        #expect(startsTyping("A", modifiers: .shift))
+        #expect(startsTyping("@", modifiers: .option)) // how many keyboards type it
+    }
+
+    @Test func commandsAndKeysWithoutACharacterDoNot() {
+        for text in ["", " ", "\t", "\r", "\u{1B}", "\u{7F}", "\u{F702}"] { #expect(!startsTyping(text, modifiers: [])) }
+        #expect(!startsTyping("a", modifiers: .command))
+        #expect(!startsTyping("a", modifiers: .control))
+        #expect(!startsTyping("a", modifiers: [.command, .shift]))
+    }
+
     @Test func otherKeysPassThrough() {
         #expect(action(0) == .none)
     }
