@@ -28,7 +28,7 @@ struct Keypad: View {
 
     private static let main: [[Key]] = [
         [Key("x"), Key("y"), Key("7"), Key("8"), Key("9"), Key("÷", label: "divided by"), Key("(", label: "open bracket"), Key(")", label: "close bracket")],
-        [Key("x²", "^2", label: "squared"), Key("xⁿ", "^", label: "to the power"), Key("4"), Key("5"), Key("6"), Key("×", label: "times"), Key("√", "sqrt(", label: "square root"), Key("|x|", "|", label: "absolute value bar")],
+        [Key("x²", "^2", label: "squared"), Key("xⁿ", "^", label: "to the power"), Key("4"), Key("5"), Key("6"), Key("×", label: "times"), Key("√", "√(", label: "square root"), Key("|x|", "|", label: "absolute value bar")],
         [Key("π", label: "pi"), Key("e"), Key("1"), Key("2"), Key("3"), Key("−", "-", label: "minus"), Key("%", label: "percent"), Key("!", label: "factorial")],
         [Key("a"), Key("=", " = ", label: "equals"), Key("0"), Key(".", label: "point"), Key(",", ", ", label: "comma"), Key("+", label: "plus"), Key("ans", label: "the answer above"), Key("of", " of ")],
     ]
@@ -60,11 +60,14 @@ struct Keypad: View {
                 command("delete.left", "Delete", #selector(NSResponder.deleteBackward(_:)))
                 command("return", "New line", #selector(NSResponder.insertNewline(_:)))
             }
-            switch page {
-            case .main: grid(Self.main)
-            case .functions: grid(Self.functions)
-            case .names: ScrollView { grid(names) }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true)
+            Group {
+                switch page {
+                case .main: grid(Self.main)
+                case .functions: grid(Self.functions)
+                case .names: ScrollView { grid(names) }
+                }
             }
+            .frame(height: 146, alignment: .top) // the same for every page, so that the tabs stay in place
         }
         .controlSize(.small)
         .padding(8)
@@ -103,7 +106,7 @@ private struct KeyStyle: ButtonStyle {
             .font(.system(size: 13, weight: isDigit ? .medium : .regular))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, minHeight: 26)
+            .frame(maxWidth: .infinity, minHeight: 26, maxHeight: .infinity)
             .background(.primary.opacity(configuration.isPressed ? 0.25 : isDigit ? 0.12 : 0.06), in: .rect(cornerRadius: 5))
             .contentShape(Rectangle())
     }

@@ -7,7 +7,8 @@ import UnderlayCore
 final class LineKeyboard {
     /// The line being typed in.
     private(set) var current: UUID?
-    @ObservationIgnored private var last: UUID?
+    /// The line the user was in last. Not any line that had the keyboard: a window that opens gives it to the first.
+    @ObservationIgnored fileprivate var last: UUID?
     /// A line that was just added has no field yet.
     @ObservationIgnored private var waiting: UUID?
     @ObservationIgnored private let fields = NSMapTable<NSUUID, LineTextField>.strongToWeakObjects()
@@ -36,6 +37,7 @@ final class LineKeyboard {
             return
         }
         waiting = nil
+        last = id
         guard window.makeFirstResponder(field) else { return }
         field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.utf16.count, length: 0)
     }
@@ -61,7 +63,7 @@ final class LineKeyboard {
         if waiting == field.line { Task { if self.waiting == field.line { focus(field.line) } } }
     }
 
-    fileprivate func began(_ id: UUID) { (current, last) = (id, id) }
+    fileprivate func began(_ id: UUID) { current = id }
     fileprivate func ended(_ id: UUID) { if current == id { current = nil } }
 }
 
@@ -99,6 +101,7 @@ struct LineField: NSViewRepresentable {
 
         func controlTextDidChange(_ notification: Notification) {
             guard let control = notification.object as? NSTextField else { return }
+            field.keyboard.last = id
             field.model.setText(control.stringValue, of: id)
         }
 
@@ -156,6 +159,11 @@ final class LineTextField: NSTextField {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window != nil { keyboard.add(self) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        keyboard.last = line
+        super.mouseDown(with: event)
     }
 
     override func becomeFirstResponder() -> Bool {

@@ -65,10 +65,10 @@ private struct LineRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                marker.frame(width: 18)
+                ZStack { marker }.frame(width: 18, height: 18)
                 LineField(line: line, model: model, keyboard: keyboard)
                 if let answer = model.answer(of: line.id) { answerButton(answer) }
-                if isHovered, model.lines.count > 1 || !line.text.isEmpty {
+                if isHovered || keyboard.current == line.id, model.lines.count > 1 || !line.text.isEmpty {
                     Button { model.delete(line.id) } label: { Image(systemName: "xmark").font(.caption) }
                         .buttonStyle(.borderless)
                         .help("Delete this line")
