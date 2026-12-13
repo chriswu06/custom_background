@@ -1,2 +1,64 @@
-# custom_background
-Custom background for MacOS in Swift primarily to display google calendar schedule and also other fun things
+# Underlay
+
+A Mac menu bar app that puts your Google Calendar week on the desktop, behind your icons and windows. One shortcut brings
+it to the front, with more panels beside it.
+
+**Still being built.** There is no download yet, and the app isn't signed by Apple. Planned parts are in
+[the design](docs/superpowers/specs/2026-12-12-underlay-additions-design.md).
+
+## Build and start
+
+Needs macOS 14 or later and Xcode 26 (Swift 6.2).
+
+```
+scripts/build-app.sh
+open build/Underlay.app
+```
+
+Run the tests with `swift test`. To look around without any account, use `swift run Underlay --demo`.
+
+## Three modes
+
+⌥⌘K goes from one to the next. The menu bar icon has them too.
+
+| Mode | What you see |
+|---|---|
+| Invisible | Nothing |
+| Translucent | The calendar just above the wallpaper. Clicks go through it. |
+| Front | The last panel you used, above all windows. This is where you edit, move and resize. |
+
+In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. All of these can be changed in Settings →
+Shortcuts. Settings → Panels turns panels on and off and sorts them.
+
+## Panels
+
+| Panel | What it does | What it needs |
+|---|---|---|
+| Calendar | Google Calendar and Google Tasks, with editing | Your own Google client file, see below |
+| Apps | Opens the apps on this Mac | – |
+| Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
+| Calculator | Calculations, graphs, variables with sliders | – |
+| Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size | – |
+| VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
+| Claude | Chat, and the list of your Claude Code sessions | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in |
+| Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
+
+## Connecting Google
+
+1. In the [Google Cloud Console](https://console.cloud.google.com), make a project, and turn on the **Google Calendar API** and the
+   **Google Tasks API**.
+2. Under Google Auth Platform, add yourself as a test user. Under Clients, create one of the type **Desktop app** and download its
+   JSON file.
+3. In Underlay's menu, choose **Sign In…**, select that file and continue in the browser.
+
+If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/google-tasks-setup.md).
+
+## Your data
+
+- Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use.
+- Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
+- The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
+
+## Licenses
+
+Underlay uses SwiftTerm; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
