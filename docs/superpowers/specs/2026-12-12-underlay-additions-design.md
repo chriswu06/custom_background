@@ -1,13 +1,14 @@
 # Underlay additions: design
 
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
-widgets are never hidden, the blur stays, and there is an Apps panel). **Notes panel added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
+widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes and Spotify
+were added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
 
 Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, notes, terminal, messages,
-VS Code and Claude, one shortcut away. It should be installable by other people later.
+VS Code, Claude and Spotify, one shortcut away. It should be installable by other people later.
 
 **Anti-goals:** the background calendar gets in the way of the desktop; a panel swallows keys the user is typing;
 it claims a Messages feature works when it does not; it stores message content or tokens of its own.
@@ -86,15 +87,16 @@ in view. Apps that are running have a dot.
 
 ### Notes
 
-One list of general notes and of the code notes from every known project, newest change first, with a search field and
-a filter (all, general, one project). Notes can be added, edited and deleted.
+Two lists to switch between, **General notes** and **Coding notes**. Coding notes are the ones tied to a file and line,
+from every known project together, each with its project's name. Both lists show the newest change first and have a
+search field. Notes can be added, edited and deleted.
 
-- Clicking a code note opens its file at its line in the VS Code app and drops to Translucent. If the line has moved,
+- Clicking a coding note opens its file at its line in the VS Code app and drops to Translucent. If the line has moved,
   it is found by its text.
 - Storage is the format in `docs/notes-format.md`: one file per project, one for general notes. A separate VS Code
   extension will use the same files, so the format is a contract. Changes made by other tools show up at once.
 - Projects are added in Settings → Panels, or by another tool through `projects.json`.
-- Until the extension exists, a code note is added in the panel by choosing the file and typing the line number.
+- Until the extension exists, a coding note is added in the panel by choosing the file and typing the line number.
 - Nothing is written to a project folder until a code note is added there.
 
 ### Terminal
@@ -125,6 +127,23 @@ to the download. The server stops when Underlay quits.
 - **Chat:** the user's own `claude` command in streaming mode, with tools turned off.
 - **Sessions:** lists Claude Code sessions, starts one in a chosen folder, and opens one in an embedded terminal.
 - Both use the login the user already has in Claude Code. Without it installed, the panel says how to get it.
+
+### Spotify
+
+Two steps; the first is useful without the second.
+
+1. **Now playing,** through the Spotify app's own scripting: artwork, title, artist, position, play/pause, previous,
+   next, volume, shuffle and repeat. No sign-in. macOS asks once for permission to control Spotify. The panel follows
+   the app's change notifications instead of asking constantly. It never starts Spotify by itself; if the app is closed
+   the panel offers to open it, and if it is not installed the panel says so.
+2. **Search, playlists and library,** through the Spotify Web API. Playing something found this way goes through the
+   Spotify app's scripting again, so the API is only used for looking things up.
+
+What the Web API needs (Spotify's rules, checked 2026-12-12): each person registers their own free app on Spotify's
+developer site and pastes its client ID in Settings → Panels; the account that registers it must have **Premium**, or
+the API stops working; one such app serves at most **five** listed people, for personal, non-commercial use; a search
+returns ten results at a time; and there is an unpublished request quota. So Underlay cannot ship one shared Spotify
+sign-in, and without Premium only step 1 works.
 
 ## Settings
 
@@ -160,7 +179,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
    sign-in window.
    Then **Google Tasks** in the calendar.
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
-3. **Apps, Notes, Terminal, VS Code and Claude, in parallel,** each by its own agent in its own git worktree, then merged
+3. **Apps, Notes, Terminal, VS Code, Claude and Spotify, in parallel,** each by its own agent in its own git worktree, then merged
    and tested together. Claude starts once Terminal's terminal view exists.
 4. **Messages:** trial first, then reading and sending, then whatever the trial proved.
 5. **Updates and release:** Sparkle, GitHub release, setup guide.

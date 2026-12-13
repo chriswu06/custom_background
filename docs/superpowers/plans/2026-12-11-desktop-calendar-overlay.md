@@ -870,15 +870,16 @@ Design (approved 2026-12-12): `../specs/2026-12-12-underlay-additions-design.md`
 this folder.
 
 - [x] Part 1: window and modes — `2026-12-12-window-and-modes.md`
-- [ ] Part 1b: Google Tasks in the calendar — `2026-12-12-google-tasks.md`
+- [x] Part 1b: Google Tasks in the calendar — `2026-12-12-google-tasks.md`
 - [ ] Part 2: panel switching, settings window, custom shortcuts, appearance — `2026-12-12-panels-and-settings.md`
 
-Parts 3–6 and 6b are built in parallel, one agent and git worktree each, then merged.
+Parts 3–6, 6b and 6c are built in parallel, one agent and git worktree each, then merged.
 
 - [ ] Part 3: Apps panel
 - [ ] Part 4: Terminal panel
 - [ ] Part 5: Claude panel (chat and Claude Code sessions)
 - [ ] Part 6: VS Code panel
-- [ ] Part 6b: Notes panel (file format: `docs/notes-format.md`)
+- [ ] Part 6b: Notes panel, with General and Coding lists (file format: `docs/notes-format.md`)
+- [ ] Part 6c: Spotify panel (the app's scripting first, then the Web API)
 - [ ] Part 7: Messages panel (trial of reactions and edits first)
 - [ ] Part 8: in-app updates and the GitHub release

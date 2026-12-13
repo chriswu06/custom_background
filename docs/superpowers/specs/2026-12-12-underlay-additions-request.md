@@ -72,3 +72,9 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
   Note that the API stores due dates without a time. This needs the Tasks scope and the Google Tasks API enabled in the
   user's Google Cloud project, so list those setup steps for the user. Put it right after the current calendar work,
   before the panel batch.
+- New panel: Spotify. Start with now playing and controls (play, pause, skip, volume, artwork) through the Spotify
+  desktop app's scripting, which needs no sign-in. Then add search, playlists and library through the Spotify Web API if
+  it's workable, and tell the user what that needs (a Spotify developer app, Premium for playback control, and any
+  limits on users). Add it to the panel list, settings and the parallel panel batch.
+- Notes panel: two lists the user can switch between, General notes and Coding notes. Coding notes are the ones tied to a
+  project file and line.
