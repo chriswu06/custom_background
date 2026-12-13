@@ -300,6 +300,15 @@ final class FakeConnection: ChatConnection, @unchecked Sendable {
         #expect(lab.chat.activity == .idle && shown(lab.chat) == ["U:Hi"])
     }
 
+    @Test func aResultWithoutASessionChangesNothingKept() async {
+        let lab = Lab()
+        await lab.answered("A", "B")
+        lab.send("C")
+        lab.last.begin("m9"); lab.last.write("D"); lab.last.finish(session: "")
+        await lab.until { lab.chat.activity == .idle }
+        #expect(lab.memory.lastChat == "s1")
+    }
+
     @Test func aResultWithoutStreamedTextIsShown() async {
         let lab = Lab()
         lab.send("Hi")

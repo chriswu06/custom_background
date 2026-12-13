@@ -230,8 +230,7 @@ public final class ClaudeChat {
 
     private func finish(_ result: ClaudeEvent.Result) {
         if isStopping || result.wasInterrupted {
-            session = result.session
-            memory.lastChat = session
+            keep(result.session)
             finishStopped()
             endWhenUnused()
         } else if result.isError {
@@ -245,11 +244,16 @@ public final class ClaudeChat {
         } else {
             if activity != .answering { parts = [Part(id: "", text: result.text)]; show() }
             guard activity == .answering else { return fail(.other("")) }
-            session = result.session
-            memory.lastChat = session
+            keep(result.session)
             activity = .idle
             endWhenUnused()
         }
+    }
+
+    private func keep(_ session: String) {
+        guard !session.isEmpty else { return }
+        self.session = session
+        memory.lastChat = session
     }
 
     private func finishStopped() {
