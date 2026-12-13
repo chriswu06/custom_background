@@ -9,11 +9,15 @@ public struct SpotifyOutside {
     /// Starts the Spotify app behind the panel.
     let launchSpotify: () -> Void
     let openSettings: () -> Void
+    /// Opens a web page, or a page of System Settings.
+    let openPage: (URL) -> Void
 
-    public init(openInSpotify: @escaping (String) -> Void, launchSpotify: @escaping () -> Void, openSettings: @escaping () -> Void) {
+    public init(openInSpotify: @escaping (String) -> Void, launchSpotify: @escaping () -> Void, openSettings: @escaping () -> Void,
+                openPage: @escaping (URL) -> Void) {
         self.openInSpotify = openInSpotify
         self.launchSpotify = launchSpotify
         self.openSettings = openSettings
+        self.openPage = openPage
     }
 }
 
@@ -48,6 +52,8 @@ public final class SpotifyModel {
     public private(set) var moving: (id: Int, from: Int)?
     /// The lyrics line chosen by hand; nil while the lyrics follow the song.
     public private(set) var lyricsLine: Int?
+    /// Counts the turns of the wheel in the lyrics, so that the view follows it again after scrolling by hand.
+    public private(set) var lyricsTurns = 0
     public private(set) var queue: SpotifyList
     public private(set) var devices: [SpotifyDevice]?
     /// The form of the playlist screen.
@@ -257,6 +263,33 @@ public final class SpotifyModel {
         }
     }
 
+    /// How far the wheel is turned, from 0 to 1: the volume, or the place in a list. Nil if it does nothing.
+    public var wheelFraction: Double? {
+        let (index, count) = switch screen {
+        case .nowPlaying: (player.playback?.volume ?? 0, player.playback?.volume == nil ? 0 : 101)
+        case .lyrics: (lyricsLine ?? timedLyrics?.index(at: player.position) ?? 0, lyricsLineCount)
+        default: (selection, rows.count)
+        }
+        return count > 1 ? Double(index) / Double(count - 1) : nil
+    }
+
+    /// What VoiceOver says about the wheel.
+    public var wheelValue: String {
+        switch screen {
+        case .nowPlaying: return player.playback?.volume.map { "Volume \($0) percent" } ?? ""
+        case .lyrics:
+            let line = lyricsLine ?? timedLyrics?.index(at: player.position) ?? 0
+            switch lyrics.state {
+            case .timed(let timed) where timed.lines.indices.contains(line): return timed.lines[line].text
+            case .plain(let lines) where lines.indices.contains(line): return lines[line]
+            default: return ""
+            }
+        default:
+            let rows = rows
+            return rows.indices.contains(selection) ? "\(rows[selection].title), \(selection + 1) of \(rows.count)" : ""
+        }
+    }
+
     public func press(_ part: WheelPart) {
         switch part {
         case .menu: back()
@@ -320,6 +353,7 @@ public final class SpotifyModel {
             if session.showsLyrics { open(.lyrics) }
             return
         }
+        if case .editPlaylist = screen { return saveDraft() }
         let rows = rows
         guard rows.indices.contains(selection) else { return }
         activate(rows[selection], at: selection)
@@ -412,10 +446,19 @@ public final class SpotifyModel {
 
     private var timedLyrics: TimedLyrics? { if case .timed(let timed) = lyrics.state { timed } else { nil } }
 
+    private var lyricsLineCount: Int {
+        switch lyrics.state {
+        case .timed(let timed): timed.lines.count
+        case .plain(let lines): lines.count
+        default: 0
+        }
+    }
+
     private func turnLyrics(_ steps: Int) {
-        guard let timedLyrics else { return }
-        let line = lyricsLine ?? timedLyrics.index(at: player.position) ?? 0
-        lyricsLine = min(max(0, line + steps), timedLyrics.lines.count - 1)
+        guard lyricsLineCount > 0 else { return }
+        let line = lyricsLine ?? timedLyrics?.index(at: player.position) ?? 0
+        lyricsLine = min(max(0, line + steps), lyricsLineCount - 1)
+        lyricsTurns += 1
     }
 
     /// Scrolling by hand. The lyrics stay where they are until `followSong`.
@@ -486,6 +529,9 @@ public final class SpotifyModel {
     public func openInSpotify() { outside.openInSpotify(screen.address(searching: search.text)) }
     public func launchSpotify() { outside.launchSpotify() }
     public func openSettings() { outside.openSettings() }
+    /// Where the user lets Underlay control Spotify.
+    public func openPermissions() { outside.openPage(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }
+    public func openDownloadPage() { outside.openPage(URL(string: "https://www.spotify.com/download")!) }
 
     /// The + button of the player.
     public func toggleSaved(_ item: SpotifyItem) {

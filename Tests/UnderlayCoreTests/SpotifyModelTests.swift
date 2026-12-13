@@ -3,7 +3,7 @@ import Testing
 @testable import UnderlayCore
 
 @MainActor @Suite struct SpotifyModelTests {
-    @MainActor private final class Opened { var addresses: [String] = []; var settings = 0; var launches = 0 }
+    @MainActor private final class Opened { var addresses: [String] = []; var pages: [URL] = []; var settings = 0; var launches = 0 }
 
     private nonisolated let clock = TestClock()
     private let service = FakeSpotifyService()
@@ -30,7 +30,7 @@ import Testing
             library: SpotifyLibrary(session: session, now: { clock.now }), search: SpotifySearch(session: session, sleep: quick),
             lyrics: LyricsStore(client: LyricsClient(transport: lines, version: "1", now: { clock.now }, sleep: quick)),
             outside: SpotifyOutside(openInSpotify: { opened.addresses.append($0) }, launchSpotify: { opened.launches += 1 },
-                                    openSettings: { opened.settings += 1 }))
+                                    openSettings: { opened.settings += 1 }, openPage: { opened.pages.append($0) }))
         await model.player.refresh()
         return model
     }
@@ -184,6 +184,43 @@ import Testing
         #expect(service.calls.contains("transfer d2"))
     }
 
+    @Test func theWheelScrollsLyricsWithoutTimes() async {
+        let session = await SpotifySession.fake(service)
+        let transport = SpotifyTransport([(200, [:], #"{"trackName":"x","artistName":"y","plainLyrics":"one\ntwo\nthree"}"#)])
+        let feedback = SpotifyFeedback()
+        let model = SpotifyModel(
+            session: session, feedback: feedback, player: SpotifyPlayer(app: app, session: session, feedback: feedback),
+            library: SpotifyLibrary(session: session), search: SpotifySearch(session: session),
+            lyrics: LyricsStore(client: LyricsClient(transport: transport, version: "1")),
+            outside: SpotifyOutside(openInSpotify: { _ in }, launchSpotify: {}, openSettings: {}, openPage: { _ in }))
+        model.didShow()
+        model.open(.lyrics)
+        await eventually { if case .plain = model.lyrics.state { true } else { false } }
+        model.turn(2)
+        #expect(model.lyricsLine == 2)
+        model.turn(9)
+        #expect(model.lyricsLine == 2)
+        model.press(.center) // there is no time to go to
+        #expect(app.current.commands.isEmpty)
+        model.didHide()
+    }
+
+    @Test func tellsHowFarTheWheelIsTurned() async {
+        let model = await model()
+        #expect(model.wheelFraction == 0 && model.wheelValue == "Now Playing, 1 of 10")
+        model.turn(99)
+        #expect(model.wheelFraction == 1 && model.wheelValue == "Devices, 10 of 10")
+        model.open(.nowPlaying)
+        #expect(model.wheelFraction == 0.5 && model.wheelValue == "Volume 50 percent")
+    }
+
+    @Test func opensThePagesOutside() async {
+        let model = await model()
+        model.openPermissions()
+        model.openDownloadPage()
+        #expect(opened.pages.map(\.scheme) == ["x-apple.systempreferences", "https"])
+    }
+
     // MARK: Changing things
 
     @Test func addsASongToAPlaylist() async {
@@ -206,7 +243,7 @@ import Testing
         model.saveDraft()
         #expect(model.feedback.notice == "Give the playlist a name.")
         model.draft.name = " Fresh "
-        model.saveDraft()
+        model.press(.center)
         await eventually { model.screen == .menu }
         #expect(service.calls.filter { $0.hasPrefix("create") || $0.hasPrefix("add ") } == ["create Fresh false", "add spotify:track:a to new"])
     }
