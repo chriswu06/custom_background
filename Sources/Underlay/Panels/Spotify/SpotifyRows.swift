@@ -118,9 +118,24 @@ struct SpotifyRowView: View {
         .onHover { isHovered = $0 }
         .onTapGesture { model.click(index) }
         .contextMenu { if let item { SpotifyItemActions(model: model, item: item, index: index) } }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.click(index) }
+        .accessibilityActions { if let item { SpotifyItemActions(model: model, item: item, index: index) } }
+    }
+
+    /// For VoiceOver: what the line shows.
+    private var spokenText: String {
+        var parts = [row.title]
+        if let item {
+            if item.isExplicit { parts.append("explicit") }
+            if !item.subtitle.isEmpty { parts.append(item.subtitle) }
+            if item.isPlayedAlone, item.uri == model.player.playback?.item?.uri { parts.append("playing") }
+        }
+        if case .device(let device) = row, device.isActive { parts.append("in use") }
+        if !isAvailable { parts.append("not available") }
+        return parts.joined(separator: ", ")
     }
 
     private var isAvailable: Bool {

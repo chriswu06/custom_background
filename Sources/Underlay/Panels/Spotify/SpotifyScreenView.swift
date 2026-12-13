@@ -79,7 +79,9 @@ private struct SpotifyTitleBar: View {
 
     private var title: String {
         if model.moving != nil { return "Turn the wheel, then press the center" }
-        return model.feedback.notice ?? model.screen.title
+        if let notice = model.feedback.notice { return notice }
+        if model.screen == .nowPlaying, let device = model.player.playback?.device { return "Playing on \(device)" }
+        return model.screen.title
     }
 
     var body: some View {
@@ -161,11 +163,11 @@ struct SpotifyNothingPlaying: View {
             ProgressView().controlSize(.small)
         } else if player.appStatus == .notInstalled {
             SpotifyMessage("Spotify isn't on this Mac", detail: "Install it to play music here.", button: "GET SPOTIFY FREE") { model.openDownloadPage() }
-        } else if !player.isPermitted {
-            SpotifyMessage("Underlay may not control Spotify", detail: "Turn on Spotify below Underlay in Privacy & Security → Automation.",
-                           button: "Open System Settings") { model.openPermissions() }
         } else if player.appStatus == .closed {
             SpotifyMessage("Spotify isn't open", detail: "It can stay in the background.", button: "Start Spotify") { model.launchSpotify() }
+        } else if !player.isPermitted {
+            SpotifyMessage("Underlay isn't allowed to control Spotify", detail: "Turn on Spotify below Underlay in Privacy & Security → Automation.",
+                           button: "Open System Settings") { model.openPermissions() }
         } else {
             SpotifyMessage("Nothing is playing", detail: "Press play, or choose something from a list.")
         }

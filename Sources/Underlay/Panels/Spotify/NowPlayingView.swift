@@ -45,9 +45,6 @@ struct NowPlayingView: View {
             if let collection = item.collection {
                 Text(collection).font(.callout).foregroundStyle(.secondary).lineLimit(1).help(collection)
             }
-            if let device = player.playback?.device {
-                Label("Playing on \(device)", systemImage: "hifispeaker").font(.caption).foregroundStyle(.secondary).lineLimit(1).help(device)
-            }
         }
     }
 
@@ -160,12 +157,10 @@ struct SpotifySlider: View {
             }, isEnabled: isOn)
         }
         .frame(height: 16)
-        .accessibilityElement()
-        .accessibilityLabel(label)
-        .accessibilityValue(valueText)
-        .accessibilityAdjustableAction { direction in
-            guard isOn else { return }
-            changed(min(max(0, value + (direction == .increment ? step : -step)), 1), true)
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { min(max(0, value), 1) }, set: { changed($0, true) }), in: 0...1, step: step > 0 ? step : 1) { Text(label) }
+                .accessibilityValue(valueText)
+                .disabled(!isOn)
         }
     }
 }

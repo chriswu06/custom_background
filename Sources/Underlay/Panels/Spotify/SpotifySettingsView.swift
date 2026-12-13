@@ -21,24 +21,22 @@ struct SpotifySettingsView: View {
                 }
                 step(2) {
                     Text("As Redirect URI, add exactly this address:")
-                    HStack {
-                        Text(SpotifyAuth.registeredRedirect).font(.callout.monospaced()).textSelection(.enabled)
-                        Button("Copy") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(SpotifyAuth.registeredRedirect, forType: .string)
-                        }
-                        .controlSize(.small)
+                    Text(SpotifyAuth.registeredRedirect).font(.callout.monospaced()).textSelection(.enabled)
+                    Button("Copy Address") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(SpotifyAuth.registeredRedirect, forType: .string)
                     }
+                    .controlSize(.small)
                 }
                 step(3) { Text("Under “Which API/SDKs are you planning to use?” tick Web API, and save.") }
                 step(4) {
                     Text("Copy the Client ID from the app's settings to here. The client secret isn't needed.")
-                    TextField("Client ID", text: $session.clientID, prompt: Text("32 letters and digits")).font(.callout.monospaced())
+                    TextField("Client ID", text: $session.clientID, prompt: Text("32 letters and digits"))
                     if !session.clientID.isEmpty, !SpotifySession.isClientID(session.clientID) {
                         Text("A Client ID has 32 digits and letters from a to f.").font(.caption).foregroundStyle(.orange)
                     }
                 }
-                Text("The owner of the app needs Spotify Premium. Besides you, up to five people can use it; add each of them under User Management on the same site.")
+                Text("Whoever creates the app needs Spotify Premium. One app serves at most five people; list the others under User Management on the same site.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }

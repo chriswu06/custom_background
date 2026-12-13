@@ -10,11 +10,11 @@ struct SpotifySetupView: View {
         switch session.phase {
         case .starting, .signedIn: ProgressView().controlSize(.small)
         case .noClient:
-            SpotifyMessage("\(model.screen.title) needs your Spotify account",
+            SpotifyMessage("This needs your Spotify account",
                            detail: "Spotify wants every app to be entered on its developer site first. Settings has the steps; it takes a few minutes, once.",
                            button: "Show the Steps") { model.setUp() }
         case .signedOut:
-            SpotifyMessage("\(model.screen.title) needs your Spotify account", detail: session.message ?? "Your browser opens Spotify's sign-in page.",
+            SpotifyMessage("This needs your Spotify account", detail: session.message ?? "Your browser opens Spotify's sign-in page.",
                            button: "Sign In…") { model.setUp() }
         case .waitingForBrowser:
             SpotifyMessage("Continue in your browser", detail: "Allow Underlay there, then come back.", button: "Cancel") { session.cancelSignIn() }
@@ -47,6 +47,6 @@ struct PlaylistForm: View {
         .padding(14)
         .frame(maxWidth: 480, maxHeight: .infinity)
         .slidesIn()
-        .onAppear { isNameFocused = true }
+        .task { isNameFocused = true } // in onAppear it is too early, the field isn't in the window yet
     }
 }
