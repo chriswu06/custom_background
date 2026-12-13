@@ -23,6 +23,8 @@ import Testing
         func opened(_ query: String) -> VSCodeAddress.Opened? { VSCodeAddress.opened(in: URL(string: "http://127.0.0.1:1/" + query)!) }
         #expect(opened("?folder=/Users/a/My%20Project%2B1") == .item("/Users/a/My Project+1"))
         #expect(opened("?workspace=/a/b.code-workspace") == .item("/a/b.code-workspace"))
+        // The server sends the first address on in this spelling.
+        #expect(opened("?folder=%2FUsers%2Fa%2FMy+Project%2B1") == .item("/Users/a/My Project+1"))
         #expect(opened("?ew=true") == .nothing)
         #expect(opened("?folder=vscode-remote://127.0.0.1:1/Users/a") == .item("/Users/a"))
         #expect(opened("") == nil)
@@ -67,7 +69,7 @@ import Testing
         #expect(output.port == nil)
         output.add(Data("able at http://127.0.0.1:41234?tkn=secret-token\n".utf8))
         #expect(output.port == 41234)
-        #expect(output.lastLines == ["* Visual Studio Code Server", "Web UI available at http://127.0.0.1:41234?tkn=…"])
+        #expect(output.lastLines == ["Web UI available at http://127.0.0.1:41234?tkn=…"])
     }
 
     @Test func theOutputKeepsTheEndAndAnUnfinishedLine() {

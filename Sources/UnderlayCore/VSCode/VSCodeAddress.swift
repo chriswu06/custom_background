@@ -33,11 +33,12 @@ public struct VSCodeAddress: Equatable, Sendable {
 
     /// What a page of the editor has open, or nil if its address does not say.
     public static func opened(in url: URL) -> Opened? {
-        for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {
+        for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQueryItems ?? [] {
             switch item.name {
             case "ew": return .nothing
             case "folder", "workspace":
-                guard let value = item.value else { continue }
+                // As web pages read it: "+" is a space, and a plus is "%2B".
+                guard let value = item.value?.replacing("+", with: " ").removingPercentEncoding else { continue }
                 if value.hasPrefix("/") { return .item(value) }
                 // The long form of the same thing.
                 if let remote = URLComponents(string: value), remote.scheme == "vscode-remote" { return .item(remote.path) }

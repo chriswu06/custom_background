@@ -30,9 +30,9 @@ struct VSCodeServerOutput {
         lines = (lines + [line]).suffix(Self.limit)
     }
 
-    /// Nil for a line that says nothing, such as the frame around the license note.
+    /// Nil for an empty line and for the license note it prints at every start, in lines with a star.
     private func readable(_ data: Data) -> String? {
         let line = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        return line.isEmpty || line == "*" ? nil : line.replacingOccurrences(of: secret, with: "…")
+        return line.isEmpty || line.hasPrefix("*") ? nil : line.replacingOccurrences(of: secret, with: "…")
     }
 }
