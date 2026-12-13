@@ -36,16 +36,28 @@ public struct NoteKey: Hashable, Codable, Sendable {
     public let source: NoteSource
     /// `Note.id`, which is unique in its file only.
     public let id: String
+    private let repetition: Int?
+
+    init(source: NoteSource, note: Note) {
+        self.source = source
+        id = note.id
+        repetition = note.repetition
+    }
 }
 
 public struct NoteItem: Identifiable, Equatable, Sendable {
     public let source: NoteSource
     public var note: Note
     public var spot: NoteSpot
+    /// The line may hold a secret, so what it says is neither shown nor written.
+    public var hidesLine = false
 
-    public var id: NoteKey { NoteKey(source: source, id: note.id) }
+    public var id: NoteKey { NoteKey(source: source, note: note) }
 
-    /// The project's name; nil for a general note.
+    /// The `file` field decides, not the file that the note is in.
+    public var isCoding: Bool { note.place != nil }
+
+    /// The name of the project that the note is stored in; nil for the shared file.
     public var project: String? {
         guard case .project(let folder) = source else { return nil }
         return NotesProject(path: folder, isMissing: false).name
@@ -87,8 +99,8 @@ public struct NotesFileIssue: Identifiable, Equatable, Sendable {
 
 /// Everything the notes files say at one moment.
 struct NotesSnapshot: Sendable {
-    var general: [NoteItem] = []
-    var coding: [NoteItem] = []
+    /// Of all files.
+    var items: [NoteItem] = []
     var projects: [NotesProject] = []
     var generalIssue: NotesFileIssue?
     var codingIssues: [NotesFileIssue] = []
@@ -99,7 +111,7 @@ struct NotesSnapshot: Sendable {
     static func read(_ files: NotesFiles) -> NotesSnapshot {
         var snapshot = NotesSnapshot()
         let general = document(.general, files)
-        snapshot.general = items(general.notes, in: .general)
+        snapshot.items = items(general.notes, in: .general)
         snapshot.generalIssue = general.problem.map { NotesFileIssue(source: .general, files: files, problem: $0) }
 
         let projects = projectList(files)
@@ -108,7 +120,7 @@ struct NotesSnapshot: Sendable {
         for project in snapshot.projects where !project.isMissing {
             let source = NoteSource.project(project.path)
             let document = document(source, files)
-            snapshot.coding += items(document.notes, in: source)
+            snapshot.items += items(document.notes, in: source)
             if let problem = document.problem {
                 snapshot.codingIssues.append(NotesFileIssue(source: source, files: files, problem: problem))
             }
@@ -129,7 +141,7 @@ struct NotesSnapshot: Sendable {
             watchedFolders.insert(real)
             watchedPaths.formUnion([real, NotesFiles(folder: "").path(.project(real))])
         }
-        for item in coding {
+        for item in items {
             guard case .project(let folder) = item.source, let real = realFolders[folder], item.spot != .ignored,
                   let file = item.note.place?.file else { continue }
             // With the folders on the way, which can be renamed.
@@ -165,6 +177,12 @@ struct NotesSnapshot: Sendable {
         }
     }
 
+    /// Both the line as it was and as it is now count.
+    static func hidesLine(_ place: CodePlace, _ spot: NoteSpot) -> Bool {
+        if case .found(_, _, nil) = spot { return true }
+        return SecretLines.mayHoldSecret(place.lineText ?? "", in: place.file)
+    }
+
     /// Notes that were later in the file come first, so that of two from the same second the newer one does.
     static func items(_ notes: [Note], in source: NoteSource) -> [NoteItem] {
         var files: [String: CodeLines?] = [:] // several notes are often about one file
@@ -174,13 +192,16 @@ struct NotesSnapshot: Sendable {
                 note.place = nil
                 return NoteItem(source: source, note: note, spot: .none)
             }
-            let spot = NoteSpot.find(place, in: folder) { path in
+            var item = NoteItem(source: source, note: note, spot: .none)
+            item.spot = NoteSpot.find(place, in: folder) { path in
                 if let lines = files[path] { return lines }
                 let lines = (try? NotesFileIO.read(path)).flatMap { $0 }.map(CodeLines.init(data:))
                 files[path] = .some(lines)
                 return lines
             }
-            return NoteItem(source: source, note: note, spot: spot)
+            item.hidesLine = hidesLine(place, item.spot)
+            if item.hidesLine { item.note.place?.lineText = nil }
+            return item
         }
     }
 }

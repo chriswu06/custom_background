@@ -2,19 +2,32 @@ import Foundation
 
 /// The format is described in docs/notes-format.md.
 public struct Note: Codable, Equatable, Sendable {
+    public enum Completion: Codable, Equatable, Sendable {
+        case at(Date)
+        /// The file says that it is completed, but not in a way that can be read.
+        case unknown
+    }
+
     /// Unique in its file only.
     public let id: String
     public var text: String
-    public let created: Date
-    public var updated: Date
+    /// Nil if the file has no valid time.
+    public let created: Date?
+    public var updated: Date?
+    /// Nil for an open note.
+    public var completed: Completion?
     /// Nil for a general note.
     public var place: CodePlace?
+    /// Counts notes of one file that have the same id, against the rules; nil if the id is unique.
+    var repetition: Int?
 
-    public init(id: String = Note.newID(), text: String, created: Date, updated: Date, place: CodePlace? = nil) {
+    public init(id: String = Note.newID(), text: String, created: Date?, updated: Date?, completed: Completion? = nil,
+                place: CodePlace? = nil) {
         self.id = id
         self.text = text
         self.created = created
         self.updated = updated
+        self.completed = completed
         self.place = place
     }
 
@@ -27,13 +40,19 @@ public struct CodePlace: Codable, Equatable, Sendable {
     public var file: String
     /// From 1.
     public var line: Int
-    /// The line without the spaces around it, from when the place was set.
+    /// The line without the spaces and tabs around it, from when the place was set. Never empty in a note.
     public var lineText: String?
 
     public init(file: String, line: Int, lineText: String?) {
         self.file = file
         self.line = line
         self.lineText = lineText
+    }
+
+    /// Whether `file` is written as it has to be. Where it leads is another question.
+    var isValid: Bool {
+        !file.isEmpty && !file.hasPrefix("/") && !file.utf8.contains(0)
+            && !file.split(separator: "/", omittingEmptySubsequences: false).contains("..")
     }
 }
 

@@ -47,8 +47,10 @@ public struct NewCodingNote: Codable, Equatable, Identifiable, Sendable {
     /// The folder to add as a project if none is known.
     public internal(set) var suggestedProject: String?
     var lineNumber: Int?
-    /// What the line says.
+    /// What the line says, empty for a blank one.
     public internal(set) var lineText: String?
+    /// The line may hold a secret, so `lineText` is missing.
+    public internal(set) var hidesLine = false
     public internal(set) var lineProblem: String?
 
     private enum CodingKeys: CodingKey { case text, path, line }
@@ -68,6 +70,11 @@ public struct NewCodingNote: Codable, Equatable, Identifiable, Sendable {
 
 extension String {
     var isBlank: Bool { allSatisfy(\.isWhitespace) }
+
+    /// The format has only "\n". Pasted text can have others.
+    var withPlainLineBreaks: String {
+        replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+    }
 }
 
 /// Keeps text that could not be saved until the next launch.

@@ -41,9 +41,6 @@ private struct VersionedList {
         }
     }
 
-    /// Keeps the first problem.
-    mutating func report(_ reason: String) { problem = problem ?? .invalid(reason) }
-
     func requireNoProblem() throws(NotesProblem) {
         if let problem { throw problem }
     }
@@ -60,10 +57,12 @@ struct NotesDocument {
     struct Removed {
         fileprivate let raw: RawJSON
         fileprivate let index: Int
+        /// Whether other notes had the same id.
+        fileprivate let wasRepeated: Bool
     }
 
     private var list: VersionedList
-    /// The notes that can be read, in the file's order.
+    /// The notes that can be read, in the file's order. The others stay in the file.
     private(set) var notes: [Note] = []
 
     var problem: NotesProblem? { list.problem }
@@ -80,71 +79,105 @@ struct NotesDocument {
         var raw = RawJSON.object([])
         raw["id"] = RawJSON(note.id)
         raw["text"] = RawJSON(note.text)
-        raw["created"] = RawJSON(NoteTime.string(note.created))
-        raw["updated"] = RawJSON(NoteTime.string(note.updated))
+        if let created = note.created { raw["created"] = RawJSON(NoteTime.string(created)) }
+        if let updated = note.updated { raw["updated"] = RawJSON(NoteTime.string(updated)) }
+        if case .at(let date) = note.completed { raw["completed"] = RawJSON(NoteTime.string(date)) }
         if let place = note.place {
             raw["file"] = RawJSON(place.file)
             raw["line"] = RawJSON(place.line)
-            if let lineText = place.lineText { raw["lineText"] = RawJSON(lineText) }
+            if let lineText = place.lineText, !lineText.isEmpty { raw["lineText"] = RawJSON(lineText) }
         }
         list.elements.append(raw)
         readNotes()
     }
 
-    mutating func setText(_ text: String, of id: String, now: Date) throws(NotesProblem) {
+    /// Where `note` is in the list now, for the functions below. Its id decides. If several notes have the
+    /// same one, the text has to be the same too, so that a change never hits another note.
+    func index(of note: Note) -> Int? {
+        let indices = list.elements.indices.filter { list.elements[$0]["id"]?.string == note.id && Self.note(list.elements[$0]) != nil }
+        if indices.count == 1, note.repetition == nil { return indices[0] }
+        let same = indices.filter { list.elements[$0]["text"]?.string == note.text }
+        return same.first { $0 == note.repetition.flatMap { indices.indices.contains($0) ? indices[$0] : nil } } ?? same.first
+    }
+
+    mutating func setText(_ text: String, at index: Int, now: Date) throws(NotesProblem) {
         try list.requireNoProblem()
-        guard let index = index(of: id) else { return }
         list.elements[index]["text"] = RawJSON(text)
         list.elements[index]["updated"] = RawJSON(NoteTime.string(now))
         readNotes()
     }
 
-    /// Nil if there is no such note.
-    mutating func remove(_ id: String) throws(NotesProblem) -> Removed? {
+    /// Does nothing if the note is like that already, so the time it was completed stays.
+    mutating func setCompleted(_ isCompleted: Bool, at index: Int, now: Date) throws(NotesProblem) {
         try list.requireNoProblem()
-        guard let index = index(of: id) else { return nil }
-        let removed = Removed(raw: list.elements.remove(at: index), index: index)
+        guard (Self.completion(list.elements[index]) != nil) != isCompleted else { return }
+        if isCompleted {
+            list.elements[index]["completed"] = RawJSON(NoteTime.string(now))
+        } else {
+            list.elements[index].remove("completed")
+        }
+        readNotes()
+    }
+
+    /// For a line that may hold a secret.
+    mutating func removeLineText(at index: Int) throws(NotesProblem) {
+        try list.requireNoProblem()
+        list.elements[index].remove("lineText")
+        readNotes()
+    }
+
+    mutating func remove(at index: Int) throws(NotesProblem) -> Removed {
+        try list.requireNoProblem()
+        let wasRepeated = note(at: index).flatMap { note in notes.first { $0.id == note.id }?.repetition } != nil
+        let removed = Removed(raw: list.elements.remove(at: index), index: index, wasRepeated: wasRepeated)
         readNotes()
         return removed
     }
 
-    /// Puts a note back where it was, unless it is there again already.
-    mutating func restore(_ removed: Removed) throws(NotesProblem) {
+    /// Puts a note back where it was, unless it is there again already. Returns where it is now.
+    @discardableResult mutating func restore(_ removed: Removed) throws(NotesProblem) -> Int {
         try list.requireNoProblem()
-        guard let id = removed.raw["id"]?.string, index(of: id) == nil else { return }
-        list.elements.insert(removed.raw, at: min(removed.index, list.elements.count))
+        if !removed.wasRepeated, let index = list.elements.firstIndex(where: { $0["id"]?.string == removed.raw["id"]?.string }) {
+            return index
+        }
+        let index = min(removed.index, list.elements.count)
+        list.elements.insert(removed.raw, at: index)
         readNotes()
+        return index
     }
 
-    private func index(of id: String) -> Int? { list.elements.firstIndex { $0["id"]?.string == id } }
+    /// The note at `index`, which came from one of the functions above.
+    func note(at index: Int) -> Note? { Self.note(list.elements[index]) }
 
     private mutating func readNotes() {
-        notes = []
-        var ids = Set<String>()
-        for (index, raw) in list.elements.enumerated() {
-            switch Self.note(raw) {
-            case .success(let note) where !ids.insert(note.id).inserted:
-                list.report("has two notes with the id “\(note.id)”")
-            case .success(let note): notes.append(note)
-            case .failure(let flaw): list.report("has no valid “\(flaw.field)” in note \(index + 1)")
-            }
+        notes = list.elements.compactMap(Self.note)
+        let counts = Dictionary(notes.map { ($0.id, 1) }, uniquingKeysWith: +)
+        guard counts.count < notes.count else { return }
+        var seen: [String: Int] = [:]
+        for index in notes.indices where counts[notes[index].id, default: 1] > 1 {
+            notes[index].repetition = seen[notes[index].id, default: 0]
+            seen[notes[index].id, default: 0] += 1
         }
     }
 
-    private struct Flaw: Error { let field: String }
+    /// Nil without an id or a text. Other flaws only lose what they are about.
+    private static func note(_ raw: RawJSON) -> Note? {
+        guard let id = raw["id"]?.string, !id.isEmpty, let text = raw["text"]?.string else { return nil }
+        var note = Note(id: id, text: text, created: raw["created"]?.string.flatMap(NoteTime.date),
+                        updated: raw["updated"]?.string.flatMap(NoteTime.date), completed: completion(raw))
+        // A `file` that is no text can't be a place, but still makes it a coding note.
+        if let file = raw["file"], file != .token("null") {
+            let line = raw["line"]?.integer ?? 1
+            let lineText = raw["lineText"]?.string
+            note.place = CodePlace(file: file.string ?? "", line: max(line, 1), lineText: lineText?.isEmpty == true ? nil : lineText)
+        }
+        return note
+    }
 
-    private static func note(_ raw: RawJSON) -> Result<Note, Flaw> {
-        guard let id = raw["id"]?.string, !id.isEmpty else { return .failure(Flaw(field: "id")) }
-        guard let text = raw["text"]?.string else { return .failure(Flaw(field: "text")) }
-        guard let created = raw["created"]?.string.flatMap(NoteTime.date) else { return .failure(Flaw(field: "created")) }
-        guard let updated = raw["updated"]?.string.flatMap(NoteTime.date) else { return .failure(Flaw(field: "updated")) }
-        var note = Note(id: id, text: text, created: created, updated: updated)
-        guard raw["file"] != nil || raw["line"] != nil else { return .success(note) }
-        guard let file = raw["file"]?.string else { return .failure(Flaw(field: "file")) }
-        guard let line = raw["line"]?.integer, line >= 1 else { return .failure(Flaw(field: "line")) }
-        if let lineText = raw["lineText"], lineText.string == nil { return .failure(Flaw(field: "lineText")) }
-        note.place = CodePlace(file: file, line: line, lineText: raw["lineText"]?.string)
-        return .success(note)
+    /// Only a note without the field is open, so one that can't be read counts. `null` and `false` say open in so many words.
+    private static func completion(_ raw: RawJSON) -> Note.Completion? {
+        guard let value = raw["completed"], value != .token("null"), value != .token("false") else { return nil }
+        return value.string.flatMap(NoteTime.date).map(Note.Completion.at) ?? .unknown
     }
 }
 
@@ -181,10 +214,8 @@ struct ProjectsDocument {
     private mutating func readPaths() {
         paths = []
         for raw in list.elements {
-            guard let path = raw.string, path.hasPrefix("/") else {
-                list.report("lists something that is not a folder's full path")
-                continue
-            }
+            // Anything but a full path is skipped, and stays in the file.
+            guard let path = raw.string, path.hasPrefix("/") else { continue }
             if !paths.contains(Self.trimmed(path)) { paths.append(Self.trimmed(path)) }
         }
     }

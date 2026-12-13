@@ -34,6 +34,10 @@ import Testing
         NotesDocument(data: folder.read(name).map { Data($0.utf8) }).notes
     }
 
+    private func key(_ id: String, in source: NoteSource = .general) -> NoteKey {
+        NoteKey(source: source, note: Note(id: id, text: "", created: nil, updated: nil))
+    }
+
     private let place = #""file":"a.swift","line":2,"lineText":"two""#
 
     private func addProject(_ name: String = "p", _ list: [(id: String, fields: String)]) throws {
@@ -225,7 +229,7 @@ import Testing
     private func editing(_ text: String = "mine") async throws -> (NotesStore, NoteKey) {
         try folder.write(notesJSON([("a", fields("one", more: #""color":1.0"#)), ("b", fields("two"))]), to: "Underlay/notes.json")
         let store = await makeStore()
-        let key = NoteKey(source: .general, id: "a")
+        let key = key("a")
         store.startEditing(key)
         store.setText(text, of: key)
         return (store, key)
@@ -279,7 +283,7 @@ import Testing
         try addProject("p", [("a", fields("one", more: place))])
         try listProjects("p")
         let store = await makeStore()
-        let key = NoteKey(source: .project(folder.path("p")), id: "a")
+        let key = key("a", in: .project(folder.path("p")))
         store.startEditing(key)
         store.setText("mine", of: key)
         try folder.delete("p/.underlay-notes.json")
@@ -309,6 +313,190 @@ import Testing
         store.finishEditing(key)
         #expect(notes("Underlay/notes.json").map(\.text) == ["mine"])
         #expect(store.notice == nil)
+    }
+
+    @Test func aSeparateNoteKeepsNoSecretAndStaysCompleted() async throws {
+        let more = #""completed":"2026-12-02T10:00:00Z","file":"a.swift","line":1,"lineText":"token = abc""#
+        try folder.write("token = abc\n", to: "p/a.swift")
+        try folder.write(notesJSON([("a", fields("one", more: more))]), to: "p/.underlay-notes.json")
+        try listProjects("p")
+        let store = await makeStore()
+        let key = key("a", in: .project(folder.path("p")))
+        store.startEditing(key)
+        store.setText("mine", of: key)
+        try folder.write(notesJSON([("a", fields("theirs", more: more))]), to: "p/.underlay-notes.json")
+        store.finishEditing(key)
+        let saved = notes("p/.underlay-notes.json")
+        #expect(saved.map(\.text) == ["theirs", "mine"])
+        #expect(saved.last?.place == CodePlace(file: "a.swift", line: 1, lineText: nil))
+        #expect(saved.last?.completed == saved.first?.completed)
+    }
+
+    @Test func aSeparateNoteLeavesOutALineThatBecameASecret() async throws {
+        try addProject("p", [("a", fields("one", more: #""file":"a.swift","line":2,"lineText":"two""#))])
+        try listProjects("p")
+        let store = await makeStore()
+        let key = key("a", in: .project(folder.path("p")))
+        store.startEditing(key)
+        store.setText("mine", of: key)
+        try folder.write("one\ntoken = abc\n", to: "p/a.swift")
+        try folder.write(notesJSON([]), to: "p/.underlay-notes.json")
+        store.finishEditing(key)
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["mine"])
+        #expect(notes("p/.underlay-notes.json").first?.place == CodePlace(file: "a.swift", line: 2, lineText: nil))
+    }
+
+    /// New general notes belong in the shared file.
+    @Test func aSeparateNoteOfAGeneralOneGoesToTheSharedFile() async throws {
+        try addProject("p", [("a", fields("one"))])
+        try listProjects("p")
+        let store = await makeStore()
+        let key = key("a", in: .project(folder.path("p")))
+        store.startEditing(key)
+        store.setText("mine", of: key)
+        try folder.write(notesJSON([("a", fields("theirs"))]), to: "p/.underlay-notes.json")
+        store.finishEditing(key)
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["theirs"])
+        #expect(notes("Underlay/notes.json").map(\.text) == ["mine"])
+    }
+
+    @Test func lineBreaksAreSavedAsTheFormatSays() async {
+        let store = await makeStore()
+        store.startNewNote()
+        store.newNote?.text = "a\r\nb\rc\nd"
+        store.finishNewNote()
+        #expect(notes("Underlay/notes.json").map(\.text) == ["a\nb\nc\nd"])
+    }
+
+    // MARK: Completing
+
+    @Test func completedNotesAreApartAndCanBeReopened() async throws {
+        try folder.write(notesJSON([("a", fields("one")), ("b", fields("two", updated: "2026-12-02T10:00:00Z")),
+                                    ("c", fields("old", more: #""completed":"2026-12-03T10:00:00Z""#))]), to: "Underlay/notes.json")
+        let store = await makeStore()
+        func texts(completed: Bool) -> [String] { store.items(.general, completed: completed).map(\.note.text) }
+        #expect(texts(completed: false) == ["two", "one"] && texts(completed: true) == ["old"])
+        store.setCompleted(true, key("b"))
+        #expect(texts(completed: false) == ["one"])
+        #expect(texts(completed: true) == ["two", "old"]) // the one completed last is first
+        store.search = "o"
+        #expect(texts(completed: false) == ["one"] && texts(completed: true) == ["two", "old"])
+        store.search = ""
+        store.setCompleted(false, key("c"))
+        #expect(texts(completed: false) == ["old", "one"]) // as old as each other, so the later in the file is first
+        #expect(folder.read("Underlay/notes.json")!.components(separatedBy: "completed").count == 2)
+        store.startEditing(key("b"))
+        store.setText("two, still done", of: key("b"))
+        store.finishEditing(key("b"))
+        #expect(texts(completed: true) == ["two, still done"])
+    }
+
+    @Test func completingKeepsWhatAnotherToolChanged() async throws {
+        let (store, key) = try await editing("one")
+        try folder.write(notesJSON([("a", fields("theirs"))]), to: "Underlay/notes.json")
+        store.setCompleted(true, key)
+        #expect(notes("Underlay/notes.json").map(\.text) == ["theirs"])
+        #expect(notes("Underlay/notes.json").first?.completed == .at(clock.now))
+        try folder.write("broken", to: "Underlay/notes.json")
+        store.setCompleted(false, key)
+        #expect(store.notice?.contains("notes.json") == true)
+        #expect(folder.read("Underlay/notes.json") == "broken")
+    }
+
+    // MARK: Notes in the wrong file, and broken ones
+
+    @Test func theFileFieldDecidesTheKind() async throws {
+        try folder.write(notesJSON([("a", fields("shared", more: place))]), to: "Underlay/notes.json")
+        try addProject("p", [("a", fields("code", more: place)), ("b", fields("general", more: #""line":3"#))])
+        try listProjects("p")
+        let store = await makeStore()
+        #expect(Set(store.items(.general).map(\.note.text)) == ["shared", "general"])
+        #expect(store.items(.general).allSatisfy { $0.spot == .none && $0.note.place == nil })
+        #expect(store.items(.coding).map(\.note.text) == ["code"])
+        let key = key("b", in: .project(folder.path("p")))
+        store.startEditing(key)
+        store.setText("changed", of: key)
+        store.finishEditing(key)
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["code", "changed"]) // left where it is
+        let shared = try #require(store.items(.general).first { $0.source == .general })
+        store.setCompleted(true, shared.id)
+        #expect(folder.read("Underlay/notes.json")!.contains("a.swift"))
+        store.delete(key)
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["code"])
+        store.undoDelete()
+        #expect(notes("p/.underlay-notes.json").map(\.text) == ["code", "changed"])
+    }
+
+    @Test func aLockedProjectIsNamedAboveItsGeneralNotesToo() async throws {
+        try folder.write(notesJSON(version: "2", [("b", fields("general"))]), to: "p/.underlay-notes.json")
+        try listProjects("p")
+        let store = await makeStore()
+        #expect(store.issues(.general).map(\.name) == ["p/.underlay-notes.json"])
+        #expect(store.canAddGeneralNote)
+    }
+
+    @Test func theSameIDTwiceNeverChangesTheWrongNote() async throws {
+        try folder.write(notesJSON([("a", fields("one")), ("a", fields("two"))]), to: "Underlay/notes.json")
+        let store = await makeStore()
+        func item(_ text: String) throws -> NoteKey { try #require(store.items(.general).first { $0.note.text == text }).id }
+        let two = try item("two")
+        store.startEditing(two)
+        store.setText("two!", of: two)
+        store.finishEditing(two)
+        #expect(notes("Underlay/notes.json").map(\.text) == ["one", "two!"])
+        let one = try item("one")
+        try folder.write(notesJSON([("a", fields("two!"))]), to: "Underlay/notes.json") // "one" was just deleted elsewhere
+        store.delete(one)
+        #expect(notes("Underlay/notes.json").map(\.text) == ["two!"])
+        #expect(store.deleted == nil)
+    }
+
+    // MARK: Secrets (rule 9)
+
+    @Test func noSecretIsCopiedIntoANewNote() async throws {
+        try folder.write("plain\n\napi_key = \"abc\"\n", to: "p/a.py")
+        try folder.write("HOST=x\n", to: "p/.env")
+        try listProjects("p")
+        let store = await makeStore()
+        for (file, line, text, isHidden) in [("a.py", "1", "plain", false), ("a.py", "2", "", false), ("a.py", "3", nil, true),
+                                             (".env", "1", nil, true)] as [(String, String, String?, Bool)] {
+            store.startNewCodingNote()
+            store.chooseFile(folder.path("p/\(file)"))
+            store.setLine(line)
+            #expect(store.newCodingNote?.lineText == text)
+            #expect(store.newCodingNote?.hidesLine == isHidden)
+            store.newCodingNote?.text = "\(file) \(line)"
+            store.finishNewCodingNote()
+        }
+        #expect(notes("p/.underlay-notes.json").map(\.place?.lineText) == ["plain", nil, nil, nil])
+        #expect(folder.read("p/.underlay-notes.json")!.components(separatedBy: "lineText").count == 2)
+        #expect(store.items(.coding).count == 4)
+        #expect(store.items(.coding).filter(\.hidesLine).map(\.note.text) == [".env 1", "a.py 3"])
+    }
+
+    /// Looking changes nothing, but once the note is written anyway an old secret goes.
+    @Test func anOldSecretIsNotShownAndGoesWithTheNextChange() async throws {
+        try folder.write("x\npassword = hunter2\n", to: "p/a.py")
+        let secret = #""file":"a.py","line":2,"lineText":"password = hunter2""#
+        let became = #""file":"a.py","line":2,"lineText":"y = load()""# // the line it was on is a password now
+        let missing = #""file":"gone.py","line":2,"lineText":"password = hunter2""#
+        let source = notesJSON([("a", fields("a", more: secret)), ("b", fields("b", more: became)), ("c", fields("c", more: missing)),
+                                ("d", fields("d", more: secret))])
+        try folder.write(source, to: "p/.underlay-notes.json")
+        try listProjects("p")
+        let store = await makeStore()
+        #expect(store.items(.coding).allSatisfy { $0.hidesLine && $0.note.place?.lineText == nil })
+        #expect(folder.read("p/.underlay-notes.json") == source)
+        let project = NoteSource.project(folder.path("p"))
+        store.startEditing(key("a", in: project))
+        store.setText("changed", of: key("a", in: project))
+        store.finishEditing(key("a", in: project))
+        store.setCompleted(true, key("b", in: project))
+        store.setCompleted(true, key("c", in: project))
+        #expect(notes("p/.underlay-notes.json").map(\.place?.lineText) == [nil, nil, nil, "password = hunter2"]) // one at a time
+        store.delete(key("d", in: project))
+        store.undoDelete()
+        #expect(!folder.read("p/.underlay-notes.json")!.contains("hunter2"))
     }
 
     // MARK: When saving fails (rules 5 and 6)
@@ -418,7 +606,7 @@ import Testing
     @Test func deletingCanBeUndone() async throws {
         try folder.write(notesJSON([("a", fields("one", more: #""color":1.0"#)), ("b", fields("two"))]), to: "Underlay/notes.json")
         let store = await makeStore()
-        store.delete(NoteKey(source: .general, id: "a"))
+        store.delete(key("a"))
         #expect(notes("Underlay/notes.json").map(\.id) == ["b"])
         #expect(store.items(.general).map(\.note.text) == ["two"])
         #expect(store.deleted == "one")
@@ -431,7 +619,7 @@ import Testing
     @Test func severalDeletionsAreUndoneOneByOne() async throws {
         try folder.write(notesJSON([("a", fields("one")), ("b", fields("two")), ("c", fields("three"))]), to: "Underlay/notes.json")
         let store = await makeStore()
-        for id in ["a", "b", "c"] { store.delete(NoteKey(source: .general, id: id)) }
+        for id in ["a", "b", "c"] { store.delete(key(id)) }
         for text in ["three", "two", "one"] {
             #expect(store.deleted == text)
             store.undoDelete()
@@ -451,7 +639,7 @@ import Testing
     @Test func undoWaitsWhileTheFileCannotBeWritten() async throws {
         try folder.write(notesJSON([("a", fields("one"))]), to: "Underlay/notes.json")
         let store = await makeStore()
-        store.delete(NoteKey(source: .general, id: "a"))
+        store.delete(key("a"))
         try folder.write("broken", to: "Underlay/notes.json")
         store.undoDelete()
         #expect(store.deleted == "one")
@@ -474,7 +662,7 @@ import Testing
 
     @Test func whatCannotBeOpenedSaysWhyOnTheNote() async throws {
         try addProject("p", [("1", fields("x", more: place)), ("2", fields("evil", more: #""file":"/etc/hosts","line":1"#)),
-                             ("3", fields("nowhere"))])
+                             ("3", fields("wrong", more: #""file":5"#))])
         try listProjects("p")
         let store = await makeStore()
         let items = Dictionary(uniqueKeysWithValues: store.items(.coding).map { ($0.note.id, $0) })
@@ -558,6 +746,7 @@ import Testing
         await store.reload()
         #expect(store.items(.general).count >= 3)
         #expect(store.items(.coding).count >= 4)
+        #expect(!store.items(.general, completed: true).isEmpty && !store.items(.coding, completed: true).isEmpty)
         #expect(store.issues(.general).isEmpty && store.issues(.coding).isEmpty)
         #expect(store.projects.contains { $0.isMissing })
         #expect(store.items(.coding).contains { $0.spot == .missing })
@@ -595,7 +784,7 @@ import Testing
         let note = fields("x", more: #""file":"src/a.swift","line":2,"lineText":"two""#)
         try folder.write(notesJSON([("1", note)]), to: "p/.underlay-notes.json")
         #expect(await eventually { texts(.coding) == ["x"] })
-        try folder.write(notesJSON([("1", note), ("2", fields("y"))]), to: "p/.underlay-notes.json")
+        try folder.write(notesJSON([("1", note), ("2", fields("y", more: #""file":"b","line":1"#))]), to: "p/.underlay-notes.json")
         #expect(await eventually { texts(.coding) == ["y", "x"] })
         try Data(notesJSON([("1", note)]).utf8).write(to: URL(filePath: folder.path("p/.underlay-notes.json")))
         #expect(await eventually { texts(.coding) == ["x"] })
@@ -609,7 +798,7 @@ import Testing
         #expect(await eventually { texts(.coding) == [] })
 
         // A project folder that was missing arrives.
-        try folder.write(notesJSON([("1", fields("late"))]), to: "elsewhere/.underlay-notes.json")
+        try folder.write(notesJSON([("1", fields("late", more: #""file":"b","line":1"#))]), to: "elsewhere/.underlay-notes.json")
         try FileManager.default.moveItem(atPath: folder.path("elsewhere"), toPath: folder.path("later"))
         #expect(await eventually { texts(.coding) == ["late"] })
         #expect(store.projects.allSatisfy { !$0.isMissing })

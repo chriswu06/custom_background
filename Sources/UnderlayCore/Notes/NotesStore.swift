@@ -37,8 +37,7 @@ public final class NotesStore {
     /// Why a project could not be added or removed the last time.
     private var projectRefusal: String?
 
-    private var general: [NoteItem] = []
-    private var coding: [NoteItem] = []
+    private var allItems: [NoteItem] = []
     private var generalIssue: NotesFileIssue?
     private var codingIssues: [NotesFileIssue] = []
     private var deletions: [Deletion] = []
@@ -94,30 +93,41 @@ public final class NotesStore {
 
     // MARK: Lists
 
-    /// Newest change first. A note being edited is there even if it does not match the search or is gone from its file.
-    public func items(_ list: NotesList) -> [NoteItem] {
+    /// The open notes, newest change first, or the completed ones, the last completed first. A note being
+    /// edited is there even if it does not match the search or is gone from its file.
+    public func items(_ list: NotesList, completed: Bool = false) -> [NoteItem] {
         let words = search.split(whereSeparator: \.isWhitespace)
-        var items = (list == .general ? general : coding).filter { item in
-            edits[item.id] != nil || words.allSatisfy { word in
+        func belongs(_ item: NoteItem) -> Bool {
+            item.isCoding == (list == .coding) && (item.note.completed != nil) == completed
+        }
+        func date(_ note: Note) -> Date {
+            if case .at(let date) = note.completed { return date }
+            return note.updated ?? note.created ?? .distantPast
+        }
+        var items = allItems.filter { item in
+            belongs(item) && (edits[item.id] != nil || words.allSatisfy { word in
                 item.note.text.localizedStandardContains(word)
                     || list == .coding && (item.note.place?.file.localizedStandardContains(word) == true
                         || item.project?.localizedStandardContains(word) == true)
-            }
+            })
         }
-        for (key, edit) in edits where (key.source == .general) == (list == .general) && item(key) == nil {
-            items += NotesSnapshot.items([edit.note], in: edit.source)
+        for (key, edit) in edits where item(key) == nil {
+            items += NotesSnapshot.items([edit.note], in: edit.source).filter(belongs)
         }
         return items.enumerated()
-            .sorted { ($1.element.note.updated, $0.offset) < ($0.element.note.updated, $1.offset) }
+            .sorted { (date($1.element.note), $0.offset) < (date($0.element.note), $1.offset) }
             .map(\.element)
     }
 
     /// Whether the files have any notes for this list, whatever the search says.
-    public func hasNotes(_ list: NotesList) -> Bool { !(list == .general ? general : coding).isEmpty }
+    public func hasNotes(_ list: NotesList) -> Bool { allItems.contains { $0.isCoding == (list == .coding) } }
 
     /// Files with a problem, to show above the list.
     public func issues(_ list: NotesList) -> [NotesFileIssue] {
-        list == .general ? generalIssue.map { [$0] } ?? [] : codingIssues
+        guard list == .general else { return codingIssues }
+        // A general note in a project's file can't be changed either while that file has a problem.
+        let sources = Set(allItems.filter { !$0.isCoding && $0.source != .general }.map { files.path($0.source) })
+        return [generalIssue].compactMap { $0 } + codingIssues.filter { sources.contains($0.path) }
     }
 
     public var canAddGeneralNote: Bool { generalIssue == nil }
@@ -129,7 +139,7 @@ public final class NotesStore {
     }
 
     private func item(_ key: NoteKey) -> NoteItem? {
-        (key.source == .general ? general : coding).first { $0.id == key }
+        allItems.first { $0.id == key }
     }
 
     public func dismissNotice() { notice = nil }
@@ -158,11 +168,10 @@ public final class NotesStore {
             if self[keyPath: path] != value { self[keyPath: path] = value }
         }
         // What was said about opening a note may no longer be true.
-        for key in openProblems.keys where item(key) != (snapshot.general + snapshot.coding).first(where: { $0.id == key }) {
+        for key in openProblems.keys where item(key) != snapshot.items.first(where: { $0.id == key }) {
             openProblems[key] = nil
         }
-        set(\.general, snapshot.general)
-        set(\.coding, snapshot.coding)
+        set(\.allItems, snapshot.items)
         set(\.projects, snapshot.projects)
         set(\.generalIssue, snapshot.generalIssue)
         set(\.codingIssues, snapshot.codingIssues)
@@ -231,19 +240,52 @@ public final class NotesStore {
     }
 
     private func show(_ notes: [Note], in source: NoteSource) {
-        let old = source == .general ? general : coding
-        let known = Dictionary(old.filter { $0.source == source }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let known = Dictionary(allItems.filter { $0.source == source }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var items: [NoteItem] = []
         for note in notes.reversed() {
-            if var item = known[NoteKey(source: source, id: note.id)], item.note.place == note.place || source == .general {
+            if var item = known[NoteKey(source: source, note: note)], !item.hidesLine, item.note.place == note.place {
                 item.note = note
-                if source == .general { item.note.place = nil }
                 items.append(item)
             } else {
                 items += NotesSnapshot.items([note], in: source)
             }
         }
-        if source == .general { general = items } else { coding = old.filter { $0.source != source } + items }
+        allItems = allItems.filter { $0.source != source } + items
+    }
+
+    /// Changes the note that is shown as `note`, if it is still there. A line that has a secret by now is not kept.
+    private func changeNote(_ note: Note, in source: NoteSource,
+                            _ body: (inout NotesDocument, Int) throws(NotesProblem) -> Void) throws(NotesProblem) {
+        try change(source) { document throws(NotesProblem) in
+            guard let index = document.index(of: note) else { return }
+            try body(&document, index)
+            try Self.removeSecret(from: &document, at: index, in: source)
+        }
+    }
+
+    private static func removeSecret(from document: inout NotesDocument, at index: Int, in source: NoteSource) throws(NotesProblem) {
+        guard case .project(let folder) = source, let place = document.note(at: index)?.place, place.lineText != nil,
+              NotesSnapshot.hidesLine(place, NoteSpot.find(place, in: folder)) else { return }
+        try document.removeLineText(at: index)
+    }
+
+    /// Adds a new note, and its project to the list, where another tool may have taken it off. Returns why it could not.
+    private func add(_ note: Note, to source: NoteSource) -> String? {
+        if case .project(let folder) = source {
+            do {
+                try changeProjects { document throws(NotesProblem) in
+                    if !Self.lists(document, folder) { try document.add(folder) }
+                }
+            } catch {
+                return NotesFileIssue(projectsOf: files, problem: error).message
+            }
+        }
+        do {
+            try change(source) { document throws(NotesProblem) in try document.append(note) }
+            return nil
+        } catch {
+            return message(error, source)
+        }
     }
 
     private func message(_ problem: NotesProblem, _ source: NoteSource) -> String {
@@ -278,24 +320,30 @@ public final class NotesStore {
             return key
         }
         let now = now()
+        let text = edit.text.withPlainLineBreaks
+        var shown = edit.note
+        shown.text = edit.base
         do {
             var conflict: Conflict?
-            let id = try change(key.source) { document throws(NotesProblem) in
-                let current = document.notes.first { $0.id == key.id }?.text
-                if current == edit.text { return key.id }
+            try change(key.source) { document throws(NotesProblem) in
+                guard let index = document.index(of: shown), let current = document.note(at: index)?.text else {
+                    conflict = .deleted
+                    return
+                }
                 if current == edit.base {
-                    try document.setText(edit.text, of: key.id, now: now)
-                    return key.id
+                    try document.setText(text, at: index, now: now)
+                    try Self.removeSecret(from: &document, at: index, in: key.source)
+                } else if current != text {
+                    conflict = .changed
                 }
-                guard !edit.text.isBlank else { return key.id }
-                conflict = current == nil ? .deleted : .changed
-                // A place that can't be trusted is not written again.
-                var copy = Note(text: edit.text, created: now, updated: now, place: edit.note.place)
-                if case .project(let folder) = key.source, let place = copy.place, NoteSpot.find(place, in: folder) == .ignored {
-                    copy.place = nil
-                }
-                try document.append(copy)
-                return copy.id
+            }
+            var saved = key
+            if conflict != nil, !text.isBlank {
+                let (copy, source) = separateNote(text, from: edit, now: now)
+                if let problem = add(copy, to: source) { return keepEdit(key, problem) }
+                saved = NoteKey(source: source, note: copy)
+            } else {
+                conflict = nil
             }
             edits[key] = nil
             switch conflict {
@@ -304,13 +352,31 @@ public final class NotesStore {
             case nil: break
             }
             keepDrafts()
-            return NoteKey(source: key.source, id: id)
+            return saved
         } catch {
-            edits[key]?.problem = message(error, key.source)
-            edits[key]?.isBeingTyped = false
-            keepDrafts()
-            return nil
+            return keepEdit(key, message(error, key.source))
         }
+    }
+
+    /// For text that could not be saved. Nil, as no note has it.
+    private func keepEdit(_ key: NoteKey, _ problem: String) -> NoteKey? {
+        edits[key]?.problem = problem
+        edits[key]?.isBeingTyped = false
+        keepDrafts()
+        return nil
+    }
+
+    /// A new note for text whose own note is no longer what it was. A new general note belongs in the shared file.
+    private func separateNote(_ text: String, from edit: NoteEdit, now: Date) -> (Note, NoteSource) {
+        var copy = Note(text: text, created: now, updated: now, completed: edit.note.completed, place: edit.note.place)
+        if copy.completed == .unknown { copy.completed = .at(now) }
+        guard case .project(let folder) = edit.source, let place = copy.place, place.isValid else {
+            copy.place = nil
+            return (copy, .general)
+        }
+        let spot = NoteSpot.find(place, in: folder)
+        if spot == .ignored || NotesSnapshot.hidesLine(place, spot) { copy.place?.lineText = nil }
+        return (copy, edit.source)
     }
 
     /// Gives up text that could not be saved.
@@ -331,16 +397,13 @@ public final class NotesStore {
     public func finishNewNote() {
         guard let new = newNote else { return }
         guard !new.isBlank else { return discardNewNote() }
-        do {
-            let now = now()
-            try change(.general) { document throws(NotesProblem) in
-                try document.append(Note(text: new.text, created: now, updated: now))
-            }
-            discardNewNote()
-        } catch {
-            newNote?.problem = message(error, .general)
+        let now = now()
+        if let problem = add(Note(text: new.text.withPlainLineBreaks, created: now, updated: now), to: .general) {
+            newNote?.problem = problem
             newNote?.isBeingTyped = false
             keepDrafts()
+        } else {
+            discardNewNote()
         }
     }
 
@@ -392,27 +455,15 @@ public final class NotesStore {
         if newCodingNote?.path != nil { checkPlace() } // the file may have changed since
         guard let new = newCodingNote, new.isComplete, let project = new.project, let file = new.file, let line = new.lineNumber
         else { return }
-        do {
-            // Another tool may have taken it off the list, and the note would not show.
-            try changeProjects { document throws(NotesProblem) in
-                if !Self.lists(document, project) { try document.add(project) }
-            }
-        } catch {
-            newCodingNote?.problem = NotesFileIssue(projectsOf: files, problem: error).message
-            newCodingNote?.isBeingTyped = false
-            return keepDrafts()
-        }
-        do {
-            let now = now()
-            try change(.project(project)) { document throws(NotesProblem) in
-                try document.append(Note(text: new.text, created: now, updated: now,
-                                         place: CodePlace(file: file, line: line, lineText: new.lineText)))
-            }
-            discardNewCodingNote()
-        } catch {
-            newCodingNote?.problem = message(error, .project(project))
+        let now = now()
+        let note = Note(text: new.text.withPlainLineBreaks, created: now, updated: now,
+                        place: CodePlace(file: file, line: line, lineText: new.lineText))
+        if let problem = add(note, to: .project(project)) {
+            newCodingNote?.problem = problem
             newCodingNote?.isBeingTyped = false
             keepDrafts()
+        } else {
+            discardNewCodingNote()
         }
     }
 
@@ -424,6 +475,7 @@ public final class NotesStore {
     /// Finds the project of the chosen file, and the line.
     private func checkPlace() {
         guard var new = newCodingNote else { return }
+        new.hidesLine = false
         (new.project, new.file, new.suggestedProject, new.lineNumber, new.lineText, new.lineProblem) = (nil, nil, nil, nil, nil, nil)
         defer { if new != newCodingNote { newCodingNote = new } }
         guard let path = new.path else { return }
@@ -449,7 +501,8 @@ public final class NotesStore {
             return
         }
         new.lineNumber = line
-        new.lineText = lines[line]
+        new.lineText = lines.text(of: line, in: path)
+        new.hidesLine = new.lineText == nil
     }
 
     /// The nearest folder above `file` with a Git repository, else the one it is in.
@@ -492,12 +545,27 @@ public final class NotesStore {
         guard let data = drafts.data, let unsaved = try? JSONDecoder().decode(NotesDrafts.self, from: data) else { return }
         for var edit in unsaved.edits {
             edit.isBeingTyped = false
-            edits[NoteKey(source: edit.source, id: edit.note.id)] = edit
+            edits[NoteKey(source: edit.source, note: edit.note)] = edit
         }
         newNote = unsaved.newNote
         newNote?.isBeingTyped = false
         newCodingNote = unsaved.newCodingNote
         newCodingNote?.isBeingTyped = false
+    }
+
+    // MARK: Completing
+
+    /// Completed notes stay until someone deletes them.
+    public func setCompleted(_ isCompleted: Bool, _ key: NoteKey) {
+        guard let key = finishEditing(key), let note = item(key)?.note else { return }
+        let now = now()
+        do {
+            try changeNote(note, in: key.source) { document, index throws(NotesProblem) in
+                try document.setCompleted(isCompleted, at: index, now: now)
+            }
+        } catch {
+            notice = message(error, key.source)
+        }
     }
 
     // MARK: Deleting
@@ -507,12 +575,13 @@ public final class NotesStore {
 
     public func delete(_ key: NoteKey) {
         // Saved first, so that undoing brings back what was typed.
-        guard let key = finishEditing(key) else { return }
+        guard let key = finishEditing(key), let note = item(key)?.note else { return }
         do {
-            let text = item(key)?.note.text ?? ""
-            if let removed = try change(key.source, { document throws(NotesProblem) in try document.remove(key.id) }) {
-                deletions.append(Deletion(source: key.source, text: text, removed: removed))
+            var removed: NotesDocument.Removed?
+            try change(key.source) { document throws(NotesProblem) in
+                if let index = document.index(of: note) { removed = try document.remove(at: index) }
             }
+            if let removed { deletions.append(Deletion(source: key.source, text: note.text, removed: removed)) }
             openProblems[key] = nil
         } catch {
             notice = message(error, key.source)
@@ -522,7 +591,10 @@ public final class NotesStore {
     public func undoDelete() {
         guard let last = deletions.last else { return }
         do {
-            try change(last.source) { document throws(NotesProblem) in try document.restore(last.removed) }
+            try change(last.source) { document throws(NotesProblem) in
+                let index = try document.restore(last.removed)
+                try Self.removeSecret(from: &document, at: index, in: last.source)
+            }
             deletions.removeLast()
         } catch {
             notice = message(error, last.source)
@@ -539,19 +611,15 @@ public final class NotesStore {
 
     /// Opens a coding note's file at its line. If it can't, `openProblem` says why.
     public func open(_ item: NoteItem) -> Bool {
-        guard case .project(let folder) = item.source else { return false }
+        guard case .project(let folder) = item.source, let place = item.note.place else { return false }
         openProblems[item.id] = nil
         guard NotesFileIO.isFolder(folder) else {
             openProblems[item.id] = "The project folder “\(item.project ?? folder)” isn't there right now."
             return false
         }
-        guard let place = item.note.place else {
-            openProblems[item.id] = "This note doesn't name a file."
-            return false
-        }
         // Looked up again, since the file may have changed a moment ago.
         switch NoteSpot.find(place, in: folder) {
-        case .none, .ignored: openProblems[item.id] = "This note points outside its project, so it isn't opened."
+        case .none, .ignored: openProblems[item.id] = "This note doesn't name a file in its project, so it can't be opened."
         case .missing: openProblems[item.id] = "“\(place.file)” isn't there. It may have been moved or deleted."
         case .found(let path, let line, _):
             do {

@@ -43,6 +43,7 @@ final class NotesPanel: PanelContent {
 @MainActor @Observable
 final class NotesViewState {
     var list = NotesList.general
+    var showsCompleted = false
     /// Goes up when the search field should get the keyboard.
     var searchRequests = 0
     @ObservationIgnored var endTyping: () -> Void = {}
