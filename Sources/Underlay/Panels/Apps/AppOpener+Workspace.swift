@@ -11,13 +11,23 @@ extension AppOpener {
             case .reveal:
                 NSWorkspace.shared.activateFileViewerSelecting([app.url])
             case .open:
-                do {
-                    _ = try await NSWorkspace.shared.openApplication(at: app.url, configuration: .init())
-                } catch {
-                    throw AppOpenError.refused((error as NSError).localizedFailureReason)
-                }
+                try await launch(app.url)
             }
         })
+
+    /// Returns once macOS has started the app, or could not. Plain `await openApplication(…)` would not
+    /// wait: it means the variant without a completion handler.
+    private static func launch(_ app: URL) async throws {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+            NSWorkspace.shared.openApplication(at: app, configuration: .init()) { _, error in
+                if let error {
+                    done.resume(throwing: AppOpenError.refused((error as NSError).localizedFailureReason))
+                } else {
+                    done.resume()
+                }
+            }
+        }
+    }
 
     /// Only says what it would do, long enough to be read.
     @MainActor static let demo = AppOpener(
