@@ -116,6 +116,7 @@ import Testing
         app.edit { $0.status = .closed; $0.commands = [] }
         service.edit { [self] in $0.playback = playing("phone") }
         await player.check()
+        await eventually { player.source == .web } // a reading waits until the last command is through
         player.toggleShuffle()
         player.cycleRepeat()
         await eventually { service.calls.contains("shuffle(true)") && service.calls.contains("repeats(UnderlayCore.SpotifyRepeat.context)") }
@@ -198,7 +199,7 @@ import Testing
         player.play(request)
         await eventually { service.calls.contains { $0.hasPrefix("play(") } }
         #expect(app.current.commands.isEmpty)
-        service.edit { $0.failure = .noDevice }
+        service.edit { $0.commandFailure = .noDevice }
         player.play(request)
         await eventually { app.current.commands == [.play(request)] }
         #expect(player.feedback.problem == nil)

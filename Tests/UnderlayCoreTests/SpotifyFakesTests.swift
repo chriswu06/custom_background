@@ -45,6 +45,8 @@ final class FakeSpotifyService: SpotifyService {
     struct State: Sendable {
         var playback: SpotifyPlayback?
         var failure: SpotifyError?
+        /// Only for commands to the player; reading still works.
+        var commandFailure: SpotifyError?
         var calls: [String] = []
         var saved: Set<String> = []
         var sizes: [SpotifyListSource: Int] = [:]
@@ -68,7 +70,7 @@ final class FakeSpotifyService: SpotifyService {
 
     func profile() async throws -> SpotifyProfile { try log("profile"); return SpotifyProfile(id: "me", name: "Me") }
     func playback() async throws -> SpotifyPlayback? { try log("playback").playback }
-    func perform(_ command: SpotifyCommand) async throws { try log("\(command)") }
+    func perform(_ command: SpotifyCommand) async throws { if let failure = try log("\(command)").commandFailure { throw failure } }
     func devices() async throws -> [SpotifyDevice] {
         try log("devices")
         return [SpotifyDevice(id: "d1", name: "Mac", type: "Computer", isActive: true), SpotifyDevice(id: "d2", name: "Kitchen", type: "Speaker"),

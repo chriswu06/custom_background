@@ -208,7 +208,7 @@ import Testing
         model.draft.name = " Fresh "
         model.saveDraft()
         await eventually { model.screen == .menu }
-        #expect(service.calls.suffix(2) == ["create Fresh false", "add spotify:track:a to new"])
+        #expect(service.calls.filter { $0.hasPrefix("create") || $0.hasPrefix("add ") } == ["create Fresh false", "add spotify:track:a to new"])
     }
 
     @Test func removingAPlaylistAsksFirst() async {
