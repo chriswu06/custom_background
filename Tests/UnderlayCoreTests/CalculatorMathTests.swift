@@ -193,6 +193,23 @@ private func isClose(_ text: String, _ expected: Double, angle: AngleUnit = .rad
         #expect(value(String(repeating: "2^", count: 50) + "1") == .infinity)
     }
 
+    /// Whatever is typed gives a result or an error, never a crash or a hang.
+    @Test func garbageIsSurvived() {
+        let pieces = ["x", "y", "a", "f", "e", "2", "3.5", ".", ",", "(", ")", "|", "+", "-", "*", "/", "^", "!", "%", "=", " ", "sin", "log", "_", "max", "mod", "ans", "of", "√", "²", "⁻", "π", "a_1", "f(", "log_2", "1e9", "E", "&", "é", "🙂"]
+        var random = SeededRandom(seed: 3)
+        var curves = 0
+        for _ in 0..<4000 {
+            let lines = (0..<4).map { _ in (0..<Int.random(in: 0...9, using: &random)).map { _ in pieces.randomElement(using: &random)! }.joined() }
+            var sheet = Worksheet()
+            for case .curve(let program) in sheet.solve(["a = 2", "f(x) = x^2"] + lines, angle: .radians).dropFirst(2) {
+                curves += 1
+                _ = CurveSampler(viewport: .home, size: CGSize(width: 40, height: 40)).segments(of: program)
+                if curves % 10 == 0 { _ = InterestFinder(xRange: -3...3, yRange: -3...3).points(of: [program]) }
+            }
+        }
+        #expect(curves > 100)
+    }
+
     /// Random expressions with only the brackets they need, against the same arithmetic in Swift.
     @Test func randomExpressionsMatchSwift() {
         var random = SeededRandom(seed: 7)

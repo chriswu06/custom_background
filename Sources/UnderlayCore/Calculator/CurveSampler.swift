@@ -80,7 +80,8 @@ private struct Tracer {
     }
 
     private mutating func finish() {
-        if current.count > 1 { segments.append(current) }
+        // Single points, such as those of x^x at -1 and -2, depend on where the samples fall.
+        if let first = current.first, let last = current.last, last.x - first.x > 0.001 { segments.append(current) }
         current = []
     }
 
