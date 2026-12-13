@@ -89,3 +89,10 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
 - New panel: a full graphing calculator (if an earlier note just said "Calculator", this replaces it). It should handle
   everyday and scientific calculations, plot multiple functions with zoom and pan, show intersections, roots and points
   on the graph, and support variables with sliders. Add it to the panel list, settings and the parallel panel batch.
+- Add Underlay notifications, after the panel merge: Underlay makes its own notifications from what its panels see (it
+  can't read other apps' notifications). Kinds: Calendar and Tasks (upcoming events, tasks due today), Messages (new
+  texts), Terminal (a long command finishing), Claude (a session finished or needs the user), Spotify (song changed, off
+  by default). Show them in a notification feed inside Underlay and optionally as macOS alerts. Each kind gets its own
+  switch in Settings, with separate toggles for the in-app feed and Mac alerts. To avoid duplicates with the original
+  apps, Mac alerts for Calendar and Messages start off, and Settings explains that the user can turn off the original
+  app's alerts in System Settings > Notifications if they prefer Underlay's.

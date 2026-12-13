@@ -882,5 +882,6 @@ Parts 3–6 and 6b–6d are built in parallel, one agent and git worktree each, 
 - [ ] Part 6b: Notes panel, with General and Coding lists (file format: `docs/notes-format.md`)
 - [ ] Part 6c: Spotify panel (the app's scripting first, then the Web API, lyrics from LRCLIB)
 - [ ] Part 6d: graphing calculator panel
+- [ ] Part 6e: Underlay's own notifications: feed and Mac alerts, switches per kind (after the panels are merged)
 - [ ] Part 7: Messages panel (trial of reactions and edits first)
 - [ ] Part 8: in-app updates and the GitHub release
