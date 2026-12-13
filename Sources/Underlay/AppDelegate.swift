@@ -28,7 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { await Snapshot.write(store: store, to: snapshotPath) }
                 return
             }
-            startOverlay(content: AnyView(WeekView(store: store, actions: actions(for: store))))
+            startOverlay { overlay in
+                AnyView(DemoView(store: store, overlay: overlay, actions: actions(for: store)))
+            }
             use(store)
         } else {
             let account = AccountSession(
@@ -37,18 +39,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 openURL: { [weak self] url in await self?.openInBrowser(url) })
             account.onStoreChange = { [weak self] store in self?.use(store) }
             self.account = account
-            startOverlay(content: AnyView(AccountView(account: account) { [weak self] store in
-                self?.actions(for: store) ?? .none
-            }))
-            Task { await account.start() }
+            startOverlay { overlay in
+                AnyView(AccountView(account: account, overlay: overlay) { [weak self] store in
+                    self?.actions(for: store) ?? .none
+                })
+            }
+            Task {
+                await account.start()
+                if account.store == nil { showSignIn() }
+            }
         }
     }
 
-    private func startOverlay(content: AnyView) {
+    private func startOverlay(content: (OverlayState) -> AnyView) {
         NSApp.mainMenu = EditMenu.make()
         let controller = OverlayController(settings: settings, rootView: content)
         self.controller = controller
-        menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, settings: settings, account: account)
+        menuBar = MenuBarController(controller: controller, auxWindows: auxWindows, settings: settings, account: account,
+                                    onSignIn: { [weak self] in self?.showSignIn() })
         let hotKey = HotKey { [weak controller] in controller?.cycle() }
         self.hotKey = hotKey
         menuBar?.hotKey = hotKey
@@ -75,11 +83,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // These windows belong to the previous store.
         auxWindows.close(id: "editor")
         auxWindows.close(id: "calendars")
+        if store == nil { showSignIn() } else { auxWindows.close(id: "signin") }
+    }
+
+    private func showSignIn() {
+        guard let account else { return }
+        auxWindows.show(id: "signin", title: "Sign In", size: SignInView.size, content: SignInView(account: account))
     }
 
     private func openInBrowser(_ url: URL) {
         // In Front the overlay would cover the browser.
-        if controller?.visibility == .front { controller?.visibility = .desktop }
+        if controller?.visibility == .front { controller?.visibility = .translucent }
         NSWorkspace.shared.open(url)
     }
 

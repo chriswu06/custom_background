@@ -3,20 +3,23 @@ import Testing
 
 struct OverlayVisibilityTests {
     @Test func cycleOrder() {
-        #expect(OverlayVisibility.hidden.next == .desktop)
-        #expect(OverlayVisibility.desktop.next == .front)
-        #expect(OverlayVisibility.front.next == .hidden)
+        #expect(OverlayVisibility.invisible.next == .translucent)
+        #expect(OverlayVisibility.translucent.next == .front)
+        #expect(OverlayVisibility.front.next == .invisible)
     }
 
-    @Test func frontOpacityFloor() {
-        #expect(OverlayVisibility.front.effectiveOpacity(userOpacity: 0.6) == 0.95)
-        #expect(OverlayVisibility.front.effectiveOpacity(userOpacity: 0.98) == 0.98)
-        #expect(OverlayVisibility.desktop.effectiveOpacity(userOpacity: 0.6) == 0.6)
+    @Test func titles() {
+        #expect(OverlayVisibility.allCases.map(\.title) == ["Invisible", "Translucent", "Front"])
     }
 
-    @Test func pollsNetworkOnlyWhenNotHidden() {
-        #expect(OverlayVisibility.hidden.pollsNetwork == false)
-        #expect(OverlayVisibility.desktop.pollsNetwork)
+    @Test func theSliderOnlyAffectsTranslucent() {
+        #expect(OverlayVisibility.front.effectiveOpacity(userOpacity: 0.1) == 1)
+        #expect(OverlayVisibility.translucent.effectiveOpacity(userOpacity: 0.1) == 0.1)
+    }
+
+    @Test func pollsNetworkOnlyWhenVisible() {
+        #expect(OverlayVisibility.invisible.pollsNetwork == false)
+        #expect(OverlayVisibility.translucent.pollsNetwork)
         #expect(OverlayVisibility.front.pollsNetwork)
     }
 }

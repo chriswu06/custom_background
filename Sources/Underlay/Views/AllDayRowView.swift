@@ -7,6 +7,7 @@ struct AllDayRowView: View {
     let days: [Date]
     let dayWidth: CGFloat
     let geometry: WeekGeometry
+    let isInteractive: Bool
     let onEdit: (CalendarEvent) -> Void
     let onDrop: (CalendarEvent, Date, Date) -> Void
 
@@ -36,6 +37,7 @@ struct AllDayRowView: View {
         }
         .frame(maxWidth: .infinity, minHeight: CGFloat(rows) * rowHeight, alignment: .topLeading)
         .coordinateSpace(.named(Self.rowSpace))
+        .onChange(of: isInteractive) { openBlock = nil }
         .padding(.bottom, 4)
     }
 

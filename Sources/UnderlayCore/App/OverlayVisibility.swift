@@ -1,19 +1,32 @@
 import Foundation
 
 public enum OverlayVisibility: String, CaseIterable, Sendable {
-    case hidden, desktop, front
+    /// Raw values are what settings files already contain.
+    case invisible = "hidden"
+    /// A click-through background just above the wallpaper.
+    case translucent = "desktop"
+    case front
 
-    public var next: OverlayVisibility {
+    public var title: String {
         switch self {
-        case .hidden: .desktop
-        case .desktop: .front
-        case .front: .hidden
+        case .invisible: "Invisible"
+        case .translucent: "Translucent"
+        case .front: "Front"
         }
     }
 
-    public func effectiveOpacity(userOpacity: Double) -> Double {
-        self == .front ? max(userOpacity, 0.95) : userOpacity
+    public var next: OverlayVisibility {
+        switch self {
+        case .invisible: .translucent
+        case .translucent: .front
+        case .front: .invisible
+        }
     }
 
-    public var pollsNetwork: Bool { self != .hidden }
+    /// The translucency setting is for the background only; Front is always at full strength.
+    public func effectiveOpacity(userOpacity: Double) -> Double {
+        self == .front ? 1 : userOpacity
+    }
+
+    public var pollsNetwork: Bool { self != .invisible }
 }

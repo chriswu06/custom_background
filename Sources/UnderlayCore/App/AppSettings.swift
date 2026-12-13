@@ -10,7 +10,7 @@ public final class AppSettings {
         static let hiddenCalendarIDs = "hiddenCalendarIDs"
     }
 
-    public static let opacityRange: ClosedRange<Double> = 0.3...1.0
+    public static let opacityRange: ClosedRange<Double> = 0.1...1.0
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -27,7 +27,7 @@ public final class AppSettings {
     }
 
     public var visibility: OverlayVisibility {
-        get { defaults.string(forKey: Key.visibility).flatMap(OverlayVisibility.init(rawValue:)) ?? .desktop }
+        get { defaults.string(forKey: Key.visibility).flatMap(OverlayVisibility.init(rawValue:)) ?? .translucent }
         set { defaults.set(newValue.rawValue, forKey: Key.visibility) }
     }
 
@@ -52,12 +52,26 @@ public final class AppSettings {
     }
 }
 
-/// Returns `saved` only if it is at least 300x200 and at least 80% of it lies on `visibleFrame`.
-public func resolvePanelFrame(saved: CGRect?, visibleFrame: CGRect) -> CGRect {
-    let fallback = visibleFrame.insetBy(dx: 40, dy: 40)
-    guard let saved, saved.width >= 300, saved.height >= 200 else { return fallback }
-    let overlap = saved.intersection(visibleFrame)
-    guard !overlap.isNull else { return fallback }
-    // overlap / area >= 0.8, written without a float ratio so the boundary is exact.
-    return overlap.width * overlap.height * 5 >= saved.width * saved.height * 4 ? saved : fallback
+/// Where the overlay goes: `saved`, moved the shortest way onto the nearest screen so that all of it
+/// shows, and shrunk only if that screen is smaller. `screens` are visible frames, the primary first.
+/// Without a usable saved frame it is the primary screen inset by 40.
+public func panelFrame(saved: CGRect?, screens: [CGRect]) -> CGRect {
+    guard let primary = screens.first else { return saved ?? CGRect(x: 0, y: 0, width: 1000, height: 700) }
+    guard let saved, saved.width >= 300, saved.height >= 200 else { return primary.insetBy(dx: 40, dy: 40) }
+
+    func overlap(_ screen: CGRect) -> CGFloat {
+        let shared = screen.intersection(saved)
+        return shared.isNull ? 0 : shared.width * shared.height
+    }
+    func distance(_ screen: CGRect) -> CGFloat {
+        hypot(max(screen.minX - saved.midX, 0, saved.midX - screen.maxX),
+              max(screen.minY - saved.midY, 0, saved.midY - screen.maxY))
+    }
+    let mostShared = screens.max { overlap($0) < overlap($1) } ?? primary
+    let screen = overlap(mostShared) > 0 ? mostShared : screens.min { distance($0) < distance($1) } ?? primary
+
+    let width = min(saved.width, screen.width), height = min(saved.height, screen.height)
+    return CGRect(x: min(max(saved.minX, screen.minX), screen.maxX - width),
+                  y: min(max(saved.minY, screen.minY), screen.maxY - height),
+                  width: width, height: height)
 }

@@ -13,15 +13,15 @@ struct SettingsView: View {
         Form {
             Section {
                 Slider(value: $opacity, in: AppSettings.opacityRange) {
-                    Text("Opacity")
+                    Text("Translucency")
                 } minimumValueLabel: {
-                    Text("30%").font(.caption)
+                    Text("10%").font(.caption)
                 } maximumValueLabel: {
                     Text("100%").font(.caption)
                 }
                 .onChange(of: opacity) { setOpacity(opacity) }
             } footer: {
-                Text("Front is always at least 95% so it stays readable.").foregroundStyle(.secondary)
+                Text("How solid the calendar is in Translucent. Front is always at full strength.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { loginStatus == .enabled || loginStatus == .requiresApproval },

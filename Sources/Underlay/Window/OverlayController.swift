@@ -10,23 +10,28 @@ final class OverlayController: NSObject, NSWindowDelegate {
         didSet {
             guard store !== oldValue else { return }
             oldValue?.stopPolling()
-            if visibility != .hidden { store?.startPolling() }
+            if visibility != .invisible { store?.startPolling() }
         }
     }
     private let panel: OverlayPanel
     /// True while the controller itself moves the panel, so those moves are not saved as user choices.
     private var isSettingFrame = false
 
-    private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+    private var dropCheck: Task<Void, Never>?
 
-    var visibility: OverlayVisibility = .hidden {
+    /// Right below the desktop icons, so only the wallpaper is behind it. (The Dock and wallpaper
+    /// apps have windows on the layers just above `desktopWindow`.)
+    private static let backgroundLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
+
+    let state = OverlayState()
+
+    var visibility: OverlayVisibility = .invisible {
         didSet { applyVisibility(from: oldValue) }
     }
 
-    init(settings: AppSettings, rootView: AnyView) {
+    init(settings: AppSettings, rootView: (OverlayState) -> AnyView) {
         self.settings = settings
-        let frame = resolvePanelFrame(saved: settings.panelFrame, visibleFrame: Self.primaryVisibleFrame())
-        panel = OverlayPanel(contentRect: frame)
+        panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
         super.init()
 
         let effect = NSVisualEffectView()
@@ -36,7 +41,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
         effect.wantsLayer = true
         effect.layer?.cornerRadius = 12
         effect.layer?.masksToBounds = true
-        let host = NSHostingView(rootView: rootView)
+        let host = NSHostingView(rootView: rootView(state))
+        host.sizingOptions = [] // the panel's size is the user's, never the content's
         host.translatesAutoresizingMaskIntoConstraints = false
         effect.addSubview(host)
         NSLayoutConstraint.activate([
@@ -49,7 +55,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.onCancel = { [weak self] in
             guard let self, visibility == .front else { return }
-            visibility = .desktop
+            visibility = .translucent
         }
 
         // Observers capture self weakly and the controller lives for the whole app run, so the
@@ -77,25 +83,44 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     // MARK: Window delegate
 
-    func windowDidMove(_ notification: Notification) { saveFrame() }
-    func windowDidEndLiveResize(_ notification: Notification) { saveFrame() }
+    /// Saves only what the user drags. macOS also moves windows itself when a display goes away.
+    func windowDidMove(_ notification: Notification) {
+        guard !isSettingFrame, visibility == .front, Self.isMouseDown else { return }
+        dropCheck?.cancel()
+        dropCheck = Task { [weak self] in
+            // A window drag sends no mouse-up, so wait for the button.
+            repeat { try? await Task.sleep(for: .milliseconds(50)) } while Self.isMouseDown && !Task.isCancelled
+            guard !Task.isCancelled else { return }
+            self?.settle()
+        }
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) { settle() }
+
+    /// Forgets the user's position and size.
+    func resetPosition() {
+        dropCheck?.cancel()
+        settings.panelFrame = nil
+        revalidateFrame()
+    }
 
     // MARK: Private
 
-    /// The primary screen (the one with the menu bar), not `NSScreen.main`, which follows the key window.
-    private static func primaryVisibleFrame() -> CGRect {
-        NSScreen.screens.first?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+    private static var isMouseDown: Bool { NSEvent.pressedMouseButtons & 1 != 0 }
+
+    /// Every screen's area without the menu bar and Dock, the primary screen first.
+    private static func visibleFrames() -> [CGRect] { NSScreen.screens.map(\.visibleFrame) }
+
+    /// Brings the panel fully on screen where it was dropped, and remembers that.
+    private func settle() {
+        settings.panelFrame = panelFrame(saved: panel.frame, screens: Self.visibleFrames())
+        revalidateFrame()
     }
 
-    private func saveFrame() {
-        guard !isSettingFrame else { return }
-        settings.panelFrame = panel.frame
-    }
-
+    /// Places the panel from the saved frame without saving the result, so that a display that is
+    /// away for a while does not overwrite the user's choice.
     private func revalidateFrame() {
-        // Resolve from the saved frame and do not persist the result, so a temporarily missing
-        // display does not overwrite the user's choice. Only user moves and resizes save.
-        let frame = resolvePanelFrame(saved: settings.panelFrame, visibleFrame: Self.primaryVisibleFrame())
+        let frame = panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames())
         guard frame != panel.frame else { return }
         isSettingFrame = true
         panel.setFrame(frame, display: true)
@@ -103,7 +128,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     private func refreshAfterWake() {
-        guard visibility != .hidden else { return }
+        guard visibility != .invisible else { return }
         refreshNow()
     }
 
@@ -111,16 +136,18 @@ final class OverlayController: NSObject, NSWindowDelegate {
         settings.visibility = visibility
         panel.alphaValue = visibility.effectiveOpacity(userOpacity: settings.opacity)
         if previous == .front, visibility != .front, panel.isKeyWindow {
-            // Give focus back to the previously active app; Desktop is "ordered front, never key".
+            // Give focus back to the previously active app; the background is never key.
             panel.resignKey()
             NSApp.deactivate()
         }
+        state.isInteractive = visibility == .front
+        panel.ignoresMouseEvents = visibility != .front
         switch visibility {
-        case .hidden:
+        case .invisible:
             panel.orderOut(nil)
             store?.stopPolling()
-        case .desktop:
-            panel.level = Self.desktopLevel
+        case .translucent:
+            panel.level = Self.backgroundLevel
             panel.orderFront(nil)
             store?.startPolling()
         case .front:
@@ -128,7 +155,14 @@ final class OverlayController: NSObject, NSWindowDelegate {
             panel.makeKeyAndOrderFront(nil)
             NSApp.activate()
             store?.startPolling() // from Hidden this starts with a refresh
-            if previous != .hidden { refreshNow() }
+            if previous != .invisible { refreshNow() }
         }
     }
+}
+
+/// What the overlay's views need to know about its mode.
+@MainActor @Observable
+final class OverlayState {
+    /// False in the click-through background, where controls would be dead.
+    var isInteractive = false
 }

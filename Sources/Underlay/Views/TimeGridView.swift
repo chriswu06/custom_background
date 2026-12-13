@@ -7,6 +7,7 @@ struct TimeGridView: View {
     let days: [Date]
     let dayWidth: CGFloat
     let geometry: WeekGeometry
+    let isInteractive: Bool
     let onEdit: (CalendarEvent) -> Void
     let onNewEvent: (Date) -> Void
     let onDrop: (CalendarEvent, Date, Date) -> Void
@@ -28,6 +29,7 @@ struct TimeGridView: View {
                 .coordinateSpace(.named(Self.viewportSpace))
                 .onAppear { proxy.scrollTo("hour-\(WeekMetrics.initialHour)", anchor: .top) }
         }
+        .onChange(of: isInteractive) { openBlock = nil }
     }
 
     private var grid: some View {

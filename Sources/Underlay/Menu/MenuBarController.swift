@@ -9,6 +9,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let settings: AppSettings
     /// Nil in demo mode, which has no account.
     private let account: AccountSession?
+    private let onSignIn: () -> Void
     private let accountItem = NSMenuItem(title: "Sign In…", action: #selector(showSignIn), keyEquivalent: "")
     /// Set after creation; when its registration failed the menu does not advertise the shortcut.
     var hotKey: HotKey?
@@ -16,11 +17,12 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
     init(controller: OverlayController, auxWindows: AuxWindows, settings: AppSettings,
-         account: AccountSession?) {
+         account: AccountSession?, onSignIn: @escaping () -> Void) {
         self.controller = controller
         self.auxWindows = auxWindows
         self.settings = settings
         self.account = account
+        self.onSignIn = onSignIn
         super.init()
         statusItem.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
         statusItem.menu = buildMenu()
@@ -29,14 +31,17 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
-        for (state, title) in [(OverlayVisibility.hidden, "Hidden"), (.desktop, "Desktop"), (.front, "Front")] {
-            let item = NSMenuItem(title: title, action: #selector(selectVisibility(_:)), keyEquivalent: "")
+        menu.addItem(item("Open Calendar", #selector(openCalendar)))
+        menu.addItem(.separator())
+        for state in OverlayVisibility.allCases {
+            let item = NSMenuItem(title: state.title, action: #selector(selectVisibility(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = state.rawValue
             visibilityItems[state] = item
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        menu.addItem(item("Reset Position", #selector(resetPosition)))
         menu.addItem(item("Refresh", #selector(refresh), key: "r"))
         menu.addItem(item("Calendars…", #selector(openCalendars)))
         menu.addItem(item("Settings…", #selector(openSettings)))
@@ -102,8 +107,11 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         auxWindows.show(id: "settings", title: "Settings", size: CGSize(width: 460, height: 290), content: view)
     }
 
-    /// The sign-in steps are in the overlay itself.
-    @objc private func showSignIn() { controller.visibility = .front }
+    @objc private func openCalendar() { controller.visibility = .front }
+
+    @objc private func resetPosition() { controller.resetPosition() }
+
+    @objc private func showSignIn() { onSignIn() }
 
     @objc private func signOut() {
         Task { await account?.signOut() }

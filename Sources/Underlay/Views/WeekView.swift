@@ -30,6 +30,8 @@ enum WeekMetrics {
 struct WeekView: View {
     @Bindable var store: CalendarStore
     var actions: WeekActions = .none
+    /// False in the click-through background: no controls, no popovers.
+    var isInteractive = true
 
     private var geometry: WeekGeometry { store.geometry }
 
@@ -46,10 +48,11 @@ struct WeekView: View {
                 VStack(spacing: 0) {
                     dayLabels(days: days, dayWidth: dayWidth)
                     AllDayRowView(store: store, events: events, days: days, dayWidth: dayWidth,
-                                  geometry: geometry, onEdit: actions.editEvent, onDrop: actions.commitDrag)
+                                  geometry: geometry, isInteractive: isInteractive, onEdit: actions.editEvent,
+                                  onDrop: actions.commitDrag)
                     Divider().opacity(0.4)
                     TimeGridView(store: store, events: events, days: days, dayWidth: dayWidth,
-                                 geometry: geometry, onEdit: actions.editEvent,
+                                 geometry: geometry, isInteractive: isInteractive, onEdit: actions.editEvent,
                                  onNewEvent: { actions.newEvent($0) }, onDrop: actions.commitDrag)
                 }
                 .padding(.horizontal, WeekMetrics.sidePadding)
@@ -61,17 +64,21 @@ struct WeekView: View {
 
     private func header(days: [Date]) -> some View {
         HStack(spacing: 8) {
-            WindowDragHandle()
-                .frame(width: 28, height: 22)
-                .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))
-                .help("Drag to move")
-            Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
-            Button("Today") { store.showToday() }
-            Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
+            Group {
+                WindowDragHandle()
+                    .frame(width: 28, height: 22)
+                    .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))
+                    .help("Drag to move")
+                Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
+                Button("Today") { store.showToday() }
+                Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
+            }
+            .opacity(isInteractive ? 1 : 0)
             Text(rangeText(days: days)).font(.title3.weight(.semibold)).padding(.leading, 6)
             Spacer()
             Button { actions.newEvent(nil) } label: { Image(systemName: "plus") }
                 .help("New event")
+                .opacity(isInteractive ? 1 : 0)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, WeekMetrics.sidePadding)
