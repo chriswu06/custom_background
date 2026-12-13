@@ -21,7 +21,7 @@ struct EventDetailView: View {
                 }
             }
             if let location = event.location, !location.isEmpty {
-                Label { Text(linked(location)) } icon: { Image(systemName: "mappin.and.ellipse") }
+                Label { Text(linkified(location)) } icon: { Image(systemName: "mappin.and.ellipse") }
             }
             if let url = event.meetURL {
                 Button { NSWorkspace.shared.open(url) } label: {
@@ -30,7 +30,7 @@ struct EventDetailView: View {
                 .buttonStyle(.borderedProminent)
             }
             if let description = event.description, !description.isEmpty {
-                let text = Text(linked(plainDescription(description))).textSelection(.enabled)
+                let text = Text(linkified(plainDescription(description))).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ViewThatFits(in: .vertical) {
                     text
@@ -116,38 +116,48 @@ struct EventDetailView: View {
         }
         Task { await store.delete(event, scope: scope, sendUpdates: sendUpdates) }
     }
+}
 
-    private func linked(_ string: String) -> AttributedString {
-        var result = AttributedString(string)
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
-            return result
-        }
-        for match in detector.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
-            guard let url = match.url, let range = Range(match.range, in: result) else { continue }
-            result[range].link = url
-        }
+/// Text with its web and mail addresses as links.
+func linkified(_ string: String) -> AttributedString {
+    var result = AttributedString(string)
+    guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
         return result
     }
+    for match in detector.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
+        guard let url = match.url, let range = Range(match.range, in: result) else { continue }
+        result[range].link = url
+    }
+    return result
 }
 
 extension View {
     /// Shows the event's details in a popover anchored to this view while `openBlock` is `id`.
     func detailPopover(id: String, openBlock: Binding<String?>, event: CalendarEvent, store: CalendarStore,
                        onEdit: @escaping (CalendarEvent) -> Void) -> some View {
-        modifier(DetailPopover(id: id, openBlock: openBlock, event: event, store: store, onEdit: onEdit))
+        blockPopover(id: id, openBlock: openBlock) { close in
+            EventDetailView(event: event, store: store, onEdit: onEdit, close: close)
+        }
+    }
+
+    /// Shows `detail` in a popover anchored to this view while `openBlock` is `id`. It is given a way to close itself.
+    func blockPopover(id: String, openBlock: Binding<String?>,
+                      @ViewBuilder detail: @escaping (_ close: @escaping () -> Void) -> some View) -> some View {
+        modifier(BlockPopover(id: id, openBlock: openBlock, detail: detail))
     }
 }
 
-struct DetailPopover: ViewModifier {
-    private static var lastClosed = Date.distantPast
+@MainActor
+enum PopoverClosing {
+    fileprivate static var last = Date.distantPast
     /// True right after a popover closes, which is when the click that closed it arrives elsewhere.
-    static var closedJustNow: Bool { Date().timeIntervalSince(lastClosed) < 0.4 }
+    static var wasJustNow: Bool { Date().timeIntervalSince(last) < 0.4 }
+}
 
+private struct BlockPopover<Detail: View>: ViewModifier {
     let id: String
     @Binding var openBlock: String?
-    let event: CalendarEvent
-    let store: CalendarStore
-    let onEdit: (CalendarEvent) -> Void
+    let detail: (_ close: @escaping () -> Void) -> Detail
 
     func body(content: Content) -> some View {
         let isPresented = Binding(get: { openBlock == id },
@@ -155,9 +165,7 @@ struct DetailPopover: ViewModifier {
         content
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { openBlock = id }
-            .onChange(of: isPresented.wrappedValue) { _, isOpen in if !isOpen { Self.lastClosed = Date() } }
-            .popover(isPresented: isPresented) {
-                EventDetailView(event: event, store: store, onEdit: onEdit) { isPresented.wrappedValue = false }
-            }
+            .onChange(of: isPresented.wrappedValue) { _, isOpen in if !isOpen { PopoverClosing.last = Date() } }
+            .popover(isPresented: isPresented) { detail { isPresented.wrappedValue = false } }
     }
 }

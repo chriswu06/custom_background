@@ -23,7 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let geometry = WeekGeometry(calendar: .current)
         if demo {
-            let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry)
+            let tasks = TaskStore(service: DemoTaskService(now: Date(), geometry: geometry), geometry: geometry)
+            let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry,
+                                      tasks: tasks)
             if let snapshotPath {
                 Task { await Snapshot.write(store: store, to: snapshotPath) }
                 return
@@ -79,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Points the overlay at another account's calendar, or at none after signing out.
     private func use(_ store: CalendarStore?) {
         store?.hiddenCalendarIDs = settings.hiddenCalendarIDs
+        store?.tasks?.hiddenListIDs = settings.hiddenTaskListIDs
         controller?.store = store
         // These windows belong to the previous store.
         auxWindows.close(id: "editor")
@@ -109,6 +112,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                               matchingPolicy: .nextTime) ?? Date()
                 self?.showEditor(store: store, draft: .new(start: start, calendarID: calendar.id), original: nil)
             },
+            editTask: { [weak self] task in
+                guard let tasks = store.tasks else { return }
+                self?.showTaskEditor(store: tasks, draft: TaskDraft(task: task, calendar: store.geometry.calendar),
+                                     original: task)
+            },
+            newTask: { [weak self] in
+                guard let tasks = store.tasks, let list = tasks.lists.first else { return }
+                self?.showTaskEditor(store: tasks, draft: TaskDraft(day: Date(), listID: list.id), original: nil)
+            },
             commitDrag: { event, start, end in Self.commitDrag(event, start: start, end: end, store: store) })
     }
 
@@ -138,6 +150,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      close: { [weak self] in self?.auxWindows.close(id: "editor") })
         auxWindows.show(id: "editor", title: original == nil ? "New Event" : "Edit Event",
                         size: CGSize(width: 460, height: 560), content: editor)
+    }
+
+    private func showTaskEditor(store: TaskStore, draft: TaskDraft, original: GoogleTask?) {
+        if editorHasEdits, auxWindows.reveal(id: "editor") { return }
+        editorHasEdits = false
+        let editor = TaskEditorView(draft: draft, original: original, store: store,
+                                    onEdited: { [weak self] in self?.editorHasEdits = true },
+                                    close: { [weak self] in self?.auxWindows.close(id: "editor") })
+        auxWindows.show(id: "editor", title: original == nil ? "New Task" : "Edit Task",
+                        size: CGSize(width: 460, height: 400), content: editor)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

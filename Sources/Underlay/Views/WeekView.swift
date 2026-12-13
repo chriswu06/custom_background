@@ -8,6 +8,8 @@ struct WeekActions {
     var editEvent: (CalendarEvent) -> Void = { _ in }
     /// `nil` opens a blank editor (from the header's "+").
     var newEvent: (Date?) -> Void = { _ in }
+    var editTask: (GoogleTask) -> Void = { _ in }
+    var newTask: () -> Void = {}
     /// The event's new start and end; for an all-day event the end is exclusive.
     var commitDrag: (CalendarEvent, Date, Date) -> Void = { _, _, _ in }
 
@@ -18,6 +20,8 @@ enum WeekMetrics {
     static let hourHeight: CGFloat = 48
     static let gutterWidth: CGFloat = 44
     static let allDayRowHeight: CGFloat = 20
+    /// More rows than this scroll, so that the hours below stay usable.
+    static let maxAllDayRows = 6
     static let sidePadding: CGFloat = 12
     static let initialHour = 7
     /// Space above each hour's line inside its row, so that scrolling a row to the top shows its
@@ -41,6 +45,8 @@ struct WeekView: View {
         VStack(spacing: 0) {
             if let banner = store.banner {
                 ErrorBannerView(message: banner) { store.dismissBanner() }
+            } else if let tasks = store.tasks, let banner = tasks.banner {
+                ErrorBannerView(message: banner) { tasks.dismissBanner() }
             }
             header(days: days)
             GeometryReader { proxy in
@@ -49,7 +55,7 @@ struct WeekView: View {
                     dayLabels(days: days, dayWidth: dayWidth)
                     AllDayRowView(store: store, events: events, days: days, dayWidth: dayWidth,
                                   geometry: geometry, isInteractive: isInteractive, onEdit: actions.editEvent,
-                                  onDrop: actions.commitDrag)
+                                  onDrop: actions.commitDrag, onEditTask: actions.editTask)
                     Divider().opacity(0.4)
                     TimeGridView(store: store, events: events, days: days, dayWidth: dayWidth,
                                  geometry: geometry, isInteractive: isInteractive, onEdit: actions.editEvent,
@@ -76,13 +82,29 @@ struct WeekView: View {
             .opacity(isInteractive ? 1 : 0)
             Text(rangeText(days: days)).font(.title3.weight(.semibold)).padding(.leading, 6)
             Spacer()
-            Button { actions.newEvent(nil) } label: { Image(systemName: "plus") }
-                .help("New event")
+            addButton
                 .opacity(isInteractive ? 1 : 0)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, WeekMetrics.sidePadding)
         .padding(.vertical, 8)
+    }
+
+    @ViewBuilder private var addButton: some View {
+        if store.tasks?.access == .on {
+            Menu {
+                Button("New Event") { actions.newEvent(nil) }
+                Button("New Task") { actions.newTask() }
+            } label: {
+                Image(systemName: "plus")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("New event or task")
+        } else {
+            Button { actions.newEvent(nil) } label: { Image(systemName: "plus") }.help("New event")
+        }
     }
 
     private func rangeText(days: [Date]) -> String {

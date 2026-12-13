@@ -22,6 +22,11 @@ enum Prompts {
         }
     }
 
+    static func deleteAssignedTask() -> Bool {
+        ask("Delete this assigned task?", message: "The original in Google Docs or Chat is deleted too.",
+            buttons: ["Delete", "Cancel"]) == 0
+    }
+
     /// The index of the clicked button.
     private static func ask(_ title: String, message: String, buttons: [String]) -> Int {
         let alert = NSAlert()

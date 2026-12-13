@@ -13,6 +13,7 @@ final class AuxWindows {
             panel = existing
             panel.title = title
             panel.contentView = NSHostingView(rootView: content)
+            panel.setContentSize(size)
         } else {
             panel = NSPanel(contentRect: CGRect(origin: .zero, size: size),
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)

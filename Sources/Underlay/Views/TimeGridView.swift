@@ -83,7 +83,7 @@ struct TimeGridView: View {
 
     private func openSlot(at location: CGPoint) {
         // A click that closes an open popover only closes it.
-        guard location.x >= gutter, dayWidth > 0, !DetailPopover.closedJustNow else { return }
+        guard location.x >= gutter, dayWidth > 0, !PopoverClosing.wasJustNow else { return }
         onNewEvent(geometry.slotStart(weekStart: store.weekStart, dayIndex: Int((location.x - gutter) / dayWidth),
                                       y: location.y, hourHeight: hourHeight))
     }

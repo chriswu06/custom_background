@@ -98,8 +98,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     @objc private func openCalendars() {
         guard let store = controller.store else { return }
-        auxWindows.show(id: "calendars", title: "Calendars", size: CGSize(width: 340, height: 380),
-                        content: CalendarsView(store: store, settings: settings))
+        auxWindows.show(id: "calendars", title: "Calendars", size: CalendarsView.size,
+                        content: CalendarsView(store: store, settings: settings, account: account))
     }
 
     @objc private func openSettings() {

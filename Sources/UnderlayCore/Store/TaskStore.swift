@@ -46,8 +46,8 @@ public final class TaskStore {
     /// Tasks of the lists that are on: open ones first, then in Google's order.
     public var visibleTasks: [GoogleTask] {
         let order = Dictionary(lists.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        func key(_ task: GoogleTask) -> (Int, Int, String) {
-            (task.isCompleted ? 1 : 0, order[task.listID] ?? .max, task.position ?? "")
+        func key(_ task: GoogleTask) -> (Int, Int, String, String) {
+            (task.isCompleted ? 1 : 0, order[task.listID] ?? .max, task.position ?? "", task.taskID)
         }
         return tasks.filter { !hiddenListIDs.contains($0.listID) }.sorted { key($0) < key($1) }
     }
