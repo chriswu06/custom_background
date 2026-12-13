@@ -47,7 +47,7 @@ public struct NoticePreferences: Codable, Equatable, Sendable {
 /// Something worth telling. Its text is never logged or saved by Underlay.
 public struct Notice: Identifiable, Equatable, Sendable {
     /// What a click opens.
-    public enum Target: Equatable, Sendable {
+    public enum Target: Equatable, Codable, Sendable {
         /// The calendar, in the week of this day.
         case day(Date)
         /// `item` is the panel's own name for the thing in it, such as a tab.
@@ -69,5 +69,17 @@ public struct Notice: Identifiable, Equatable, Sendable {
         self.body = body
         self.date = date
         self.target = target
+    }
+}
+
+extension Notice.Target {
+    private static let key = "target"
+
+    /// For a notification of macOS, which can outlive this run of Underlay.
+    public var userInfo: [String: Any] { (try? JSONEncoder().encode(self)).map { [Self.key: $0] } ?? [:] }
+
+    public init?(userInfo: [AnyHashable: Any]) {
+        guard let data = userInfo[Self.key] as? Data, let target = try? JSONDecoder().decode(Self.self, from: data) else { return nil }
+        self = target
     }
 }

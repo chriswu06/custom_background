@@ -19,6 +19,8 @@ final class ClaudePanel: PanelContent {
     func focus() { model.focus() }
     func didShow() { model.didShow() }
     func didHide() { model.didHide() }
+    func reveal(_ item: String) { model.reveal(session: item) }
+    func isShowing(_ item: String) -> Bool { model.isShowing(session: item) }
     var runningWork: String? { model.runningWork }
     func shutDown() { model.shutDown() }
 }

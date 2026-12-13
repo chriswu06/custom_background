@@ -44,6 +44,13 @@ Shortcuts. Settings → Panels turns panels on and off and sorts them.
 | Claude | Chat, and the list of your Claude Code sessions | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
 
+## Notifications
+
+The bell beside the panel icons lists what Underlay noticed: events that start soon, tasks due today, long commands that
+ended in the Terminal panel, and Claude Code sessions that are done or need you. Song changes can be added. Each kind can also
+show a Mac alert; Settings → Notifications has the switches. If you turn off the Calendar app's own alerts in favor of these, let
+Underlay launch at login, as it only announces things while it runs.
+
 ## Connecting Google
 
 1. In the [Google Cloud Console](https://console.cloud.google.com), make a project, and turn on the **Google Calendar API** and the

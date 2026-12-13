@@ -10,6 +10,9 @@ final class TerminalTabs {
         fileprivate(set) var session: TerminalSession
         /// Set if the shell ended before it could be used.
         fileprivate(set) var failure: TerminalExit?
+        /// Names the tab in notices, also in those that stay behind in macOS when Underlay quits.
+        @ObservationIgnored let noticeItem = UUID().uuidString
+        @ObservationIgnored fileprivate var commands = CommandWatch()
 
         fileprivate init(id: Int, session: TerminalSession) {
             self.id = id
@@ -20,6 +23,8 @@ final class TerminalTabs {
     private(set) var list = TabList<Int>()
     /// Called when other terminals are open, or another one is selected.
     @ObservationIgnored var onChange: () -> Void = {}
+    /// Called when a command that took long has ended.
+    @ObservationIgnored var onCommandEnd: (Tab, _ program: String, Duration) -> Void = { _, _, _ in }
 
     private var tabs: [Int: Tab] = [:]
     @ObservationIgnored private var lastID = 0
@@ -79,6 +84,7 @@ final class TerminalTabs {
         guard tab.failure != nil else { return }
         tab.session = makeSession(id: tab.id)
         tab.failure = nil
+        tab.commands = CommandWatch()
         onChange()
         tab.session.start()
         tab.session.focus()
@@ -109,7 +115,13 @@ final class TerminalTabs {
     private func makeSession(id: Int) -> TerminalSession {
         let session = TerminalSession(command(), openLink: openLink)
         session.onExit = { [weak self] in self?.shellEnded(id, $0) }
+        session.onActivity = { [weak self] in self?.checkCommand(id) }
         return session
+    }
+
+    private func checkCommand(_ id: Int) {
+        guard let tab = tabs[id], let (program, duration) = tab.commands.update(running: tab.session.runningProgram) else { return }
+        onCommandEnd(tab, program, duration)
     }
 
     private func shellEnded(_ id: Int, _ exit: TerminalExit) {

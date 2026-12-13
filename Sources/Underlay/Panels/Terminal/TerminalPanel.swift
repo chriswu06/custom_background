@@ -26,7 +26,21 @@ final class TerminalPanel: PanelContent {
         root.install(header: TerminalHeader(tabs: tabs, overlay: context.overlay), notice: TerminalNotice(tabs: tabs))
         root.onKey = { [weak self] in self?.handleKey($0) ?? false }
         tabs.onChange = { [weak self] in self?.showSelectedTab() }
+        tabs.onCommandEnd = { [weak self] in self?.announce($0, $1, $2) }
     }
+
+    private func announce(_ tab: TerminalTabs.Tab, _ program: String, _ duration: Duration) {
+        let folder = tab.session.folder.map { ($0.path as NSString).abbreviatingWithTildeInPath }
+        context.notify(Notice(id: "terminal/\(tab.noticeItem)", kind: .terminal, title: "“\(program)” finished",
+                              body: ["After \(durationText(duration))", folder].compactMap(\.self).joined(separator: " · "),
+                              date: .now, target: .panel(.terminal, item: tab.noticeItem)))
+    }
+
+    func reveal(_ item: String) {
+        if let tab = tabs.all.first(where: { $0.noticeItem == item }) { tabs.select(tab) }
+    }
+
+    func isShowing(_ item: String) -> Bool { tabs.selected?.noticeItem == item }
 
     static func settingsView(context: PanelContext) -> AnyView? { AnyView(TerminalSettingsView()) }
 

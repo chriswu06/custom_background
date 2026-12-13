@@ -5,7 +5,7 @@ import UnderlayCore
 @MainActor @Observable
 final class SettingsModel {
     enum Page: String, CaseIterable, Identifiable {
-        case account, appearance, shortcuts, panels, permissions, general
+        case account, appearance, shortcuts, panels, notifications, permissions, general
 
         var id: Self { self }
         var title: String { rawValue.capitalized }
@@ -16,6 +16,7 @@ final class SettingsModel {
             case .appearance: "circle.lefthalf.filled"
             case .shortcuts: "keyboard"
             case .panels: "square.grid.2x2"
+            case .notifications: "bell"
             case .permissions: "lock.shield"
             case .general: "gearshape"
             }
@@ -28,15 +29,19 @@ final class SettingsModel {
     /// Nil in demo mode.
     @ObservationIgnored let account: AccountSession?
     @ObservationIgnored let controller: OverlayController
+    @ObservationIgnored let alerts: MacAlerts
+    @ObservationIgnored let sources: NoticeSources
     @ObservationIgnored private let hotKey: HotKey
     /// Called when weeks, dates or times should look different.
     @ObservationIgnored private let onCalendarChange: () -> Void
 
-    init(settings: AppSettings, account: AccountSession?, controller: OverlayController, hotKey: HotKey,
-         onCalendarChange: @escaping () -> Void) {
+    init(settings: AppSettings, account: AccountSession?, controller: OverlayController, alerts: MacAlerts, sources: NoticeSources,
+         hotKey: HotKey, onCalendarChange: @escaping () -> Void) {
         self.settings = settings
         self.account = account
         self.controller = controller
+        self.alerts = alerts
+        self.sources = sources
         self.hotKey = hotKey
         self.onCalendarChange = onCalendarChange
         theme = settings.theme
@@ -46,6 +51,8 @@ final class SettingsModel {
         shortcuts = settings.shortcuts
         panelOrder = PanelList.completed(settings.panelOrder)
         disabledPanels = settings.disabledPanels
+        notices = Dictionary(uniqueKeysWithValues: NoticeKind.allCases.map { ($0, settings.noticePreferences($0)) })
+        eventLead = settings.eventLead
         isHotKeyTaken = !hotKey.isRegistered
         applyTheme()
     }
@@ -151,5 +158,24 @@ final class SettingsModel {
         }
         settings.disabledPanels = disabledPanels
         controller.host.reload()
+        sources.update()
+    }
+
+    // MARK: Notifications
+
+    private var notices: [NoticeKind: NoticePreferences]
+    var eventLead: Int { didSet { settings.eventLead = eventLead; sources.update() } }
+
+    func isOffered(_ kind: NoticeKind) -> Bool { panels.contains(kind.panel) && isOn(kind.panel) }
+
+    func notices(_ kind: NoticeKind) -> NoticePreferences { notices[kind] ?? kind.standard }
+
+    func setNotices(_ kind: NoticeKind, _ part: WritableKeyPath<NoticePreferences, Bool>, _ isOn: Bool) {
+        var preferences = notices(kind)
+        preferences[keyPath: part] = isOn
+        notices[kind] = preferences
+        settings.setNoticePreferences(preferences, for: kind)
+        sources.update()
+        if isOn, preferences.isOn, preferences.asAlert, part != \.inFeed { Task { await alerts.askIfNeeded() } }
     }
 }

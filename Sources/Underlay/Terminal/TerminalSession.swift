@@ -19,6 +19,9 @@ final class TerminalSession: Identifiable {
     /// The program ended by itself. What it left in the background may go on, as usual. Not called after `terminate()` or `endAll`.
     @ObservationIgnored var onExit: ((TerminalExit) -> Void)?
 
+    /// Called a moment after there was output. What is running may have changed.
+    @ObservationIgnored var onActivity: (() -> Void)?
+
     /// Text size and the like. A change applies at once.
     @ObservationIgnored var preferences: TerminalPreferences {
         didSet { if preferences != oldValue { surface.apply(preferences, replacing: oldValue) } }
@@ -45,7 +48,10 @@ final class TerminalSession: Identifiable {
         surface.terminal.terminalDelegate = events
         surface.terminal.onExit = { [weak self] in self?.ended(code: $0) }
         surface.terminal.onInput = { [weak self] in self?.hadInput = true }
-        surface.terminal.setProcessOutputHandler(OutputWatch { [weak self] in self?.refreshFolder() }.batch)
+        surface.terminal.setProcessOutputHandler(OutputWatch { [weak self] in
+            self?.refreshFolder()
+            self?.onActivity?()
+        }.batch)
     }
 
     deinit {
@@ -118,6 +124,7 @@ final class TerminalSession: Identifiable {
         processes = nil
         isRunning = false
         onExit = nil
+        onActivity = nil
     }
 
     private func ended(code: Int32?) {

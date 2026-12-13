@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let snapshotPath: String?
     private let settings = AppSettings()
     private let auxWindows = AuxWindows()
+    private let notices: NoticeCenter
+    private var alerts: MacAlerts?
+    private var sources: NoticeSources?
     private var account: AccountSession?
     private var controller: OverlayController?
     private var menuBar: MenuBarController?
@@ -17,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     init(demo: Bool, snapshotPath: String? = nil) {
         self.demo = demo
         self.snapshotPath = snapshotPath
+        notices = NoticeCenter { [settings] in settings.offeredNotices($0) }
         super.init()
     }
 
@@ -55,12 +59,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func startOverlay(content: (OverlayState) -> AnyView) {
         NSApp.mainMenu = EditMenu.make()
-        let controller = OverlayController(settings: settings, isDemo: demo,
-                                           openPanelSettings: { [weak self] in self?.showSettings(page: .panels) },
+        let controller = OverlayController(settings: settings, notices: notices, isDemo: demo,
+                                           openSettings: { [weak self] in self?.showSettings(page: $0) },
                                            calendar: content)
         self.controller = controller
+        let alerts = MacAlerts(isDemo: demo) { [weak controller] in controller?.open($0) }
+        self.alerts = alerts
+        notices.alert = { alerts.show($0) }
+        let sources = NoticeSources(settings: settings, center: notices, context: controller.host.context)
+        self.sources = sources
+        if demo { NoticeSources.examples(now: .now).forEach(notices.post) }
         let hotKey = HotKey(settings.shortcuts[.cycle]) { [weak controller] in controller?.cycle() }
-        settingsModel = SettingsModel(settings: settings, account: account, controller: controller, hotKey: hotKey,
+        settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
+                                      sources: sources, hotKey: hotKey,
                                       onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
         menuBar = MenuBarController(controller: controller, hotKey: hotKey, account: account,
                                     onSignIn: { [weak self] in self?.showSignIn() },
@@ -86,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store?.hiddenCalendarIDs = settings.hiddenCalendarIDs
         store?.tasks?.hiddenListIDs = settings.hiddenTaskListIDs
         controller?.store = store
+        sources?.use(store, problem: account?.message)
         // It belongs to the previous store.
         auxWindows.close(id: "editor")
         if store == nil { showSignIn() } else { auxWindows.close(id: "signin") }

@@ -3,7 +3,7 @@ import UnderlayCore
 
 /// The Spotify app on this Mac. Nothing here starts it but `launch`.
 struct LocalSpotify: SpotifyAppControl {
-    private static let bundleID = "com.spotify.client"
+    static let bundleID = "com.spotify.client"
     /// Every event waits for an answer, and the first one for the user's permission, so never on the main thread.
     private static let queue = DispatchQueue(label: "local.underlay.spotify")
 
@@ -42,6 +42,9 @@ struct LocalSpotify: SpotifyAppControl {
         }
     }
 
+    /// What the app tells every other one when it plays something else. Its `userInfo` describes the song.
+    static let playerChanged = Notification.Name("com.spotify.client.PlaybackStateChanged")
+
     /// Starts Spotify without bringing it to the front.
     @MainActor static func launch() {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
@@ -59,7 +62,7 @@ struct LocalSpotify: SpotifyAppControl {
             self.changed = changed
             super.init()
             DistributedNotificationCenter.default().addObserver(
-                self, selector: #selector(playerChanged), name: .init("com.spotify.client.PlaybackStateChanged"), object: nil,
+                self, selector: #selector(playerChanged), name: LocalSpotify.playerChanged, object: nil,
                 suspensionBehavior: .deliverImmediately) // Underlay is hardly ever the active app
             for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
                 NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appsChanged), name: name, object: nil)

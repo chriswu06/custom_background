@@ -28,6 +28,13 @@ protocol PanelContent: AnyObject {
     func didShow()
     func didHide()
 
+    /// Shows one thing in the panel, such as a tab, after a click on a notice about it. The panel is on screen.
+    /// `item` is what the panel gave the notice; it may be gone by now.
+    func reveal(_ item: String)
+
+    /// Whether the panel would have this thing in view when it is on screen, so that no notice about it is needed.
+    func isShowing(_ item: String) -> Bool
+
     /// What would be lost by ending the panel, as a sentence such as "2 terminal tabs are still
     /// running.", or nil. The user is asked before quitting or turning the panel off.
     var runningWork: String? { get }
@@ -45,6 +52,8 @@ extension PanelContent {
     var usesArrowKeys: Bool { false }
     func didShow() {}
     func didHide() {}
+    func reveal(_ item: String) {}
+    func isShowing(_ item: String) -> Bool { false }
     var runningWork: String? { nil }
     func shutDown() {}
     static func settingsView(context: PanelContext) -> AnyView? { nil }
@@ -62,6 +71,8 @@ struct PanelContext {
     let openSettings: () -> Void
     /// Goes to the calendar, on the week of this day.
     let showCalendar: (Date) -> Void
+    /// Announces something, unless the user is looking at it.
+    let notify: (Notice) -> Void
 }
 
 /// Every panel but the calendar.

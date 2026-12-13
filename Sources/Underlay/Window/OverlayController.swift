@@ -29,7 +29,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         didSet { applyVisibility(from: oldValue) }
     }
 
-    init(settings: AppSettings, isDemo: Bool, openPanelSettings: @escaping () -> Void,
+    init(settings: AppSettings, notices: NoticeCenter, isDemo: Bool, openSettings: @escaping (SettingsModel.Page) -> Void,
          calendar: (OverlayState) -> AnyView) {
         self.settings = settings
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
@@ -37,13 +37,18 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var showTranslucent: () -> Void = {}
         var select: (PanelID) -> Void = { _ in }
         var showCalendar: (Date) -> Void = { _ in }
+        var notify: (Notice) -> Void = { _ in }
+        var openTarget: (Notice.Target) -> Void = { _ in }
         let state = OverlayState()
         let calendarView = NSHostingView(rootView: calendar(state))
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
-                                               openSettings: openPanelSettings, showCalendar: { showCalendar($0) }),
-                         calendar: calendarView, select: { select($0) })
+                                               openSettings: { openSettings(.panels) }, showCalendar: { showCalendar($0) },
+                                               notify: { notify($0) }),
+                         calendar: calendarView,
+                         notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications) }),
+                         select: { select($0) })
         super.init()
         showTranslucent = { [weak self] in
             guard let self, visibility == .front else { return }
@@ -54,6 +59,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
             self?.store?.show(weekOf: date)
             self?.open(.calendar)
         }
+
+        notify = { [weak self] notice in
+            if self?.host.isShowing(notice.target) != true { notices.post(notice) }
+        }
+        openTarget = { [weak self] in self?.open($0) }
 
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
@@ -93,6 +103,16 @@ final class OverlayController: NSObject, NSWindowDelegate {
     func open(_ id: PanelID) {
         settings.lastPanel = id
         if visibility == .front { host.showFront(id) } else { visibility = .front }
+    }
+
+    /// Goes to what a notice is about.
+    func open(_ target: Notice.Target) {
+        switch target {
+        case .day(let date): host.context.showCalendar(date)
+        case .panel(let id, let item):
+            open(id)
+            if let item { host.reveal(item, in: id) }
+        }
     }
 
     func setOpacity(_ value: Double) {

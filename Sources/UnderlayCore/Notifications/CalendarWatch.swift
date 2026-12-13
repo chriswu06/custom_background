@@ -1,13 +1,14 @@
 import Foundation
+import Observation
 
 /// Announces events before they start and the day's tasks once, whatever the overlay shows and also while it is
 /// invisible.
-@MainActor
+@MainActor @Observable
 public final class CalendarWatch {
     /// What keeps reminders from being complete, for the settings page.
     public private(set) var problem: String?
 
-    private let store: CalendarStore
+    @ObservationIgnored private var store: CalendarStore
     private let settings: AppSettings
     private let post: (Notice) -> Void
     private let now: () -> Date
@@ -19,14 +20,14 @@ public final class CalendarWatch {
     /// Until a day without tasks, or one that couldn't be loaded, is looked at again.
     private static let taskPause: TimeInterval = 900, taskRetryPause: TimeInterval = 300
 
-    private var reminders: CalendarReminders
+    @ObservationIgnored private var reminders: CalendarReminders
     /// Kept when Google can't be reached.
-    private var events: [CalendarEvent] = []
-    private var lastAnswer: Date?
-    private var failures = 0
-    private var nextTaskLook = Date.distantPast
-    private var loop: Task<Void, Never>?
-    private var nextRing: Task<Void, Never>?
+    @ObservationIgnored private var events: [CalendarEvent] = []
+    @ObservationIgnored private var lastAnswer: Date?
+    @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var nextTaskLook = Date.distantPast
+    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var nextRing: Task<Void, Never>?
 
     public init(store: CalendarStore, settings: AppSettings, post: @escaping (Notice) -> Void, now: @escaping () -> Date = Date.init) {
         self.store = store
@@ -34,6 +35,17 @@ public final class CalendarWatch {
         self.post = post
         self.now = now
         reminders = CalendarReminders(startedAt: now())
+    }
+
+    /// Goes on with another sign-in's calendar. What was announced stays known, as it may be the same account.
+    public func use(_ store: CalendarStore) {
+        guard store !== self.store else { return }
+        let wasRunning = loop != nil
+        stop()
+        self.store = store
+        events = []
+        (failures, problem, nextTaskLook) = (0, nil, .distantPast)
+        if wasRunning { start() }
     }
 
     public func start() {
@@ -81,7 +93,10 @@ public final class CalendarWatch {
     /// Gets the coming events, and the day's tasks if they haven't been announced.
     func load() async {
         do {
-            events = try await store.upcoming(hours: Self.hoursAhead)
+            let store = store
+            let coming = try await store.upcoming(hours: Self.hoursAhead)
+            guard store === self.store else { return }
+            events = coming
             lastAnswer = now()
             failures = 0
             problem = nil

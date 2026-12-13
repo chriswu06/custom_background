@@ -21,6 +21,7 @@ struct SettingsView: View {
                 case .appearance: AppearancePage(model: model)
                 case .shortcuts: ShortcutsPage(model: model)
                 case .panels: PanelsPage(model: model)
+                case .notifications: NotificationsPage(model: model)
                 case .permissions: PermissionsPage()
                 case .general: GeneralPage()
                 }

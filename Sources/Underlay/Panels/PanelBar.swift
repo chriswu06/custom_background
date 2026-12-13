@@ -35,9 +35,10 @@ extension PanelHeader where Controls == EmptyView {
     }
 }
 
-/// The panel icons and the handle that moves the window. The host draws it over every panel, in Front only.
+/// The panel icons, the bell and the handle that moves the window. The host draws it over every panel, in Front only.
 struct PanelBar: View {
     let overlay: OverlayState
+    let notices: NoticeFeed
     let select: (PanelID) -> Void
 
     var body: some View {
@@ -58,6 +59,7 @@ struct PanelBar: View {
                     .accessibilityAddTraits(id == overlay.panel ? .isSelected : [])
                 }
             }
+            NoticeBell(feed: notices, overlay: overlay)
             WindowDragHandle()
                 .frame(width: PanelMetrics.handleWidth, height: 24)
                 .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))

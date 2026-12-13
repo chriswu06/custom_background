@@ -63,6 +63,19 @@ import Testing
         #expect(watch.ring() == clock.now + 900)
     }
 
+    /// Signing in again makes a new store for the same calendar.
+    @Test func anotherStoreAnnouncesNothingTwice() async {
+        let (_, watch) = make(service([event("e1", clock.now + 300)]))
+        await watch.load()
+        _ = watch.ring()
+        watch.use(make(service([event("e1", clock.now + 300), event("e2", clock.now + 360)])).0)
+        _ = watch.ring()
+        #expect(posts.all.map(\.id) == ["event/e1"]) // the old account's events are gone
+        await watch.load()
+        _ = watch.ring()
+        #expect(posts.all.map(\.id) == ["event/e1", "event/e2"])
+    }
+
     @Test func eventsLoadedBeforeAreAnnouncedOffline() async {
         let service = service([event("e1", clock.now + 900)])
         let (_, watch) = make(service)

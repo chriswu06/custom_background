@@ -19,12 +19,12 @@ final class PanelHost {
 
     private var state: OverlayState { context.overlay }
 
-    init(settings: AppSettings, context: PanelContext, calendar: NSView, select: @escaping (PanelID) -> Void) {
+    init(settings: AppSettings, context: PanelContext, calendar: NSView, notices: NoticeFeed, select: @escaping (PanelID) -> Void) {
         self.settings = settings
         self.context = context
         self.calendar = calendar
         list = Self.list(settings)
-        bar = NSHostingView(rootView: PanelBar(overlay: context.overlay, select: select))
+        bar = NSHostingView(rootView: PanelBar(overlay: context.overlay, notices: notices, select: select))
         bar.sizingOptions = []
         bar.isHidden = true
         bar.translatesAutoresizingMaskIntoConstraints = false
@@ -102,6 +102,18 @@ final class PanelHost {
         ])
     }
 
+    // MARK: Notices
+
+    /// Whether the user is looking at this right now.
+    func isShowing(_ target: Notice.Target) -> Bool {
+        guard case .panel(let id, let item) = target, state.isInteractive, state.panel == id else { return false }
+        return item.map { panels[id]?.isShowing($0) ?? false } ?? true
+    }
+
+    func reveal(_ item: String, in id: PanelID) {
+        if state.panel == id { panels[id]?.reveal(item) }
+    }
+
     // MARK: The list
 
     private static func list(_ settings: AppSettings) -> PanelList {
@@ -122,8 +134,8 @@ final class PanelHost {
 
     private func updateState() {
         state.panels = list.ids
-        let icons = list.ids.count > 1 ? CGFloat(list.ids.count) * PanelMetrics.iconWidth : 0
-        state.barWidth = icons + PanelMetrics.handleWidth + PanelMetrics.sidePadding - 4
+        let icons = list.ids.count > 1 ? list.ids.count : 0
+        state.barWidth = CGFloat(icons + 1) * PanelMetrics.iconWidth + PanelMetrics.handleWidth + PanelMetrics.sidePadding - 4
         barWidth.constant = state.barWidth
     }
 

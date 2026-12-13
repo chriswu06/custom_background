@@ -23,6 +23,11 @@ final class ClaudeModel {
     private(set) var shownTerminal: SessionTerminal.ID? { didSet { updatePolling() } }
     private(set) var recentFolders: [URL]
 
+    /// Where the chat runs. Empty, so that no project's instructions or settings belong to it.
+    static func chatFolder(in folder: URL = ClientConfigStore.defaultDirectory) -> URL {
+        folder.appending(path: "Chat", directoryHint: .isDirectory)
+    }
+
     @ObservationIgnored weak var input: NSTextView?
     @ObservationIgnored private let context: PanelContext
     @ObservationIgnored private let memory: ClaudeMemory
@@ -47,8 +52,7 @@ final class ClaudeModel {
             folder = ClientConfigStore.defaultDirectory
             (memory, find) = (ClaudeMemory(.standard), ClaudeCommand.find)
         }
-        // Empty, so that no project's instructions or settings belong to the chat.
-        let chatFolder = folder.appending(path: "Chat", directoryHint: .isDirectory)
+        let chatFolder = Self.chatFolder(in: folder)
         let box = Box<ClaudeCommand>()
         chosenCommand = box
         recentFolders = memory.folders
@@ -163,6 +167,16 @@ final class ClaudeModel {
             open(ClaudeCommand.resume(id), name: session.name, folder: folder, session: id, isAttached: false)
         case .elsewhere: break
         }
+    }
+
+    /// After a click on a notice: its terminal if it is open here, or else the list, which tells where it runs.
+    func reveal(session id: ClaudeSession.ID) {
+        part = .sessions
+        show(terminals.first { $0.sessionID == id }?.id)
+    }
+
+    func isShowing(session id: ClaudeSession.ID) -> Bool {
+        part == .sessions && terminal(shownTerminal)?.sessionID == id
     }
 
     func stop(_ session: ClaudeSession) {

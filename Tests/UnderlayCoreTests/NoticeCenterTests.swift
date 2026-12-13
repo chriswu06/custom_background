@@ -68,4 +68,14 @@ import Testing
         #expect(center.entries.count == 100)
         #expect(center.entries.first?.id == "129" && center.newCount == 100)
     }
+
+    /// A Mac alert can be clicked after Underlay was quit, so what it opens travels with it.
+    @Test func whatAnAlertOpensSurvivesInIt() {
+        for target in [Notice.Target.day(Date(timeIntervalSince1970: 1_797_000_000)), .panel(.claude, item: "a-1"), .panel(.spotify, item: nil)] {
+            #expect(Notice.Target(userInfo: target.userInfo) == target)
+        }
+        #expect(Notice.Target(userInfo: [:]) == nil)
+        #expect(Notice.Target(userInfo: ["target": "nonsense"]) == nil)
+        #expect(Notice.Target(userInfo: ["target": Data("{}".utf8)]) == nil)
+    }
 }
