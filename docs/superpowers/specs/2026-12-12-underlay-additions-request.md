@@ -109,3 +109,6 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
   pumpkins). Suggested defaults: the season follows the date automatically, small animations along the top of the tab bar
   that never cover content or block clicks, paused when Underlay is Invisible to save battery, and a switch in Settings →
   Appearance to turn them off or pick a season.
+- A Clipboard tab listing everything he's copied, which he can scroll through, select items to delete, and copy any item
+  again. Defaults I'd suggest unless you see a problem: stored only on his Mac; skip anything marked concealed or transient
+  (password managers mark these); a cap on how many items are kept; a pause switch and Clear All.

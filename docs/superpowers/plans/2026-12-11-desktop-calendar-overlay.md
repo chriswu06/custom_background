@@ -889,6 +889,7 @@ After the merge, in this order. Parts 8 and 9 are built in parallel, one agent a
 - [ ] Part 8: Journal panel (one local file per day, beside that day's calendar)
 - [ ] Part 9: Photos panel (viewer for the Photos library)
 - [ ] Part 9b: seasonal decorations on the panel tabs, after Part 7 (both change the row with the tabs)
+- [ ] Part 9c: Clipboard panel (history of what was copied; check macOS's clipboard permission first)
 - [ ] Part 10: Messages panel (trial of reactions and edits first), with its notifications
 - [ ] Part 11: Calls panel (trial first), with missed-call notifications
 - [ ] Part 12: in-app updates and the GitHub release
