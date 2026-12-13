@@ -882,6 +882,11 @@ Parts 3–6 and 6b–6d are built in parallel, one agent and git worktree each, 
 - [ ] Part 6b: Notes panel, with General and Coding lists (file format: `docs/notes-format.md`)
 - [ ] Part 6c: Spotify panel (the app's scripting first, then the Web API, lyrics from LRCLIB)
 - [ ] Part 6d: graphing calculator panel
-- [ ] Part 6e: Underlay's own notifications: feed and Mac alerts, switches per kind (after the panels are merged)
-- [ ] Part 7: Messages panel (trial of reactions and edits first)
-- [ ] Part 8: in-app updates and the GitHub release
+After the merge, one after another, in this order:
+
+- [ ] Part 7: Underlay's own notifications: feed and Mac alerts, switches per kind; Mac alerts for Calendar and Messages start on
+- [ ] Part 8: Journal panel (one local file per day, beside that day's calendar)
+- [ ] Part 9: Photos panel (viewer for the Photos library)
+- [ ] Part 10: Messages panel (trial of reactions and edits first), with its notifications
+- [ ] Part 11: Calls panel (trial first), with missed-call notifications
+- [ ] Part 12: in-app updates and the GitHub release

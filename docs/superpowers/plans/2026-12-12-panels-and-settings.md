@@ -16,7 +16,7 @@
 - ← / → switch only while nothing is being typed in. ⌃⌥← / ⌃⌥→ always switch. Both pairs and ⌥⌘K can be changed.
 - Front opens with nothing focused. Return or a click starts typing. Esc leaves Front only when nothing is focused.
 - Settings pages: Account, Appearance, Shortcuts, Panels, Permissions, General.
-- Nothing is offered that does not work yet: unbuilt panels are not listed, and "check for updates" waits for Part 8.
+- Nothing is offered that does not work yet: unbuilt panels are not listed, and "check for updates" waits for Part 12.
 
 ## Review Focus
 

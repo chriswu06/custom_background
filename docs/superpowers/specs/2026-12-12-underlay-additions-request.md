@@ -96,3 +96,11 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
   switch in Settings, with separate toggles for the in-app feed and Mac alerts. To avoid duplicates with the original
   apps, Mac alerts for Calendar and Messages start off, and Settings explains that the user can turn off the original
   app's alerts in System Settings > Notifications if they prefer Underlay's.
+- Four more approved additions:
+  1. Notifications: the user wants only Underlay's notifications. He'll turn off the macOS notifications for Messages and
+     Calendar himself, so make Underlay's own Mac alerts for Calendar and Messages default to on (not off).
+  2. Photos tab: a viewer for his photos.
+  3. Journal tab: one entry per day, stored locally on his Mac as files, shown alongside that day's calendar. Nothing goes
+     to a server.
+  4. Calls tab: recent and missed calls, one-click to start a call (handed off to FaceTime; phone calls via his iPhone),
+     and missed-call notifications in Underlay's feed.

@@ -7,8 +7,8 @@ Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
 
-Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, notes, calculator, terminal,
-messages, VS Code, Claude and Spotify, one shortcut away. It should be installable by other people later.
+Underlay grows from a calendar on the desktop into one place to work from: calendar, journal, apps, notes, calculator,
+terminal, messages, calls, photos, VS Code, Claude and Spotify, one shortcut away. It should be installable by other people later.
 
 **Anti-goals:** the background calendar gets in the way of the desktop; a panel swallows keys the user is typing;
 it claims a Messages feature works when it does not; it stores message content or tokens of its own.
@@ -208,6 +208,54 @@ stay off it. Lists from Spotify have a link that opens the same thing in the Spo
 
 **Left out:** friend activity and DJ, which the API does not offer.
 
+### Photos
+
+Added 2026-12-12. What is marked † here and in the next two sections is the builder's choice.
+
+A viewer for the Photos library on this Mac, through Apple's PhotoKit. Looking only: it never changes, deletes, moves or
+uploads anything †.
+
+- A grid by date, newest at the bottom as in Photos †, and a list of albums, with Favorites, Videos and Screenshots †.
+- A click opens a photo large: zoom, pan, play videos and Live Photos †. While one is open, ← and → go to the previous and
+  next photo, since the panel has the focus then; ⌃⌥← / ⌃⌥→ still switch panels, and Esc goes back to the grid †.
+- "Show in Photos" opens the Photos app †. Drag a photo out to another app, or copy it †.
+- macOS asks once for access and lets the user choose all photos or only some. With only some, the panel says so.
+- If the library keeps its originals in iCloud, Photos itself downloads one when it is opened large; the panel shows the
+  progress. Small previews need no download.
+
+### Journal
+
+One entry per day, beside that day's calendar.
+
+- Left: the day's events and tasks, for looking; a click opens the calendar on that week †. Right: the entry, plain text
+  with simple Markdown †. Today is shown first; arrows and a small month calendar go to other days, where days with an
+  entry have a dot †.
+- It saves by itself while typing. Nothing typed is lost on switching panels or quitting.
+- **Files:** one per day, `~/Library/Application Support/Underlay/Journal/2026-12-12.md`, plain text that any editor can
+  open, readable by this user only †. That folder is on purpose not in Documents, which iCloud Drive may upload. A button shows
+  it in Finder. Changes made by another editor show up.
+- Nothing goes to a server: entries are not sent to Google, Claude or anyone, are not in the log or in notifications, and
+  the day's events are not copied into the file. (The user's own backups, such as Time Machine, do include it.)
+- A day without text has no file; emptying an entry moves its file to the Trash †.
+- It works without a Google account and offline; then only the calendar side is empty.
+
+### Calls
+
+Recent and missed calls, and starting one.
+
+- **List:** all calls or missed only, with name, number, kind (phone, FaceTime audio or video), direction, time and
+  length. Calls from the same person in a row are one line with a count †.
+- It reads the call history that macOS keeps on this Mac, opened read-only, which needs Full Disk Access, like Messages.
+  Names come from Contacts. Nothing is copied or stored. The format is Apple's own and undocumented, so a macOS
+  update can break it; then the list says so and starting calls still works. It also has the iPhone's calls only if the
+  iPhone and the Mac share them through the same Apple Account.
+- **Starting a call:** one click on a call, or on a person or number typed in the search field †. Underlay hands a
+  `facetime:`, `facetime-audio:` or `tel:` link to macOS, which opens FaceTime, or on macOS 26 the Phone app for audio and phone
+  calls. Phone calls go through the user's iPhone and need "Calls on Other Devices" to be on there. macOS may ask for
+  confirmation before it dials; that is not up to Underlay and is checked in the trial.
+- Underlay doesn't answer, carry, record or delete calls.
+- **Missed calls** are a notification kind of their own.
+
 ## Notifications
 
 Added 2026-12-12 at the user's request; built after the panels are merged. What is marked † is the builder's choice.
@@ -216,20 +264,25 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 
 | Kind | When | Kind | Feed | Mac alert |
 |---|---|---|---|---|
-| Calendar and Tasks | An event starts soon (10 minutes before, can be changed †; not for all-day or declined events †). Tasks due today, once a day as one entry †. | on | on | **off** |
-| Messages | A new text arrives | on | on | **off** |
+| Calendar and Tasks | An event starts soon (10 minutes before, can be changed †; not for all-day or declined events †). Tasks due today, once a day as one entry †. | on | on | on |
+| Messages | A new text arrives | on | on | on |
+| Calls | A call was missed | on | on | on † |
 | Terminal | A command that ran for 30 seconds or longer † ends, unless its tab is on screen † | on | on | on |
 | Claude | A session finishes or waits for the user | on | on | on |
 | Spotify | The song changes | **off** | on | off † |
 
 - **Settings:** a page of its own, Notifications †. Each kind has a switch, and below it separate toggles for the feed and
   for Mac alerts. A kind whose panel does not exist yet or is turned off is not offered †.
-- **Duplicates:** the original apps alert too, so Mac alerts for Calendar and Messages start off. The page explains that
-  whoever prefers Underlay's can turn off the original app's under System Settings → Notifications, with a button that
-  opens it. Underlay never changes that itself.
+- **Only Underlay's alerts:** the user wants these instead of the original apps', so Mac alerts for Calendar and Messages
+  start on (changed 2026-12-12; they were to start off). He turns off the original apps' own alerts himself under System
+  Settings → Notifications. The page explains this, has a button that opens it, and says that both alert until then.
+  Underlay never changes that setting itself.
+- **What that means:** with the original alerts off, nothing announces a text or an event while Underlay is not running,
+  is signed out or lacks Full Disk Access. So the page recommends launching at login, shows per kind whether it
+  works right now, and says what is missing †. A kind that stops working says so in the feed and as an alert †.
 - **Feed:** a bell beside the panel icons with the number of new entries † opens a list, newest first. A click opens the
   panel, and where possible the event, tab, session or conversation. Entries can be cleared one by one or all together.
-- The feed lives in memory and ends with Underlay †, so no message text is stored. A Mac alert does put its text into
+- The feed lives in memory and ends with Underlay †, so no message text is stored. Journal entries never appear in it. A Mac alert does put its text into
   macOS's own Notification Center; the page says so next to the Messages toggle †.
 - macOS asks once for permission, when the first Mac alert is due or a toggle is switched on †. If it was refused, the page
   says so and links to System Settings.
@@ -240,7 +293,7 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 
 ## Settings
 
-One window with six pages (a seventh, Notifications, comes with that part), replacing today's Calendars and Settings windows:
+One window with six pages (a seventh, Notifications, comes with that part; Permissions gains Photos and Contacts), replacing today's Calendars and Settings windows:
 **Account** (Google account, sign out, calendars), **Appearance** (light/dark/match, slider, 12/24-hour, week start),
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
 **Permissions** (Full Disk Access and Accessibility state, with a button that opens each), **General** (launch at login,
@@ -274,6 +327,11 @@ Each part gets its own task plan when it starts, and works on its own when it en
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
 3. **Apps, Notes, Calculator, Terminal, VS Code, Claude and Spotify, in parallel,** each by its own agent in its own git worktree, then merged
    and tested together. Claude starts once Terminal's terminal view exists.
-4. **Notifications** for the panels that exist by then.
-5. **Messages:** trial first, then reading and sending, then whatever the trial proved, and its notifications.
-6. **Updates and release:** Sparkle, GitHub release, setup guide.
+4. **Notifications** for the panels that exist by then: Calendar and Tasks, Terminal, Claude, Spotify.
+5. **Journal,** then **Photos.** Neither depends on anything else. Each starts with a few lines in the shared panel
+   interface: the journal needs a day from the calendar, a large photo needs the plain arrow keys.
+6. **Messages:** trial first, then reading and sending, then whatever the trial proved, and its notifications.
+7. **Calls,** with missed-call notifications. Right after Messages, because it shares Full Disk Access, the read-only
+   database reading and the names from Contacts. A short trial first: reading the list, and what macOS asks before dialing.
+8. **Updates and release:** Sparkle, GitHub release, setup guide. Photos and Contacts access can also be lost with an
+   unsigned update, like the other permissions.
