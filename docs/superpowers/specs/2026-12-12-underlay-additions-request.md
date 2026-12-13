@@ -56,3 +56,14 @@ Mode names in the request: Invisible = Hidden, Translucent = Desktop, Front = Fr
 3. Keep today's background look (the current blur material). The translucency slider still applies to Translucent, from 10%.
 4. New panel: Apps, for picking and opening apps on the Mac, in the panel list, its on/off and order settings, and the
    build order.
+
+## Later messages (same day)
+
+- Build the panels in parallel: once Parts 1 and 2 are done, build Terminal, Apps, VS Code and Claude at the same time,
+  each with its own agent in its own git worktree, then merge them and run the full tests. Claude can start once
+  Terminal's terminal view exists if it reuses it. Messages (trial first) and updates stay after that.
+- One more panel: Notes. It holds general notes plus code notes from every project in one list; clicking a code note
+  opens that file and line in VS Code. Store notes in one simple, documented notes file per project (for code notes)
+  plus one for general notes, because a separate VS Code extension project later will read and write the same format
+  to show sticky notes in the editor margin. Add Notes to the panel list, its settings, and the parallel panel batch.
+  The extension itself is not part of this project.

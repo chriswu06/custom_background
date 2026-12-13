@@ -1,13 +1,13 @@
 # Underlay additions: design
 
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
-widgets are never hidden, the blur stays, and there is an Apps panel). Request: `2026-12-12-underlay-additions-request.md`.
+widgets are never hidden, the blur stays, and there is an Apps panel). **Notes panel added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
 
-Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, terminal, messages, VS
-Code and Claude, one shortcut away. It should be installable by other people later.
+Underlay grows from a calendar on the desktop into one place to work from: calendar, apps, notes, terminal, messages,
+VS Code and Claude, one shortcut away. It should be installable by other people later.
 
 **Anti-goals:** the background calendar gets in the way of the desktop; a panel swallows keys the user is typing;
 it claims a Messages feature works when it does not; it stores message content or tokens of its own.
@@ -63,6 +63,19 @@ Order and on/off come from settings; the calendar is always there.
 A grid of the apps installed on the Mac (Applications folders of the system and the user) with their icons, and a
 search field. Clicking one, or Return on the selected search result, opens it and drops to Translucent so the app is
 in view. Apps that are running have a dot.
+
+### Notes
+
+One list of general notes and of the code notes from every known project, newest change first, with a search field and
+a filter (all, general, one project). Notes can be added, edited and deleted.
+
+- Clicking a code note opens its file at its line in the VS Code app and drops to Translucent. If the line has moved,
+  it is found by its text.
+- Storage is the format in `docs/notes-format.md`: one file per project, one for general notes. A separate VS Code
+  extension will use the same files, so the format is a contract. Changes made by other tools show up at once.
+- Projects are added in Settings → Panels, or by another tool through `projects.json`.
+- Until the extension exists, a code note is added in the panel by choosing the file and typing the line number.
+- Nothing is written to a project folder until a code note is added there.
 
 ### Terminal
 
@@ -126,9 +139,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
 1. **Window and modes:** names, background layer with click-through, slider from 10%, lock, on-screen snapping, reset,
    sign-in window.
 2. **Panels and settings:** panel switching, the settings window, custom shortcuts, appearance.
-3. **Apps** (the smallest panel, so it proves the switching).
-4. **Terminal.**
-5. **Claude** (reuses the terminal).
-6. **VS Code.**
-7. **Messages:** trial first, then reading and sending, then whatever the trial proved.
-8. **Updates and release:** Sparkle, GitHub release, setup guide.
+3. **Apps, Notes, Terminal, VS Code and Claude, in parallel,** each by its own agent in its own git worktree, then merged
+   and tested together. Claude starts once Terminal's terminal view exists.
+4. **Messages:** trial first, then reading and sending, then whatever the trial proved.
+5. **Updates and release:** Sparkle, GitHub release, setup guide.
