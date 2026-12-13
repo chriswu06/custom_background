@@ -85,6 +85,41 @@ Order and on/off come from settings; the calendar is always there.
   slightly denser header band with a hairline below it, a fine outline, a shadow, and the tabs in one rounded group with
   the chosen one filled in the accent color. Translucent looks as before.
 
+### Tab switcher
+
+Asked for on 2026-12-13. **Status: proposed, not approved yet.** What the user decided comes first; what is marked † is a proposal.
+
+**Decided:** a shortcut and a menu button open a wheel with 8 favorite tabs around the pointer or in the middle of the screen. Moving
+toward a slice and releasing, clicking, or 1 to 8 picks one; Esc closes it. A palette, opened by the same shortcut pressed twice
+or by its own, lists every tab, filters while typing, and Return opens the choice. The wheel starts with the 8 most used tabs. Tabs
+are pinned and swapped in Settings, and with "Add to wheel" and "Remove from wheel" in a tab's right-click menu. Pinned ones stay
+where they are. Both look see-through, like Front.
+
+**Proposed †**
+
+- **Where it works:** in every mode and over every app, in a small window of its own. Choosing a tab goes to Front on it. Esc, or a click
+  beside it, leaves everything as it was, the keyboard included.
+- **Shortcuts:** ⌥⇥ for the wheel, as it can be held with the left hand while the right one moves the pointer, and ⇧⌥⇥ for the palette. Both
+  can be changed in Settings.
+- **Hold or tap:** hold, move toward a slice, release: done. A release in the middle, or a short tap, leaves the wheel open for a click or
+  a number. Pressing the shortcut again while it is open turns it into the palette.
+- **Place:** the shortcut opens it around the pointer, moved in from the screen's edges where needed. The menu bar item and a button at the
+  left end of the tab icons open it in the middle of the screen.
+- **Palette:** tabs used last come first; ↑ ↓ move; a match at the start of a word comes before one inside it.
+- **Most used:** nothing counts this today, so counting starts with this part: a visit counts after two seconds, recent weeks count more, only
+  numbers per tab are kept, only on this Mac. Until then the wheel has the first 8 tabs of the row.
+- **Calm:** 1 is at the top and the numbers go clockwise. The choice changes at most once a day, and a tab that stays keeps its slice; a new one
+  takes the slice of the one that left.
+- **Removed** tabs don't come back by themselves. With 8 pinned, "Add to wheel" asks which one to replace.
+- **Tabs that are turned off** are in neither, but keep their pin. With fewer than 8 there are fewer slices.
+- **Settings → Panels** shows the wheel: drag to swap, click to pin or let go.
+- With Reduce Motion it appears without the short zoom. VoiceOver gets the palette's list.
+
+To watch when building it: saved shortcuts are read as a whole, so adding two must not reset the ones a user changed; the
+global shortcut code handles one key and no release yet.
+
+*Considered and not chosen:* drawing it inside the overlay. Simpler, but it would work only in Front, where the tabs are in view anyway.
+
 ### Apps
 
 A grid of the apps installed on the Mac (Applications folders of the system and the user) with their icons, and a

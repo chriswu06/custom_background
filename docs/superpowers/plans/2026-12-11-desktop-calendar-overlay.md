@@ -901,6 +901,8 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [x] Part 13: `code .` in Underlay's terminal opens the folder in the VS Code panel; `code --vscode .` is VS Code itself
 - [ ] Part 14: Gmail panel
 - [ ] Part 15: browser panel with back, forward and an address bar
+- [ ] Part 15b: tab switcher: a wheel with 8 favorites, and a search palette. Before the many new panels, because the row of
+  icons gets too long with them. Design: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
 - [ ] Part 16: more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
   (a short list from chosen sources, a few times a day, opens in the browser panel)
 - [ ] Part 17: Claude Duet's web version inside the Claude panel, with a switch
