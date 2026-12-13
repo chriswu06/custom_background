@@ -17,6 +17,7 @@ final class VSCodePage: NSObject {
     /// Blank windows the page opened, before it says where they should go.
     private var blankWindows: [WKWebView] = []
     private var lastCrash: Date?
+    private var hasPage = false
 
     /// VS Code reserves ⌘1 to ⌘9 and ⌥⌘← → for the browser unless the page is an app's window, which
     /// this one is.
@@ -104,7 +105,9 @@ extension VSCodePage: WKNavigationDelegate {
         let http = response.response as? HTTPURLResponse
         if response.isForMainFrame, let status = http?.statusCode, status >= 400 {
             decisionHandler(.cancel)
-            return onFailure("VS Code’s server answered with error \(status).")
+            let message = "VS Code’s server answered with error \(status)."
+            // A bad link must not take the editor away.
+            return hasPage ? onNotice(message) : onFailure(message)
         }
         let isAttachment = http?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") ?? false
         decisionHandler(isAttachment || !response.canShowMIMEType ? .download : .allow)
@@ -119,7 +122,9 @@ extension VSCodePage: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        guard webView === self.webView, let opened = webView.url.flatMap(VSCodeAddress.opened) else { return }
+        guard webView === self.webView else { return }
+        hasPage = true
+        guard let opened = webView.url.flatMap(VSCodeAddress.opened) else { return }
         onOpen(opened)
     }
 
