@@ -334,7 +334,8 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 - Nothing is announced twice, nothing that happened before Underlay started, and nothing while the same thing is already on
   screen in Front †.
 - Each panel reports what it sees through one small interface; the feed and the alerts know nothing about the panels.
-- To try first: whether macOS shows alerts from an app without an Apple signature, and keeps the permission after an update.
+- Tried 2026-12-12 with a small test app: macOS accepts alerts from an app without an Apple signature, and the permission
+  outlives an update.
 
 ## Seasonal decorations
 
