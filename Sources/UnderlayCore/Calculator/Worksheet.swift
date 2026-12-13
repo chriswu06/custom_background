@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GraphPoint: Equatable, Sendable {
+public struct GraphPoint: Equatable, Codable, Sendable {
     public var x: Double
     public var y: Double
 
