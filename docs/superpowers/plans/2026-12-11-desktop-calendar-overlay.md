@@ -877,7 +877,7 @@ Parts 3–6 and 6b–6d are built in parallel, one agent and git worktree each, 
 
 - [x] Part 3: Apps panel
 - [x] Part 4: Terminal panel
-- [ ] Part 5: Claude panel (chat and Claude Code sessions)
+- [x] Part 5: Claude panel (chat and Claude Code sessions)
 - [x] Part 6: VS Code panel
 - [x] Part 6b: Notes panel, with General and Coding lists (file format: `docs/notes-format.md`)
 - [ ] Part 6c: Spotify panel (the app's scripting first, then the Web API, lyrics from LRCLIB)

@@ -161,6 +161,11 @@ browser may not finish, because the browser does not have the editor's cookie.
 - **Chat:** the user's own `claude` command in streaming mode, with tools turned off.
 - **Sessions:** lists Claude Code sessions, starts one in a chosen folder, and opens one in an embedded terminal.
 - Both use the login the user already has in Claude Code. Without it installed, the panel says how to get it.
+- After a restart the chat starts empty, with a button that continues the last one. Its earlier messages are not shown: Claude
+  Code calls the files it keeps them in internal, so there is no supported way to read them.
+- Needs Claude Code 2.1.259 or later. Underlay itself keeps only the last chat's ID, the chosen model and the folders of recent
+  sessions.
+- Sessions are closed with Underlay or their tab, after a question; Claude Code keeps their conversation. Background sessions go on.
 
 ### Spotify
 
