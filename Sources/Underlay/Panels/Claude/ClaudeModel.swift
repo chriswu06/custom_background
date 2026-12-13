@@ -15,6 +15,8 @@ final class ClaudeModel {
     var part = Part.chat { didSet { updatePolling() } }
     /// Nil while Claude Code isn't installed.
     private(set) var command: ClaudeCommand?
+    /// Nothing can be done here. Sessions that are still open stay within reach.
+    var isMissing: Bool { command == nil && terminals.isEmpty }
     /// The sessions in terminals of Underlay's own, in the order they were opened.
     private(set) var terminals: [SessionTerminal] = []
     /// The terminal on screen, or nil for the list.

@@ -7,9 +7,9 @@ struct ClaudeView: View {
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(title: "Claude", overlay: model.overlay) {
-                if model.command != nil { controls }
+                if !model.isMissing { controls }
             }
-            if model.command == nil {
+            if model.isMissing {
                 MissingClaudeView(openLink: model.openLink)
             } else {
                 switch model.part {
