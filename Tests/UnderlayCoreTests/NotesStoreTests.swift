@@ -468,6 +468,9 @@ import Testing
         try folder.delete("p/a.swift")
         #expect(!store.open(item))
         #expect(store.openProblem(item.id)?.contains("a.swift") == true)
+        try folder.write("two", to: "p/a.swift")
+        await store.reload()
+        #expect(store.openProblem(item.id) == nil)
         try folder.delete("p")
         #expect(!store.open(item))
         #expect(store.openProblem(item.id)?.contains("“p”") == true)
@@ -507,6 +510,7 @@ import Testing
         try folder.write("broken", to: "Underlay/projects.json")
         try folder.write("x", to: "p/a.swift")
         let store = await makeStore()
+        #expect(store.projectProblem?.contains("projects.json") == true) // also before trying
         store.addProject(folder.path("p"))
         #expect(store.projectProblem?.contains("projects.json") == true)
         #expect(folder.read("Underlay/projects.json") == "broken")

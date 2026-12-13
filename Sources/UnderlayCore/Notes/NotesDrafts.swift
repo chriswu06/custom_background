@@ -1,7 +1,9 @@
 import Foundation
 
 /// Text being typed into an existing note.
-public struct NoteEdit: Codable, Equatable, Sendable {
+public struct NoteEdit: Codable, Equatable, Identifiable, Sendable {
+    /// New each time, so that every editing starts with a new text view.
+    public private(set) var id = Note.newID()
     let source: NoteSource
     /// The note when the editing began.
     let note: Note
@@ -17,7 +19,8 @@ public struct NoteEdit: Codable, Equatable, Sendable {
 }
 
 /// A general note that is not in the file yet.
-public struct NewNote: Codable, Equatable, Sendable {
+public struct NewNote: Codable, Equatable, Identifiable, Sendable {
+    public private(set) var id = Note.newID()
     public var text = "" { didSet { isBeingTyped = true } }
     public internal(set) var problem: String?
     var isBeingTyped = true
@@ -26,7 +29,8 @@ public struct NewNote: Codable, Equatable, Sendable {
 }
 
 /// A coding note that is not in a file yet.
-public struct NewCodingNote: Codable, Equatable, Sendable {
+public struct NewCodingNote: Codable, Equatable, Identifiable, Sendable {
+    public let id = Note.newID()
     public var text = "" { didSet { isBeingTyped = true } }
     /// The chosen source file.
     public internal(set) var path: String?

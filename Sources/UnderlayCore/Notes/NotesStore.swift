@@ -34,8 +34,8 @@ public final class NotesStore {
 
     /// Something the user should know about the last change.
     public private(set) var notice: String?
-    /// Why a project could not be added or removed.
-    public private(set) var projectProblem: String?
+    /// Why a project could not be added or removed the last time.
+    private var projectRefusal: String?
 
     private var general: [NoteItem] = []
     private var coding: [NoteItem] = []
@@ -153,6 +153,10 @@ public final class NotesStore {
         // Assigning redraws, and most readings find nothing new.
         func set<T: Equatable>(_ path: ReferenceWritableKeyPath<NotesStore, T>, _ value: T) {
             if self[keyPath: path] != value { self[keyPath: path] = value }
+        }
+        // What was said about opening a note may no longer be true.
+        for key in openProblems.keys where item(key) != (snapshot.general + snapshot.coding).first(where: { $0.id == key }) {
+            openProblems[key] = nil
         }
         set(\.general, snapshot.general)
         set(\.coding, snapshot.coding)
@@ -460,6 +464,7 @@ public final class NotesStore {
 
     /// Saves everything that can be saved. An unfinished coding note stays to be finished.
     public func finishAll() {
+        openProblems = [:]
         finishTyping()
         if newCodingNote?.isEmpty == true { newCodingNote = nil }
         finishNewCodingNote()
@@ -572,11 +577,16 @@ public final class NotesStore {
         return document.paths.contains { NotesFileIO.realPath($0) == real }
     }
 
+    /// What is wrong with the list of projects, or with the last change to it.
+    public var projectProblem: String? {
+        projectRefusal ?? codingIssues.first { $0.path == files.projects }?.message
+    }
+
     /// Nothing is written to the folder itself.
     public func addProject(_ path: String) {
-        guard isAllowed(path) else { return projectProblem = Self.demoOnly }
+        guard isAllowed(path) else { return projectRefusal = Self.demoOnly }
         guard NotesFileIO.isFolder(path) else {
-            return projectProblem = "“\((path as NSString).lastPathComponent)” isn't a folder."
+            return projectRefusal = "“\((path as NSString).lastPathComponent)” isn't a folder."
         }
         changeProjectList { document throws(NotesProblem) in
             if !Self.lists(document, path) { try document.add(path) }
@@ -592,9 +602,9 @@ public final class NotesStore {
     private func changeProjectList(_ body: (inout ProjectsDocument) throws(NotesProblem) -> Void) {
         do {
             try changeProjects(body)
-            projectProblem = nil
+            projectRefusal = nil
         } catch {
-            projectProblem = NotesFileIssue(projectsOf: files, problem: error).message
+            projectRefusal = NotesFileIssue(projectsOf: files, problem: error).message
         }
         if newCodingNote?.path != nil { checkPlace() }
     }
