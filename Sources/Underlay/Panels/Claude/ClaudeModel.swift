@@ -175,9 +175,9 @@ final class ClaudeModel {
     func terminal(_ id: SessionTerminal.ID?) -> SessionTerminal? { terminals.first { $0.id == id } }
 
     func show(_ id: SessionTerminal.ID?) {
+        // Once its view is on screen. It already is if its tab was clicked again.
+        if id == shownTerminal { terminal(id)?.terminal.focus() } else { terminal(id)?.wantsFocus = true }
         shownTerminal = id
-        // Its view is not in the window before the next pass.
-        if id != nil { Task { terminal(shownTerminal)?.terminal.focus() } }
     }
 
     func close(_ terminal: SessionTerminal) {
@@ -224,6 +224,8 @@ final class SessionTerminal: Identifiable {
     let isAttached: Bool
     /// How it failed.
     var exit: TerminalExit?
+    /// Its view takes the keyboard when it comes on screen.
+    @ObservationIgnored var wantsFocus = false
     private let name: String?
     @ObservationIgnored private var isStarted = false
 

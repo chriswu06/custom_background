@@ -97,6 +97,10 @@ private struct TerminalHolder: NSViewRepresentable {
             if view.superview !== self { addSubview(view) }
             view.frame = bounds
             session.start()
+            if session.wantsFocus {
+                session.wantsFocus = false
+                session.terminal.focus()
+            }
         }
     }
 }
