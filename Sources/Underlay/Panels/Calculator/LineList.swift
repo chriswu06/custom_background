@@ -168,8 +168,8 @@ private struct LineRow: View {
             }
         } label: {
             Text(isCopied ? "Copied" : answer)
-                .font(.system(size: 15, weight: .medium).monospacedDigit())
-                .foregroundStyle(isCopied ? Color.secondary : .accentColor)
+                .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                .foregroundStyle(isCopied ? .secondary : .primary)
                 .lineLimit(1)
         }
         .buttonStyle(.plain)
