@@ -28,6 +28,8 @@ public final class CalendarStore {
     /// Whether `banner` reports a failed load (cleared by the next good refresh) rather than a failed save.
     @ObservationIgnored private var bannerIsLoadFailure = false
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    /// The week that held today when last checked.
+    @ObservationIgnored private var currentWeek: Date
 
     public init(service: any CalendarService, geometry: WeekGeometry,
                 now: @escaping () -> Date = Date.init, pollInterval: Duration = .seconds(60)) {
@@ -35,7 +37,8 @@ public final class CalendarStore {
         self.geometry = geometry
         self.now = now
         self.pollInterval = pollInterval
-        weekStart = geometry.weekStart(containing: now())
+        currentWeek = geometry.weekStart(containing: now())
+        weekStart = currentWeek
     }
 
     // MARK: Reading
@@ -131,7 +134,15 @@ public final class CalendarStore {
         // The middle of the shown week, so a few hours' difference can't land in its neighbor.
         let midweek = self.geometry.calendar.date(byAdding: .hour, value: 84, to: weekStart) ?? weekStart
         self.geometry = geometry
+        currentWeek = geometry.weekStart(containing: now())
         show(week: geometry.weekStart(containing: midweek))
+    }
+
+    /// Follows the date into a new week, unless the user is looking at another one.
+    private func rollOver() {
+        let week = geometry.weekStart(containing: now())
+        if weekStart == currentWeek, week != currentWeek { weekStart = week }
+        currentWeek = week
     }
 
     private func shiftedWeek(by days: Int) -> Date {
@@ -150,6 +161,7 @@ public final class CalendarStore {
         pollTask = Task { [weak self] in
             // No strong reference is held across the sleep, so the loop never keeps the store alive.
             while !Task.isCancelled, self != nil {
+                self?.rollOver()
                 await self?.refresh()
                 try? await Task.sleep(for: interval)
             }

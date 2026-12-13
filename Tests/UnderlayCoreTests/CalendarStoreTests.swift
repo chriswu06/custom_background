@@ -521,6 +521,29 @@ private func waitUntil(_ condition: @MainActor () async -> Bool) async -> Bool {
         #expect(await fake.count(.calendars) == afterStop)
     }
 
+    @Test func theCurrentWeekRollsOverWhilePolling() async {
+        let clock = TestClock(nycDate(2026, 12, 12, 23, 59)) // Saturday night
+        let store = CalendarStore(service: FakeCalendarService(calendars: [calendarEntry("a")]), geometry: geometry,
+                                  now: { clock.now }, pollInterval: .milliseconds(10))
+        store.startPolling()
+        defer { store.stopPolling() }
+        #expect(store.weekStart == nycDate(2026, 12, 6, 0, 0))
+        clock.advance(120)
+        #expect(await waitUntil { store.weekStart == nycDate(2026, 12, 13, 0, 0) })
+    }
+
+    @Test func anotherWeekOnScreenDoesNotRollOver() async {
+        let clock = TestClock(nycDate(2026, 12, 12, 23, 59))
+        let fake = FakeCalendarService(calendars: [calendarEntry("a")])
+        let store = CalendarStore(service: fake, geometry: geometry, now: { clock.now }, pollInterval: .milliseconds(10))
+        store.showPreviousWeek()
+        clock.advance(120)
+        store.startPolling()
+        defer { store.stopPolling() }
+        #expect(await waitUntil { await fake.count(.calendars) >= 4 })
+        #expect(store.weekStart == nycDate(2026, 11, 29, 0, 0))
+    }
+
     @Test func stoppingPollingMidRefreshShowsNoBanner() async {
         let fake = FakeCalendarService(calendars: [calendarEntry("a")])
         let store = makeStore(fake, poll: .milliseconds(50))
