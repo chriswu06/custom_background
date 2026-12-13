@@ -53,6 +53,9 @@ private struct TimedLyricsView: View {
     @State private var isHandScrolled = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// What decides where to scroll.
+    private struct Aim: Equatable { let line: Int, turns: Int, isFollowing: Bool }
+
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.2, paused: !isShown || model.player.playback?.isPlaying != true)) { _ in
             let current = timed.index(at: model.player.position)
@@ -73,28 +76,25 @@ private struct TimedLyricsView: View {
                     }
                 }
                 .onAppear { proxy.scrollTo(target, anchor: .center) }
-                .onChange(of: target) { if !isHandScrolled { scroll(proxy, to: target) } }
-                .onChange(of: model.lyricsLine) { _, line in
-                    // Nil is "back to now"; another line came from the wheel.
-                    if line == nil || !isHandScrolled { isHandScrolled = false; scroll(proxy, to: line ?? current ?? 0) }
+                .onChange(of: Aim(line: target, turns: model.lyricsTurns, isFollowing: model.lyricsLine == nil)) { before, now in
+                    if now.isFollowing || now.turns != before.turns { isHandScrolled = false } else if isHandScrolled { return }
+                    // Only the song moves the lyrics softly; quick turns of the wheel would cut each other's animation off.
+                    withAnimation(reduceMotion || now.turns != before.turns ? nil : .easeInOut(duration: 0.3)) {
+                        proxy.scrollTo(now.line, anchor: .center)
+                    }
                 }
-                .onChange(of: model.lyricsTurns) { isHandScrolled = false; scroll(proxy, to: target) }
             }
         }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .bottomTrailing) {
             if model.lyricsLine != nil {
                 Button { model.followSong() } label: {
                     Label("Back to now", systemImage: "arrow.uturn.backward").font(.callout.weight(.medium))
                         .padding(.horizontal, 12).padding(.vertical, 5)
                         .background(Capsule().fill(.white)).foregroundStyle(.black)
                 }
-                .padding(.bottom, 8)
+                .padding(8)
             }
         }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to line: Int) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(line, anchor: .center) }
     }
 
     private func row(_ line: TimedLyrics.Line, _ index: Int, _ current: Int?) -> some View {
