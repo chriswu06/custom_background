@@ -16,6 +16,7 @@ public final class AppSettings {
         static let theme = "theme"
         static let clock = "clock"
         static let weekStart = "weekStart"
+        static let decorations = "decorations"
         static let notifications = "notifications"
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
@@ -82,6 +83,11 @@ public final class AppSettings {
     public var weekStart: WeekStart {
         get { defaults.string(forKey: Key.weekStart).flatMap(WeekStart.init(rawValue:)) ?? .system }
         set { defaults.set(newValue.rawValue, forKey: Key.weekStart) }
+    }
+
+    public var decorations: Decorations {
+        get { defaults.string(forKey: Key.decorations).flatMap(Decorations.init(rawValue:)) ?? .date }
+        set { defaults.set(newValue.rawValue, forKey: Key.decorations) }
     }
 
     /// How the calendar shows weeks, dates and times right now.
