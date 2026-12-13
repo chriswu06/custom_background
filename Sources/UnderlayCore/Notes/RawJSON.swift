@@ -63,6 +63,12 @@ enum RawJSON: Equatable, Sendable {
         }
     }
 
+    /// Takes a field out, also if it is there more than once.
+    mutating func remove(_ name: String) {
+        guard let members else { return }
+        self = .object(members.filter { Self.unquoted($0.name) != name })
+    }
+
     // MARK: Writing
 
     /// Indented by two spaces.

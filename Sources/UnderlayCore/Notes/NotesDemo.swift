@@ -11,9 +11,10 @@ public enum NotesDemo {
                                                     withIntermediateDirectories: true)
             try NotesFileIO.replace(path, with: Data(text.utf8))
         }
-        func note(_ text: String, hoursAgo: Double, _ place: CodePlace? = nil) -> Note {
+        func note(_ text: String, hoursAgo: Double, completed: Double? = nil, _ place: CodePlace? = nil) -> Note {
             let date = now.addingTimeInterval(-hoursAgo * 3600)
-            return Note(text: text, created: date, updated: date, place: place)
+            return Note(text: text, created: date, updated: date,
+                        completed: completed.map { .at(now.addingTimeInterval(-$0 * 3600)) }, place: place)
         }
         func writeNotes(_ notes: [Note], to source: NoteSource) throws {
             var document = NotesDocument(data: nil)
@@ -54,11 +55,14 @@ public enum NotesDemo {
         """, to: lanterns + "/src/glow.js")
 
         try writeNotes([
+            note("Return the library books", hoursAgo: 90, completed: 30),
             note("Packing for the cabin\n• headlamp\n• wool socks\n• the good coffee", hoursAgo: 70),
             note("Book the ferry before the 20th, the morning one is usually full.", hoursAgo: 26),
             note("Idea: a wall clock that only shows how long the light will last.", hoursAgo: 2),
         ], to: .general)
         try writeNotes([
+            note("Minutes, not hours, or the dial runs backwards.", hoursAgo: 100, completed: 49,
+                 CodePlace(file: "Sources/Dial.swift", line: 3, lineText: "func angle(_ t: Double) -> Double { t / hours * 360 }")),
             note("The moon's half day, not the sun's. Don't round it.", hoursAgo: 50,
                  CodePlace(file: "Sources/Dial.swift", line: 2, lineText: "var hours = 12.4206")),
             // Two lines were added above it since.

@@ -26,6 +26,23 @@ struct NoteProblemText: View {
     }
 }
 
+/// Instead of a line that `SecretLines` keeps out of sight.
+struct NoteHiddenLineText: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "eye.slash")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+    }
+}
+
 private struct NoteIconButton: View {
     let title: String
     let symbol: String
@@ -49,21 +66,25 @@ struct NoteCard: View {
     /// Longer notes are shown in full while editing.
     private static let maxLines = 12
 
-    private var isCoding: Bool { item.source != .general }
+    private var isCoding: Bool { item.isCoding }
+    private var isCompleted: Bool { item.note.completed != nil }
     private var edit: NoteEdit? { store.edits[item.id] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let edit {
-                if isCoding { place }
-                editor(edit)
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    content
-                    if store.canChange(item) { buttons }
+        HStack(alignment: .top, spacing: 8) {
+            if store.canChange(item) { completeButton }
+            VStack(alignment: .leading, spacing: 8) {
+                if let edit {
+                    if isCoding { place }
+                    editor(edit)
+                } else {
+                    HStack(alignment: .top, spacing: 12) {
+                        content
+                        if store.canChange(item) { buttons }
+                    }
                 }
+                if let problem { NoteProblemText(problem) }
             }
-            if let problem { NoteProblemText(problem) }
         }
         .modifier(NoteCardBackground())
     }
@@ -74,12 +95,14 @@ struct NoteCard: View {
         Button { if isCoding { open() } else { startEditing() } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 if isCoding { place }
-                Text(item.note.text.isEmpty ? "Empty note" : item.note.text)
+                Text(verbatim: item.note.text.isEmpty ? "Empty note" : item.note.text)
+                    .strikethrough(isCompleted)
                     .foregroundStyle(item.note.text.isEmpty ? .secondary : .primary)
                     .lineLimit(Self.maxLines)
                     .multilineTextAlignment(.leading)
-                Text(date).font(.caption).foregroundStyle(.secondary)
+                if !details.isEmpty { Text(verbatim: details).font(.caption).foregroundStyle(.secondary) }
             }
+            .opacity(isCompleted ? 0.6 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
@@ -92,7 +115,7 @@ struct NoteCard: View {
     private var place: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(item.project ?? "")
+                Text(verbatim: item.project ?? "")
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -104,10 +127,12 @@ struct NoteCard: View {
                 }
             }
             .lineLimit(1)
-            if let lineText, !lineText.isEmpty {
+            if item.hidesLine {
+                NoteHiddenLineText("This line may hold a password or key, so it isn't shown.")
+            } else if let lineText, !lineText.isEmpty {
                 // Cut here: a line of packed code can be megabytes long.
                 Text(verbatim: String(lineText.prefix(300))).font(.callout.monospaced()).lineLimit(1)
-                    .accessibilityLabel("Line: \(String(lineText.prefix(300)))")
+                    .accessibilityLabel(Text(verbatim: "Line: " + lineText.prefix(300)))
             }
         }
     }
@@ -129,15 +154,31 @@ struct NoteCard: View {
         if let problem = store.openProblem(item.id) { return problem }
         return switch item.spot {
         case .missing: "This file isn't there. It may have been moved or deleted."
-        case .ignored: "This note points outside its project, so it can't be opened."
+        case .ignored: "This note doesn't name a file in its project, so it can't be opened."
         case .found, .none: nil
         }
     }
 
-    private var date: String {
+    /// The time, unless the file has no valid one, and the project of a general note that is stored in one.
+    private var details: String {
+        let time = switch item.note.completed {
+        case .at(let date): "Completed " + Self.string(date)
+        case .unknown: "Completed"
+        case nil: item.note.updated.map(Self.string) ?? ""
+        }
+        return [time, isCoding ? "" : item.project ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private static func string(_ date: Date) -> String {
         let style = AppSettings().geometry.dateStyle.month(.abbreviated).day().hour().minute()
-        let isThisYear = Calendar.current.isDate(item.note.updated, equalTo: Date(), toGranularity: .year)
-        return item.note.updated.formatted(isThisYear ? style : style.year())
+        let isThisYear = Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
+        return date.formatted(isThisYear ? style : style.year())
+    }
+
+    private var completeButton: some View {
+        NoteIconButton(title: isCompleted ? "Reopen" : "Complete", symbol: isCompleted ? "checkmark.circle.fill" : "circle") {
+            store.setCompleted(!isCompleted, item.id)
+        }
     }
 
     private var buttons: some View {

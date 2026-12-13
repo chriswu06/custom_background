@@ -71,14 +71,17 @@ struct NewCodingNoteCard: View {
             let name = (folder as NSString).lastPathComponent
             HStack(spacing: 10) {
                 Text("This file isn't in one of your project folders.").foregroundStyle(.secondary)
-                Button("Add Project “\(name)”", action: store.addSuggestedProject).help("Add \(folder) as a project folder")
+                Button(action: store.addSuggestedProject) { Text(verbatim: "Add Project “\(name)”") }
+                    .help(Text(verbatim: "Add \(folder) as a project folder"))
             }
             .font(.callout)
         } else if let project = new.project {
-            Text("Project: \((project as NSString).lastPathComponent)").font(.callout).foregroundStyle(.secondary).help(project)
+            Text(verbatim: "Project: \((project as NSString).lastPathComponent)").font(.callout).foregroundStyle(.secondary).help(project)
         }
         if let problem = new.lineProblem {
             NoteProblemText(problem)
+        } else if new.hidesLine {
+            NoteHiddenLineText("This line may hold a password or key, so its text isn't shown or saved.")
         } else if let text = new.lineText {
             Text(verbatim: text.isEmpty ? "This line is empty." : String(text.prefix(300)))
                 .font(text.isEmpty ? .callout : .callout.monospaced())
