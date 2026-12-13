@@ -104,6 +104,21 @@ public func layoutTimed(_ events: [CalendarEvent], weekStart: Date, geometry: We
     return result
 }
 
+/// Places one-day entries in the first free row below that day's all-day events, in the given order.
+/// Entries outside the week are left out.
+public func layoutTasks(_ entries: [(id: String, day: Date)], below events: [AllDaySegment], weekStart: Date,
+                        geometry: WeekGeometry) -> [AllDaySegment] {
+    var nextRow = (0..<7).map { day in
+        (events.filter { $0.firstDay <= day && day <= $0.lastDay }.map(\.row).max() ?? -1) + 1
+    }
+    return entries.compactMap { entry in
+        guard let day = geometry.calendar.dateComponents([.day], from: weekStart, to: entry.day).day,
+              entry.day >= weekStart, day < 7 else { return nil }
+        defer { nextRow[day] += 1 }
+        return AllDaySegment(eventID: entry.id, firstDay: day, lastDay: day, row: nextRow[day])
+    }
+}
+
 public func layoutAllDay(_ events: [CalendarEvent], weekStart: Date, geometry: WeekGeometry) -> [AllDaySegment] {
     let cal = geometry.calendar
     struct Span { let id: String; let first: Int; let last: Int }

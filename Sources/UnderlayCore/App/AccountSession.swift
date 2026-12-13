@@ -128,7 +128,9 @@ public final class AccountSession {
     }
 
     private func finishSignIn(_ auth: AuthSession) {
-        let store = CalendarStore(service: GoogleCalendarClient(auth: auth, transport: transport), geometry: geometry)
+        let tasks = TaskStore(service: GoogleTasksClient(auth: auth, transport: transport), geometry: geometry)
+        let store = CalendarStore(service: GoogleCalendarClient(auth: auth, transport: transport), geometry: geometry,
+                                  tasks: tasks)
         store.onSignedOut = { [weak self] in self?.leave(message: "Your Google sign-in expired. Sign in again.") }
         self.store = store
         phase = .signedIn

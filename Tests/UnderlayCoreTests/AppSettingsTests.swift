@@ -24,6 +24,8 @@ struct AppSettingsTests {
         #expect(b.visibility == .front)
         #expect(b.panelFrame == CGRect(x: 10, y: 20, width: 640, height: 480))
         #expect(b.hiddenCalendarIDs == ["a@x.com", "b@x.com"])
+        a.hiddenTaskListIDs = ["L2"]
+        #expect(b.hiddenTaskListIDs == ["L2"])
 
         a.panelFrame = nil
         #expect(AppSettings(defaults: suite).panelFrame == nil)

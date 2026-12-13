@@ -8,6 +8,7 @@ public final class AppSettings {
         static let visibility = "visibility"
         static let panelFrame = "panelFrame"
         static let hiddenCalendarIDs = "hiddenCalendarIDs"
+        static let hiddenTaskListIDs = "hiddenTaskListIDs"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -49,6 +50,11 @@ public final class AppSettings {
     public var hiddenCalendarIDs: Set<String> {
         get { Set(defaults.stringArray(forKey: Key.hiddenCalendarIDs) ?? []) }
         set { defaults.set(newValue.sorted(), forKey: Key.hiddenCalendarIDs) }
+    }
+
+    public var hiddenTaskListIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.hiddenTaskListIDs) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Key.hiddenTaskListIDs) }
     }
 }
 

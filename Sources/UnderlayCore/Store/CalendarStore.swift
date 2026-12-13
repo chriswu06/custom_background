@@ -15,6 +15,9 @@ public final class CalendarStore {
     /// Calendars the user has switched off. The app persists this.
     public var hiddenCalendarIDs: Set<String> = []
 
+    /// The same week's Google tasks; nil where there are none to show.
+    public let tasks: TaskStore?
+
     @ObservationIgnored public var onSignedOut: (() -> Void)?
 
     @ObservationIgnored private let service: any CalendarService
@@ -31,10 +34,11 @@ public final class CalendarStore {
     /// The week that held today when last checked.
     @ObservationIgnored private var currentWeek: Date
 
-    public init(service: any CalendarService, geometry: WeekGeometry,
+    public init(service: any CalendarService, geometry: WeekGeometry, tasks: TaskStore? = nil,
                 now: @escaping () -> Date = Date.init, pollInterval: Duration = .seconds(60)) {
         self.service = service
         self.geometry = geometry
+        self.tasks = tasks
         self.now = now
         self.pollInterval = pollInterval
         currentWeek = geometry.weekStart(containing: now())
@@ -68,10 +72,17 @@ public final class CalendarStore {
 
     // MARK: Sync
 
+    /// Loads the shown week's events and tasks side by side.
+    public func refresh() async {
+        async let tasksDone: Void? = tasks?.refresh(weekStart: weekStart)
+        await refreshEvents()
+        _ = await tasksDone
+    }
+
     /// Fetches calendars, colors and every calendar's events for the week, then swaps them in together.
     /// The result is dropped if the week changed, a newer refresh started or a write completed meanwhile,
     /// since it may predate that write. A refresh dropped only because of a write is issued again.
-    public func refresh() async {
+    private func refreshEvents() async {
         generation += 1
         let started = generation
         latestRefresh = started
@@ -120,7 +131,7 @@ public final class CalendarStore {
             if Task.isCancelled {
                 isLoading = false
             } else {
-                await refresh()
+                await refreshEvents()
             }
         }
     }
@@ -134,6 +145,7 @@ public final class CalendarStore {
         // The middle of the shown week, so a few hours' difference can't land in its neighbor.
         let midweek = self.geometry.calendar.date(byAdding: .hour, value: 84, to: weekStart) ?? weekStart
         self.geometry = geometry
+        tasks?.geometry = geometry
         currentWeek = geometry.weekStart(containing: now())
         show(week: geometry.weekStart(containing: midweek))
     }
@@ -310,7 +322,7 @@ public final class CalendarStore {
 
     private static func requestID() -> String { UUID().uuidString }
 
-    private static func message(for error: any Error) -> String {
+    static func message(for error: any Error) -> String {
         if case let GoogleAPIError.http(_, message) = error { return message }
         return error.localizedDescription
     }
