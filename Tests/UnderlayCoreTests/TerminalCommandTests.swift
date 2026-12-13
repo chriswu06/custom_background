@@ -113,7 +113,7 @@ import Testing
 }
 
 @Suite struct TerminalPreferencesTests {
-    let defaults = UserDefaults(suiteName: "TerminalPreferencesTests-\(UUID().uuidString)")!
+    let defaults = freshSuite()
 
     @Test func withoutSettingsTheStandardOnesApply() {
         let preferences = TerminalPreferences(defaults)

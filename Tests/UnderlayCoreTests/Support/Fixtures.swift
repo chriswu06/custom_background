@@ -153,10 +153,8 @@ func queryDict(_ r: URLRequest) -> [String: String] {
     return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
 }
 
-/// A UserDefaults suite with a unique name, emptied before use, so tests never touch `.standard` or each other.
+/// Settings of their own, so that tests never touch `.standard` or each other. Their file is in the temporary folder:
+/// with a plain name it would stay in the user's Preferences folder, even after its content is removed.
 func freshSuite() -> UserDefaults {
-    let name = "underlay.tests.\(UUID().uuidString)"
-    let d = UserDefaults(suiteName: name)!
-    d.removePersistentDomain(forName: name)
-    return d
+    UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "underlay-settings-\(UUID().uuidString)").path)!
 }

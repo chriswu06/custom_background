@@ -350,9 +350,7 @@ private func model(_ texts: String..., storage: MemoryCalculatorStorage = .init(
     }
 
     @Test func defaultsStorage() throws {
-        let name = "calculator-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = freshSuite()
         let storage = DefaultsCalculatorStorage(defaults: defaults)
         #expect(storage.load() == nil)
         storage.save(Data("x".utf8))
@@ -361,9 +359,7 @@ private func model(_ texts: String..., storage: MemoryCalculatorStorage = .init(
     }
 
     @Test func settings() throws {
-        let name = "calculator-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = freshSuite()
         #expect(CalculatorSettings(defaults: defaults) == CalculatorSettings(angle: .radians, decimals: 6))
         defaults.set("degrees", forKey: CalculatorSettings.angleKey)
         defaults.set(99, forKey: CalculatorSettings.decimalsKey)

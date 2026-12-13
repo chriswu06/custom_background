@@ -553,9 +553,7 @@ import Testing
     }
 
     @Test func unsavedTextIsKeptInTheDefaults() throws {
-        let suite = "underlay-notes-test-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = freshSuite()
         DefaultsNotesDrafts(defaults: defaults).data = Data("x".utf8)
         #expect(DefaultsNotesDrafts(defaults: defaults).data == Data("x".utf8))
         DefaultsNotesDrafts(defaults: defaults).data = nil

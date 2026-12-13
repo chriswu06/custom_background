@@ -26,9 +26,7 @@ import Testing
     }
 
     @Test func memoryLastsAndCanBeNone() throws {
-        let name = "ClaudeMemoryTests.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = freshSuite()
         let memory = ClaudeMemory(defaults)
         #expect(memory.lastChat == nil && memory.model == .standard && memory.folders.isEmpty)
         memory.lastChat = "s1"
