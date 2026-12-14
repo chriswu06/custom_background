@@ -915,6 +915,9 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [x] Part 15: browser panel with back, forward and an address bar
 - [x] Part 15b: tab switcher: a wheel with 8 favorites, and a search palette. Before the many new panels, because the row of
   icons gets too long with them. Gmail and Slack are tabs like any other there. Design approved 2026-12-13: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
+- [ ] Part 15c (asked for 2026-12-13, paused before any code): (1) sign the builds on this Mac with the self-signed certificate "Underlay Local Signing", so that
+  permissions outlast a new build; (2) the ⌥⇥ wheel always opens in the middle of the screen
+- [ ] Part 15d: alerts for incoming calls, with answer and decline if macOS allows it. First two recorded FaceTime calls are needed, with FaceTime's alerts on and off
 - [ ] Part 16: more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
   (a short list from chosen sources, a few times a day, opens in the browser panel). With the focus timer comes a separate **Focus**
   state (decided 2026-12-13): during its work rounds News, the badges on the tabs and the bell, and all alerts are hidden; they are back in
