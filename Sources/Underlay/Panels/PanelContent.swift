@@ -81,6 +81,8 @@ struct PanelContext {
     let isDemo: Bool
     /// Leaves Front, so that an app the panel just opened is in view.
     let showTranslucent: () -> Void
+    /// Stays in Front, but lets an app that just opened be over it, until Underlay is clicked or `show` is called.
+    let stepBack: () -> Void
     /// Goes to Front on this panel.
     let show: (PanelID) -> Void
     /// Opens this panel's own settings.

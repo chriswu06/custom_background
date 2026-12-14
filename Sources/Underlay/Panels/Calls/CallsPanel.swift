@@ -18,9 +18,8 @@ final class CallsPanel: PanelContent {
             // The demo calls nobody.
             guard !context.isDemo else { return true }
             guard NSWorkspace.shared.open(url) else { return false }
-            // FaceTime may ask before it calls, so it has to be in view until then.
-            context.showTranslucent()
-            CallMonitor.shared.follow(title, kind) { context.show(.calls) }
+            CallMonitor.shared.follow(title, kind, stage: .init(stepBack: context.stepBack, comeBack: { context.show(.calls) },
+                                                                isWatching: { context.overlay.isInteractive && context.overlay.panel == .calls }))
             return true
         }
         let hosting = NSHostingView(rootView: CallsView(model: model, contacts: contacts, search: search, context: context))
@@ -36,9 +35,40 @@ final class CallsPanel: PanelContent {
     }
 
     func didHide() { model.stop() }
-    func shutDown() { model.stop() }
+    func shutDown() {
+        model.stop()
+        CallMonitor.shared.shutDown()
+    }
+
+    static func settingsView(context: PanelContext) -> AnyView? { AnyView(CallsSettingsView(monitor: .shared, isDemo: context.isDemo)) }
 }
 
 /// Goes up to put the keyboard into the search field.
 @MainActor @Observable
 final class CallsSearch { var focusCount = 0 }
+
+/// Settings → Panels → Calls.
+private struct CallsSettingsView: View {
+    @Bindable var monitor: CallMonitor
+    let isDemo: Bool
+    @State private var isAllowed = true
+
+    var body: some View {
+        Section {
+            Toggle("Show FaceTime video in the Calls tab", isOn: Binding(get: { monitor.showsVideo }, set: { if $0 { monitor.turnOnVideo() } else { monitor.showsVideo = false } }))
+                .disabled(isDemo)
+            if monitor.showsVideo, !isAllowed {
+                Label("Turn on Underlay under Screen & System Audio Recording and under Accessibility in System Settings → Privacy & Security, then reopen Underlay.", systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+            }
+        } footer: {
+            SettingsNote("For video calls you start in Underlay. FaceTime’s window is kept out of view, and its picture is shown in the tab. Underlay looks at no other window, takes no sound and keeps nothing. macOS shows its recording sign in the menu bar meanwhile.")
+        }
+        .task {
+            while !Task.isCancelled {
+                isAllowed = monitor.canShowVideo
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+}

@@ -35,6 +35,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
         // Filled in below: they need the finished controller.
         var showTranslucent: () -> Void = {}
+        var stepBack: () -> Void = {}
         var show: (PanelID) -> Void = { _ in }
         var select: (PanelID) -> Void = { _ in }
         var showCalendar: (Date) -> Void = { _ in }
@@ -45,7 +46,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         let calendarView = NSHostingView(rootView: calendar(state))
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
-                         context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, show: { show($0) },
+                         context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, stepBack: { stepBack() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
                                                showCode: { showCode($0) },
                                                notify: { notify($0) }),
@@ -57,6 +58,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             guard let self, visibility == .front else { return }
             visibility = .translucent
         }
+        stepBack = { [weak self] in self?.stepBack() }
         show = { [weak self] in self?.open($0) }
         select = { [weak self] in self?.host.select($0) }
         showCalendar = { [weak self] date in
@@ -110,12 +112,32 @@ final class OverlayController: NSObject, NSWindowDelegate {
         }
     }
 
-    func cycle() { visibility = visibility.next }
+    func cycle() {
+        // Below another app's window, the user wants to see it and not to go on to the next mode.
+        if isBelow { comeBack() } else { visibility = visibility.next }
+    }
+
+    private var isBelow: Bool { visibility == .front && panel.level != .floating }
+
+    private func stepBack() {
+        guard visibility == .front else { return }
+        panel.level = .normal
+    }
+
+    private func comeBack() {
+        panel.level = .floating
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { if isBelow { panel.level = .floating } }
 
     /// Goes to Front on this panel.
     func open(_ id: PanelID) {
         settings.lastPanel = id
-        if visibility == .front { host.showFront(id) } else { visibility = .front }
+        guard visibility == .front else { return visibility = .front }
+        host.showFront(id)
+        if isBelow { comeBack() }
     }
 
     /// Goes to what a notice is about.

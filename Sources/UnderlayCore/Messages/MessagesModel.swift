@@ -10,7 +10,9 @@ public final class MessagesModel {
     public struct Outgoing: Identifiable, Equatable, Sendable {
         public let id = UUID()
         public let conversation: Conversation.ID
+        /// Or the file's name.
         public let text: String
+        public var file: URL?
         /// The newest message before it.
         let after: Int
         /// It never appeared, so nobody knows.
@@ -38,6 +40,9 @@ public final class MessagesModel {
     public var search = ""
 
     private var drafts: [Conversation.ID: String] = [:]
+    private var files: [Conversation.ID: [URL]] = [:]
+    /// Why a file wasn't attached.
+    public private(set) var fileProblem: String?
     /// Up to when each conversation was looked at here. Messages isn't told, as there is no way to.
     private var seen: [Conversation.ID: Date] = [:]
 
@@ -138,6 +143,7 @@ public final class MessagesModel {
         messages = nil
         hasMore = false
         problem = nil
+        fileProblem = nil
         changeProblem = nil
         editing = nil
         limit = Self.pageSize
@@ -176,39 +182,71 @@ public final class MessagesModel {
         set { if let openID { drafts[openID] = newValue.isEmpty ? nil : newValue } }
     }
 
-    public var canSend: Bool { status == .ready && open != nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// What is sent together with the draft, each as a message of its own.
+    public var draftFiles: [URL] { openID.flatMap { files[$0] } ?? [] }
+
+    public func attach(_ new: [URL]) {
+        guard let openID else { return }
+        let problems = new.compactMap(MessageFile.problem)
+        fileProblem = problems.isEmpty ? nil : problems.joined(separator: " ")
+        for file in new where MessageFile.problem(file) == nil && !draftFiles.contains(file) { files[openID, default: []].append(file) }
+    }
+
+    public func detach(_ file: URL) {
+        guard let openID else { return }
+        files[openID]?.removeAll { $0 == file }
+        if files[openID]?.isEmpty == true { files[openID] = nil }
+    }
+
+    public var canSend: Bool { status == .ready && open != nil && (!draftFiles.isEmpty || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
 
     /// The open conversation's texts on their way.
     public var openOutgoing: [Outgoing] { outgoing.filter { $0.conversation == openID } }
 
     /// What would be lost by quitting.
-    public var hasDrafts: Bool { !drafts.isEmpty }
+    public var hasDrafts: Bool { !drafts.isEmpty || !files.isEmpty }
 
     public func send() { Task { await sendDraft() } }
 
     func sendDraft() async {
         guard canSend, let conversation = open else { return }
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines), attached = draftFiles
         drafts[conversation.id] = nil
+        files[conversation.id] = nil
         problem = nil
-        let after: Int
-        do throws(AppleDatabaseError) { after = try await source.newest() } catch {
-            giveBack(text, to: conversation.id)
-            status = .unavailable(error)
-            return
-        }
-        let sent = Outgoing(conversation: conversation.id, text: text, after: after)
-        outgoing.append(sent)
-        do throws(MessageSendingError) { try await sender.send(text, to: conversation.chatGUID) } catch {
-            // Without an answer it may be on its way, and must not be sent twice.
-            if error != .noAnswer {
-                outgoing.removeAll { $0.id == sent.id }
-                giveBack(text, to: conversation.id)
-                problem = error
+        fileProblem = nil
+        for (index, file) in attached.enumerated() {
+            guard await send(file.lastPathComponent, file, in: conversation) else {
+                // This one and what comes after it.
+                files[conversation.id] = attached[index...] + (files[conversation.id] ?? [])
+                if !text.isEmpty { giveBack(text, to: conversation.id) }
                 return
             }
         }
+        if !text.isEmpty, await !send(text, nil, in: conversation) { giveBack(text, to: conversation.id) }
+    }
+
+    /// False if it was certainly not sent.
+    private func send(_ text: String, _ file: URL?, in conversation: Conversation) async -> Bool {
+        let after: Int
+        do throws(AppleDatabaseError) { after = try await source.newest() } catch {
+            status = .unavailable(error)
+            return false
+        }
+        let sent = Outgoing(conversation: conversation.id, text: text, file: file, after: after)
+        outgoing.append(sent)
+        do throws(MessageSendingError) {
+            if let file { try await sender.send(file, to: conversation.chatGUID) } else { try await sender.send(text, to: conversation.chatGUID) }
+        } catch {
+            // Without an answer it may be on its way, and must not be sent twice.
+            if error != .noAnswer {
+                outgoing.removeAll { $0.id == sent.id }
+                problem = error
+                return false
+            }
+        }
         await confirm(sent, in: conversation)
+        return true
     }
 
     private func giveBack(_ text: String, to id: Conversation.ID) {
@@ -235,7 +273,7 @@ public final class MessagesModel {
         guard outgoing.contains(where: { $0.conversation == id }) else { return }
         var mine = messages.filter { $0.sender == nil }
         outgoing.removeAll { sent in
-            guard sent.conversation == id, let place = mine.firstIndex(where: { $0.row > sent.after && $0.text == sent.text }) else { return false }
+            guard sent.conversation == id, let place = mine.firstIndex(where: { $0.row > sent.after && (sent.file == nil ? $0.text == sent.text : !$0.attachments.isEmpty) }) else { return false }
             mine.remove(at: place)
             return true
         }
@@ -244,6 +282,7 @@ public final class MessagesModel {
     public func dismiss(_ id: Outgoing.ID) { outgoing.removeAll { $0.id == id && $0.isUnconfirmed } }
     public func dismissProblem() {
         problem = nil
+        fileProblem = nil
         changeProblem = nil
     }
 

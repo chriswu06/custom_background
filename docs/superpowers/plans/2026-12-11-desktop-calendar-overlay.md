@@ -923,6 +923,9 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [ ] Part 18: Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
 - [ ] Part 19: a detailed security check, as a skill that can be run again before each release
 - [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one
+- [ ] Part 21 (asked for 2026-12-13): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
+  all customizations and settings, every permission and what it is for, and one full list of every hotkey, including the ⌥⇥ tab wheel and the
+  ⇧⌥⇥ search palette. Written from the code, not from memory: each shortcut, setting and menu item is looked up there. Right before the first release, so that it ships with it
 - [ ] Part 12b: with the user: the first release (MIT license and update key are done)
 
 Later, only after the first public release:

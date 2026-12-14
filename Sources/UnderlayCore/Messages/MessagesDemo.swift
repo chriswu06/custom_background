@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// Made-up conversations. Nothing is sent, and Messages and Contacts are left alone. Who is written to answers after a moment.
 public actor DemoMessages: MessagesSource, MessageSending, MessageChanging {
@@ -92,6 +93,19 @@ public actor DemoMessages: MessagesSource, MessageSending, MessageChanging {
             try? await Task.sleep(for: .seconds(3))
             if let sender = chats.first(where: { $0.conversation.id == chatGUID })?.conversation.people.first { add("👍", from: sender, to: chatGUID) }
         }
+    }
+
+    public func send(_ file: URL, to chatGUID: String) async throws(MessageSendingError) {
+        if let sendingError { throw sendingError }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard let place = chats.firstIndex(where: { $0.conversation.id == chatGUID }) else { return }
+        var message = Self.message(next, "", from: nil, at: .now)
+        let type = UTType(filenameExtension: file.pathExtension)
+        message.attachments = [.init(id: next, name: file.lastPathComponent, kind: type?.conforms(to: .image) == true ? .picture : .file, path: file.path,
+                                     size: (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0, isHere: true)]
+        chats[place].messages.append(message)
+        next += 1
+        changes += 1
     }
 
     public func react(_ kind: MessageReaction.Kind, to place: MessagePlace) async throws(MessageChangeError) {

@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import QuickLookThumbnailing
 import SwiftUI
 import UnderlayCore
 
@@ -9,6 +10,7 @@ struct ConversationView: View {
     let input: MessagesPanel.InputHolder
     let context: PanelContext
     let openMessages: () -> Void
+    @State private var isDropping = false
 
     var body: some View {
         if let conversation = model.open {
@@ -17,10 +19,24 @@ struct ConversationView: View {
                     .help(conversation.people.map(model.names.title).joined(separator: "\n"))
                 if let problem = model.changeProblem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
                 if let problem = model.problem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
+                if let problem = model.fileProblem { ErrorBannerView(message: problem, dismiss: model.dismissProblem) }
                 if let messages = model.messages { texts(messages, conversation) } else { Spacer() }
+                if !model.draftFiles.isEmpty { files }
                 composer(conversation)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                if isDropping {
+                    RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 5])))
+                        .overlay(Label("Attach to your message", systemImage: "paperclip").font(.headline).padding(12).background(.regularMaterial, in: .capsule))
+                        .padding(8).allowsHitTesting(false)
+                }
+            }
+            .onDrop(of: [.fileURL, .image, .movie], isTargeted: $isDropping) { providers in
+                PastedFiles.load(providers) { attach($0) }
+                return true
+            }
         } else {
             ContentUnavailableView("Choose a Conversation", systemImage: "message", description: Text("Use the list, or ↑ and ↓."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,9 +98,43 @@ struct ConversationView: View {
 
     // MARK: Writing
 
+    private func attach(_ files: [URL]) {
+        model.attach(files)
+        // The text to go with it.
+        if let field = input.view { field.window?.makeFirstResponder(field) }
+    }
+
+    /// What goes out with the next text.
+    private var files: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(model.draftFiles, id: \.self) { file in
+                    HStack(spacing: 6) {
+                        FilePicture(file: file, size: 36)
+                        Text(file.lastPathComponent).font(.callout).lineLimit(1).truncationMode(.middle).frame(maxWidth: 150)
+                        Button { model.detach(file) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain).help("Don’t send it").accessibilityLabel("Remove \(file.lastPathComponent)")
+                    }
+                    .padding(6)
+                    .background(.primary.opacity(0.08), in: .rect(cornerRadius: 10))
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.never)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 6)
+    }
+
     private func composer(_ conversation: Conversation) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
-            ChatInput(text: $model.draft, placeholder: "Message \(model.title(conversation))", submit: model.send) { input.view = $0 }
+            Button { FilePanels.chooseFiles(for: input.view?.window, several: true, folders: false) { if let files = $0 { attach(files) } } } label: {
+                Image(systemName: "paperclip").font(.system(size: 16)).frame(width: 26, height: 30).contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .help("Attach pictures or files. You can also drop them here or paste them")
+            .accessibilityLabel("Attach pictures or files")
+            ChatInput(text: $model.draft, placeholder: "Message \(model.title(conversation))", submit: model.send, attach: attach) { input.view = $0 }
                 .id(conversation.id)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
@@ -130,7 +180,7 @@ private struct MessageRow: View {
                     Text("\(MessageTimes.firstName(reply.sender, names)): \(reply.text)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.horizontal, 8).overlay(alignment: .leading) { Capsule().fill(.tertiary).frame(width: 2) }.padding(.horizontal, 6)
                 }
-                ForEach(message.attachments) { AttachmentView(attachment: $0, openMessages: openMessages, context: context) }
+                ForEach(message.attachments) { AttachmentView(attachment: $0, isMine: isMine, openMessages: openMessages, context: context) }
                 if model.editing == message.id { editor } else if !text.characters.isEmpty {
                     HStack(spacing: 4) {
                         if isMine { change }
@@ -138,9 +188,11 @@ private struct MessageRow: View {
                             .italic(message.content != .text)
                             .textSelection(.enabled)
                             .environment(\.openURL, OpenURLAction { open($0) })
+                            .overlay(RightClicks())
                             .modifier(Bubble(isMine: isMine))
                         if !isMine { change }
                     }
+                    .contextMenu { menu }
                 }
                 if !message.reactions.isEmpty { reactions }
                 if !note.isEmpty { Text(note).font(.caption2).foregroundStyle(message.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).padding(.horizontal, 10) }
@@ -157,7 +209,7 @@ private struct MessageRow: View {
 
     // MARK: Reacting and editing
 
-    /// Next to the text while the pointer is on it. It always has its place, so nothing moves.
+    /// Next to the text, faint until the pointer is on it. Not hidden, because nobody would look for it.
     @ViewBuilder private var change: some View {
         let isChanging = model.changing == message.id
         ZStack {
@@ -165,7 +217,7 @@ private struct MessageRow: View {
                 Button { choosesReaction = true } label: { Image(systemName: "face.smiling").font(.system(size: 13)).frame(width: 22, height: 22).contentShape(.rect) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .opacity(isHovered || choosesReaction ? 1 : 0)
+                    .opacity(isHovered || choosesReaction ? 1 : 0.45)
                     .disabled(model.changing != nil)
                     .help(model.canEdit(message) ? "React or edit" : "React")
                     .accessibilityLabel(model.canEdit(message) ? "React or edit" : "React")
@@ -173,6 +225,27 @@ private struct MessageRow: View {
             }
         }
         .frame(width: 22, height: 22)
+    }
+
+    @ViewBuilder private var menu: some View {
+        if model.canReact(to: message) {
+            ForEach(MessageReaction.Kind.standard, id: \.self) { kind in
+                Button("\(Self.symbol(kind))  \(kind == message.myReaction ? "Take Back" : kind.command ?? "")") { model.react(kind, to: message.id) }
+            }
+            .disabled(model.changing != nil)
+        } else {
+            Text(message.isIMessage ? "Can’t react to this message" : "Reactions work only in iMessage")
+        }
+        Divider()
+        if isMine, message.isIMessage {
+            Button(model.canEdit(message) ? "Edit" : "Edit (only for 15 minutes after sending)") { model.edit(message.id) }
+                .disabled(!model.canEdit(message) || model.changing != nil)
+        }
+        Button("Copy") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(message.text, forType: .string)
+        }
+        .disabled(message.text.isEmpty)
     }
 
     private var choices: some View {
@@ -322,7 +395,10 @@ private struct OutgoingRow: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text(outgoing.text).modifier(Bubble(isMine: true)).opacity(0.6)
+            Group {
+                if outgoing.file != nil { Label(outgoing.text, systemImage: "paperclip").lineLimit(1).truncationMode(.middle) } else { Text(outgoing.text) }
+            }
+            .modifier(Bubble(isMine: true)).opacity(0.6)
             if outgoing.isUnconfirmed {
                 HStack(spacing: 6) {
                     Text("Maybe not sent. Look in Messages before you send it again.").foregroundStyle(.orange)
@@ -340,6 +416,7 @@ private struct OutgoingRow: View {
 
 private struct AttachmentView: View {
     let attachment: MessageAttachment
+    let isMine: Bool
     let openMessages: () -> Void
     let context: PanelContext
     @State private var picture: CGImage?
@@ -350,23 +427,31 @@ private struct AttachmentView: View {
                 Image(decorative: picture, scale: 2).resizable().scaledToFit()
                     .frame(maxWidth: min(CGFloat(picture.width) / 2, 260), maxHeight: min(CGFloat(picture.height) / 2, 260))
                     .clipShape(.rect(cornerRadius: 12))
+                    .overlay {
+                        if attachment.kind == .video { Image(systemName: "play.circle.fill").font(.system(size: 38)).foregroundStyle(.white, .black.opacity(0.45)) }
+                    }
             } else {
                 HStack(spacing: 8) {
-                    Image(systemName: symbol)
+                    if attachment.isHere, attachment.kind == .file, let path = attachment.path { FilePicture(file: URL(filePath: path), size: 36) } else { Image(systemName: symbol) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(attachment.name).lineLimit(1).truncationMode(.middle)
                         Text(attachment.isHere ? Int64(attachment.size).formatted(.byteCount(style: .file)) : "Not on this Mac. Open it in Messages")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .modifier(Bubble(isMine: false))
+                .modifier(Bubble(isMine: isMine))
             }
         }
         .buttonStyle(.plain)
+        .help(attachment.name)
         .accessibilityLabel(attachment.name)
         .task(id: attachment.path) {
-            guard attachment.kind == .picture, attachment.isHere, let path = attachment.path else { return }
-            picture = await Self.thumbnail(path)
+            guard attachment.isHere, let path = attachment.path else { return }
+            switch attachment.kind {
+            case .picture: picture = await Self.thumbnail(path)
+            case .video: picture = await FilePicture.picture(of: URL(filePath: path), size: 260)
+            case .audio, .file: break
+            }
         }
     }
 
@@ -394,5 +479,27 @@ private struct AttachmentView: View {
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 520,
             ] as CFDictionary)
         }.value
+    }
+}
+
+/// What Finder would show for a file: its first page or picture, or else its icon.
+private struct FilePicture: View {
+    let file: URL
+    let size: CGFloat
+    @State private var picture: CGImage?
+
+    var body: some View {
+        Group {
+            if let picture { Image(decorative: picture, scale: 2).resizable().scaledToFit() } else { Image(nsImage: NSWorkspace.shared.icon(forFile: file.path)).resizable().scaledToFit() }
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: 5))
+        .accessibilityHidden(true)
+        .task(id: file) { picture = await Self.picture(of: file, size: size) }
+    }
+
+    static func picture(of file: URL, size: CGFloat) async -> CGImage? {
+        let request = QLThumbnailGenerator.Request(fileAt: file, size: CGSize(width: size, height: size), scale: 2, representationTypes: .thumbnail)
+        return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage
     }
 }

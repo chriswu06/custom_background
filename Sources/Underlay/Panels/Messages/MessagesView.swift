@@ -13,7 +13,7 @@ struct MessagesView: View {
         VStack(spacing: 0) {
             PanelHeader(title: "Messages", overlay: context.overlay) {
                 Button { openMessages() } label: { Image(systemName: "arrow.up.forward.app") }
-                    .help("Open the Messages app, for a new conversation, attachments, and to mark texts as read")
+                    .help("Open the Messages app, for a new conversation, and to mark texts as read")
                     .accessibilityLabel("Open the Messages app")
             }
             switch model.status {

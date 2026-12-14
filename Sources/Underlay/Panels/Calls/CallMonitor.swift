@@ -17,23 +17,42 @@ final class CallMonitor {
     nonisolated static let apps = ["com.apple.FaceTime", "com.apple.mobilephone"]
     nonisolated private static let carrier = "com.apple.avconferenced"
 
-    @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private var wantsWindow = false
-    @ObservationIgnored private var comeBack: () -> Void = {}
-    @ObservationIgnored private var lastFront: NSRunningApplication?
-    @ObservationIgnored private var looks = 0
+    /// Whether FaceTime's picture is wanted in the panel. macOS asks for a permission, so the user turns it on.
+    var showsVideo = UserDefaults.standard.bool(forKey: "calls.showsVideo") { didSet { UserDefaults.standard.set(showsVideo, forKey: "calls.showsVideo") } }
+    let mirror = CallMirror()
 
-    /// `comeBack` shows the panel again once the call is placed. Until then the app may ask the user something.
-    func follow(_ title: String, _ kind: Call.Kind, comeBack: @escaping () -> Void) {
+    /// What the panel does for a call.
+    struct Stage {
+        /// Lets the call's app be over Underlay, which stays in Front.
+        let stepBack: () -> Void
+        /// Underlay is in front again and has the keyboard.
+        let comeBack: () -> Void
+        /// Whether the panel is on screen.
+        let isWatching: () -> Bool
+    }
+
+    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var stage: Stage?
+    @ObservationIgnored private var wantsWindow = false
+    @ObservationIgnored private var back = CallReturn()
+    @ObservationIgnored private var looks = 0
+    /// Where FaceTime's window was before it was put into the corner.
+    @ObservationIgnored private var place: CGPoint?
+
+    /// The app may ask the user something before the call is placed, so it stays in view until then.
+    func follow(_ title: String, _ kind: Call.Kind, stage: Stage) {
+        stage.stepBack()
         guard #available(macOS 14.2, *) else { return }
         loop?.cancel()
+        putBack()
         call = CallProgress(title: title, kind: kind, now: .now)
         wantsWindow = false
         isMuted = nil
         canHangUp = false
-        lastFront = nil
+        back = CallReturn()
         looks = 0
-        self.comeBack = comeBack
+        mirror.forget()
+        self.stage = stage
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(400))
@@ -53,59 +72,141 @@ final class CallMonitor {
             return false
         }
         if call != before { self.call = call }
-        if call.isPlaced {
-            if !before.isPlaced {
-                hide(then: comeBack)
-            } else if Date.now < hidesUntil(call) {
-                hide(then: goBack)
+        guard call.isPlaced else {
+            // Left in the corner if Underlay ended in the middle of a call. The user has to see it now.
+            if call.phase == .asking, AXIsProcessTrusted(), let corner = CallWindow.corner {
+                await Task.detached { CallWindow.putBack(to: CGPoint(x: 200, y: 120), from: corner) }.value
             }
-            rememberFront()
-            // Looking through another app's window takes time, so not at every look.
-            if looks % 4 == 0 {
-                let controls = await Task.detached { CallControls.find() }.value
-                isMuted = controls.isMuted
-                canHangUp = controls.canHangUp
-            }
-            looks += 1
-        } else {
             isMuted = nil
             canHangUp = false
+            if before.isPlaced {
+                await mirror.stop()
+                putBack()
+            }
+            return true
         }
+        if !before.isPlaced || Date.now < hidesUntil(call) { await putAway() }
+        rememberPlace()
+        // Looking through another app's window takes time, so not at every look.
+        if looks % 4 == 0 {
+            let controls = await Task.detached { CallControls.find() }.value
+            isMuted = controls.isMuted
+            canHangUp = controls.canHangUp
+        }
+        if mirrors, !wantsWindow, place != nil, stage?.isWatching() == true {
+            if looks % 4 == 1 || mirror.size == nil { await mirror.follow() }
+        } else if mirror.size != nil {
+            await mirror.stop()
+        }
+        looks += 1
         return true
     }
 
     private var running: [NSRunningApplication] { Self.apps.flatMap(NSRunningApplication.runningApplications) }
+
+    private var mirrors: Bool { showsVideo && call?.kind == .faceTimeVideo && CallMirror.isAllowed && AXIsProcessTrusted() }
 
     /// The app comes to the front again when someone answers. Later it is the user who brings it there.
     private func hidesUntil(_ call: CallProgress) -> Date {
         if case .connected(let start) = call.phase { start.addingTimeInterval(5) } else { .distantFuture }
     }
 
-    private func hide(then goBack: () -> Void) {
+    private var isInFront: Bool { Self.apps.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "") }
+
+    /// Out of view, past the corner of the screen. Hiding is the second choice: macOS then puts some other app to the front, whoever was
+    /// there, and the window's picture stops. Moving needs Accessibility.
+    private func putAway() async {
         guard !wantsWindow else { return }
-        let tookOver = Self.apps.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
-        for app in running where app.isActive || !app.isHidden { app.hide() }
-        if tookOver { goBack() }
+        let tookOver = isInFront
+        if tookOver {
+            back.putAway(now: .now)
+            await goBack()
+        }
+        if AXIsProcessTrusted(), let corner = CallWindow.corner {
+            // Hidden before Underlay was allowed to move it.
+            for app in running where app.isHidden { app.unhide() }
+            if let found = await Task.detached(operation: { CallWindow.putAway(to: corner) }).value {
+                if place == nil || found != corner { place = found }
+                return
+            }
+        }
+        let shown = running.filter { $0.isActive || !$0.isHidden }
+        guard !shown.isEmpty else { return }
+        back.putAway(now: .now)
+        shown.forEach { $0.hide() }
+        // macOS takes a moment to choose the next app.
+        for _ in 0..<8 {
+            try? await Task.sleep(for: .milliseconds(120))
+            if !isBack { await goBack() }
+        }
     }
 
-    private func rememberFront() {
+    private var isBack: Bool {
+        let front = NSWorkspace.shared.frontmostApplication
+        return switch back.place {
+        case .underlay: front == .current
+        case .app(let id): front?.processIdentifier == id
+        }
+    }
+
+    /// FaceTime remembers where its window was, so it must not stay in the corner.
+    private func putBack() {
+        guard let place, let corner = CallWindow.corner else { return }
+        self.place = nil
+        Task.detached { CallWindow.putBack(to: place, from: corner) }
+    }
+
+    /// When Underlay quits, there is no time for another thread.
+    func shutDown() {
+        loop?.cancel()
+        if let place, let corner = CallWindow.corner { CallWindow.putBack(to: place, from: corner) }
+        place = nil
+    }
+
+    private func rememberPlace() {
         guard let front = NSWorkspace.shared.frontmostApplication, !Self.apps.contains(front.bundleIdentifier ?? "") else { return }
-        lastFront = front
+        back.see(front == .current ? .underlay : .app(front.processIdentifier), now: .now)
     }
 
     /// To where the user was when the app came to the front.
-    private func goBack() {
-        if let lastFront, lastFront != .current, !lastFront.isTerminated { lastFront.activate() } else { comeBack() }
+    private func goBack() async {
+        var app = NSRunningApplication.current
+        if case .app(let id) = back.place, let other = NSRunningApplication(processIdentifier: id) {
+            app = other
+            other.activate()
+        } else {
+            stage?.comeBack()
+        }
+        // macOS doesn't always let an app behind another one come to the front by itself. Accessibility may do it.
+        let id = app.processIdentifier
+        if AXIsProcessTrusted() {
+            _ = await Task.detached { AXUIElementSetAttributeValue(AXUIElementCreateApplication(id), kAXFrontmostAttribute as CFString, kCFBooleanTrue) }.value
+        }
+        for _ in 0..<10 where isInFront { try? await Task.sleep(for: .milliseconds(30)) }
     }
 
-    /// For the picture, and for everything that isn't offered here.
+    /// For everything that isn't offered here.
     func showWindow() {
         wantsWindow = true
+        stage?.stepBack()
+        putBack()
+        Task { await mirror.stop() }
         for app in running where app.activationPolicy == .regular {
             app.unhide()
             app.activate()
         }
     }
+
+    /// Asks macOS for what is missing. It opens its own question, and lists Underlay in System Settings.
+    func turnOnVideo() {
+        showsVideo = true
+        wantsWindow = false
+        if !CallMirror.isAllowed { CGRequestScreenCaptureAccess() }
+        if !AXIsProcessTrusted() { AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) }
+        Task { await putAway() }
+    }
+
+    var canShowVideo: Bool { CallMirror.isAllowed && AXIsProcessTrusted() }
 
     func hangUp() { Task { await Task.detached { CallControls.press(.hangUp) }.value } }
     func toggleMute() { Task { await Task.detached { CallControls.press(.mute) }.value } }

@@ -187,7 +187,7 @@ private struct MessagesWindow {
 extension MessageChangeError {
     var advice: String {
         switch self {
-        case .notPermitted: "To react and edit, Underlay needs to control the Messages app. Turn it on in System Settings → Privacy & Security → Accessibility, then try again."
+        case .notPermitted: "To react and edit, Underlay needs to control the Messages app. Turn it on in System Settings → Privacy & Security → Accessibility, then try again. If it is on there already, choose Ask Again… in Underlay’s Settings → Permissions."
         case .notAvailable: "The Messages app couldn’t be opened."
         case .notFound: "Underlay couldn’t tell for sure which text this is in Messages, so it changed nothing. Do it in Messages."
         case .notOffered: "Messages doesn’t offer this for this text."

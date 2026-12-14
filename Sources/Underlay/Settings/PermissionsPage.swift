@@ -7,21 +7,32 @@ import UnderlayCore
 struct PermissionsPage: View {
     @State private var hasFullDiskAccess = Permissions.hasFullDiskAccess
     @State private var hasAccessibility = Permissions.hasAccessibility
+    @State private var hasScreen = CallMirror.isAllowed
     @State private var contacts = ContactsBook.currentAccess
     @State private var photos = Permissions.photos
     @State private var clipboard = SystemClipboard().access
 
     var body: some View {
         Form {
+            if !hasAccessibility || !hasScreen {
+                Section {
+                    Label("On in System Settings but Off here? After an update macOS can go on waiting for the old version. Ask Again… forgets that, and macOS asks anew.", systemImage: "info.circle").font(.callout)
+                }
+            }
             Section {
                 row("Full Disk Access", isOn: hasFullDiskAccess, page: "Privacy_AllFiles")
             } footer: {
                 SettingsNote("For reading your messages and your call history in the Messages and Calls panels. Nothing else uses it. After a change macOS may ask you to reopen Underlay.")
             }
             Section {
-                row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility")
+                row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility", again: Permissions.askAgainForAccessibility)
             } footer: {
-                SettingsNote("For reactions and edits in the Messages panel, and for muting and hanging up in the Calls panel. Underlay makes them in the Messages, FaceTime and Phone apps. Nothing else uses it.")
+                SettingsNote("For reactions and edits in the Messages panel, and for muting, hanging up and FaceTime’s picture in the Calls panel. Underlay makes them in the Messages, FaceTime and Phone apps. Nothing else uses it.")
+            }
+            Section {
+                row("Screen Recording", isOn: hasScreen, page: "Privacy_ScreenCapture", again: Permissions.askAgainForScreen)
+            } footer: {
+                SettingsNote("Only for showing FaceTime’s picture in the Calls panel, if you turn that on in Settings → Panels → Calls. Underlay looks at no other window, takes no sound and keeps nothing.")
             }
             Section {
                 row("Contacts", isOn: contacts == .authorized, page: "Privacy_Contacts")
@@ -51,6 +62,7 @@ struct PermissionsPage: View {
                 try? await Task.sleep(for: .seconds(1))
                 hasFullDiskAccess = Permissions.hasFullDiskAccess
                 hasAccessibility = Permissions.hasAccessibility
+                hasScreen = CallMirror.isAllowed
                 contacts = ContactsBook.currentAccess
                 photos = Permissions.photos
                 clipboard = SystemClipboard().access
@@ -58,10 +70,11 @@ struct PermissionsPage: View {
         }
     }
 
-    private func row(_ title: String, isOn: Bool, text: String? = nil, page: String) -> some View {
+    private func row(_ title: String, isOn: Bool, text: String? = nil, page: String, again: (() -> Void)? = nil) -> some View {
         LabeledContent(title) {
             Label(text ?? (isOn ? "On" : "Off"), systemImage: isOn ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isOn ? .green : .secondary)
+            if let again, !isOn { Button("Ask Again…", action: again) }
             Button("Open System Settings…") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(page)")!)
             }
@@ -80,6 +93,36 @@ enum Permissions {
     }
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
+
+    static func askAgainForAccessibility() {
+        Task {
+            await forget("Accessibility")
+            AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        }
+    }
+
+    static func askAgainForScreen() {
+        Task {
+            await forget("ScreenCapture")
+            CGRequestScreenCaptureAccess()
+        }
+    }
+
+    /// macOS remembers the version it was told to trust. For another one its switch does nothing, and turning it off and on doesn't help
+    /// (seen 2026-12-13). Only Underlay's own entry goes.
+    private static func forget(_ service: String) async {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        await withCheckedContinuation { done in
+            let tool = Process()
+            tool.executableURL = URL(filePath: "/usr/bin/tccutil")
+            tool.arguments = ["reset", service, id]
+            tool.terminationHandler = { _ in done.resume() }
+            do { try tool.run() } catch {
+                tool.terminationHandler = nil
+                done.resume()
+            }
+        }
+    }
 
     static var photos: PHAuthorizationStatus { PHPhotoLibrary.authorizationStatus(for: .readWrite) }
 }

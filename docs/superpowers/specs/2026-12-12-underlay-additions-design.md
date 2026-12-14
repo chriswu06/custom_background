@@ -235,11 +235,17 @@ What is marked † is the builder's choice.
   comes back after a restart; in Messages the text stays unread.
 - **Sending** is confirmed by the text appearing in the database. If it doesn't within 30 seconds, the panel says that it may not have been sent.
   Underlay never sends a text a second time by itself. A refused text goes back into the field.
-- **Not here †:** new conversations, sending files, and opening one conversation in Messages. A button opens the app for these.
+- **Not here †:** new conversations, and opening one conversation in Messages. A button opens the app for these.
 - **Safety †:** only web, mail and phone links can be clicked. Pictures, videos, audio and PDFs open; other files are shown in Finder.
 - **Reading:** the local Messages database, opened read-only, needs Full Disk Access. Names come from Contacts.
   Nothing is copied or stored.
 - **Sending:** through Messages' scripting (iMessage, SMS, RCS). macOS asks once for permission to control Messages.
+- **Pictures and files** (asked for 2026-12-13): attached with the paperclip, by dropping them on the conversation or by pasting. They wait above
+  the field, each can be taken out again, and nothing goes out before Send. Each is a message of its own, then the text. Not folders, and
+  nothing over 100 MB. What comes in is shown in the conversation: pictures, the first image of a video, the first page of a document.
+  - Messages' helpers may read only a few folders. Tried 2026-12-13 with one small picture: from a normal folder and from
+    `/private/var/tmp/com.apple.messages` it failed ("Not Delivered", error 25); from `~/Library/Messages/Attachments` it was delivered. So Underlay
+    puts a copy in `Attachments/Underlay` there, which needs Full Disk Access. The copy stays, as Messages goes on using it.
 - **Pinned conversations** are at the top as circles, in the order they have in Messages. Pinning itself is done there.
 - **Reactions and edits:** in the Messages app through Accessibility, as there is no other way. In the window of Messages each text has a
   command for each reaction, and one for editing. Underlay opens the conversation there and uses them.
@@ -262,6 +268,10 @@ Trial of 2026-12-13 on macOS 26.6, with three test texts in a conversation the u
 | Edit while Messages is hidden | Doesn't work: "Send edit" does nothing |
 | Edit with Messages in front for a moment | Works, 1.4 s |
 | React to the other person's text | Not tried |
+
+**Permission after a new build (found 2026-12-13):** the app has no certificate, so macOS ties a permission to one exact build. After the next build
+the switch in System Settings still shows "on", but for the old build, and turning it off and on or adding the app again kept the old one. Deleting the entry
+(`tccutil reset`) helps, and Settings → Permissions does that with "Ask Again…" for Accessibility and Screen Recording. Signing with a certificate ends this.
 
 
 ### VS Code
@@ -432,9 +442,15 @@ Recent and missed calls, and starting one.
   `facetime:`, `facetime-audio:` or `tel:` link to macOS, which opens FaceTime, or on macOS 26 the Phone app for audio and phone
   calls. Phone calls go through the user's iPhone and need "Calls on Other Devices" to be on there. macOS may ask for
   confirmation before it dials; that is not up to Underlay. FaceTime does ask (macOS 26.6).
-- **The window of the call** (asked for 2026-12-13): FaceTime or Phone is in view only until the user has confirmed. Once the call is placed
-  it is hidden and Underlay is back in front. FaceTime shows itself again when someone answers, so it is hidden again until 5 seconds after
-  that. "Show Window" brings it back, for the picture.
+- **The window of the call** (asked for 2026-12-13): FaceTime or Phone is over Underlay, which stays in Front, until the user has
+  confirmed. Once the call is placed the window is moved past the corner of the screen, and Underlay is in front again. FaceTime shows
+  itself again when someone answers, so this is repeated until 5 seconds after that. "Show Window" brings it back. Hiding the app instead is
+  only done without Accessibility: macOS then puts some other app to the front (measured; the user saw a browser behind Underlay), and
+  Underlay has to take the front back.
+- **Video in the tab** (asked for 2026-12-13), off until the user turns it on: ScreenCaptureKit takes the picture of FaceTime's window alone and
+  the panel shows it instead of the list. Measured with a window of our own: a window past the corner gives as many different pictures as one in view, a
+  hidden app none. No sound, nothing is kept, and it only runs while the Calls tab is on screen. macOS needs Screen Recording for it and shows
+  its sign in the menu bar. Not checked yet with a real call.
 - **State:** calling, connected with its length, ended. macOS tells Mac apps nothing about calls, so this is judged by which of Apple's
   programs use the sound: FaceTime itself while it rings, `avconferenced` while people talk. Only that is asked for, never the sound. It needs
   macOS 14.2. One real FaceTime video call was measured; phone and audio calls are not checked yet. Only calls started here are followed.

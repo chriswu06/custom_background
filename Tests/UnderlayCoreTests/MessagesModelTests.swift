@@ -18,6 +18,8 @@ private actor FakeSender: MessageSending {
         onSend?(text)
         if let error { throw error }
     }
+
+    func send(_ file: URL, to chatGUID: String) async throws(MessageSendingError) { try await send("file " + file.lastPathComponent, to: chatGUID) }
 }
 
 extension FakeMessages: @unchecked Sendable {
@@ -116,6 +118,57 @@ private let sam = "+15550100001", lena = "+15550100002"
         #expect(model.messages?.map(\.text) == ["hello", "on my way"])
     }
 
+    private func file(_ name: String) throws -> URL {
+        let folder = URL.temporaryDirectory.appending(path: "underlay-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: folder.appending(path: name))
+        return folder.appending(path: name)
+    }
+
+    @Test func sendsFilesAndThenTheText() async throws {
+        await openSam()
+        await sender.prepare { [lab] text in
+            let id = lab.message(1, text.hasPrefix("file") ? "\u{FFFC}" : text)
+            if text.hasPrefix("file") { lab.attach(id, id, String(text.dropFirst(5)), uti: "public.png", path: nil) }
+        }
+        let one = try file("one.png"), two = try file("two.pdf")
+        model.attach([one, two, one])
+        model.attach([two])
+        #expect(model.draftFiles == [one, two] && model.canSend && model.hasDrafts)
+        model.draft = "here"
+        await model.sendDraft()
+        #expect(await sender.sent.map(\.text) == ["file one.png", "file two.pdf", "here"])
+        #expect(model.outgoing.isEmpty && model.draftFiles.isEmpty && !model.hasDrafts)
+        #expect(model.messages?.suffix(3).map(\.attachments.count) == [1, 1, 0])
+    }
+
+    @Test func aRefusedFileComesBackWithTheRest() async throws {
+        await openSam()
+        await sender.prepare(.noFile)
+        let one = try file("one.png"), two = try file("two.png")
+        model.attach([one, two])
+        model.draft = "here"
+        await model.sendDraft()
+        #expect(await sender.sent.count == 1)
+        #expect(model.draftFiles == [one, two] && model.draft == "here" && model.problem == .noFile && model.outgoing.isEmpty)
+        model.detach(one)
+        model.detach(two)
+        #expect(model.draftFiles.isEmpty)
+    }
+
+    @Test func whatCannotBeAttached() async throws {
+        await openSam()
+        let good = try file("a.txt")
+        model.attach([good.deletingLastPathComponent(), URL(filePath: "/nowhere/b.txt"), good])
+        #expect(model.draftFiles == [good] && model.fileProblem?.contains("folder") == true && model.fileProblem?.contains("b.txt") == true)
+        let link = good.deletingLastPathComponent().appending(path: "link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: good.deletingLastPathComponent())
+        model.attach([link])
+        #expect(model.draftFiles == [good] && model.fileProblem?.contains("folder") == true)
+        model.open("group/G-chat9")
+        #expect(model.draftFiles.isEmpty && model.fileProblem == nil)
+    }
+
     @Test func emptyTextsAreNotSent() async {
         await openSam()
         model.draft = " \n"
@@ -192,6 +245,8 @@ private let sam = "+15550100001", lena = "+15550100002"
         #expect(event.paramDescriptor(forKeyword: fourCharCode("----"))?.stringValue == "Hi")
         let chat = event.paramDescriptor(forKeyword: fourCharCode("TO  "))
         #expect(chat?.descriptorType == fourCharCode("obj "))
+        let file = MessagesAppEvents.send(URL(filePath: "/tmp/a.png"), to: "any;-;x", target: .init(bundleIdentifier: MessagesAppEvents.bundleID))
+        #expect(file.paramDescriptor(forKeyword: fourCharCode("----"))?.fileURLValue?.lastPathComponent == "a.png")
         #expect(chat?.forKeyword(fourCharCode("seld"))?.stringValue == "any;-;x" && chat?.forKeyword(fourCharCode("want"))?.typeCodeValue == fourCharCode("imct"))
     }
 }

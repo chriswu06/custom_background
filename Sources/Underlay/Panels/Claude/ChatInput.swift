@@ -6,6 +6,8 @@ struct ChatInput: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
     let submit: () -> Void
+    /// Takes files and pictures that are pasted. Without it they are ignored, and dropped files write their path.
+    var attach: (([URL]) -> Void)?
     /// Gets the view that takes the keyboard.
     let register: (NSTextView) -> Void
 
@@ -44,6 +46,7 @@ struct ChatInput: NSViewRepresentable {
         guard let view = scroll.documentView as? InputTextView else { return }
         context.coordinator.text = $text
         view.submit = submit
+        view.attach = attach
         if view.string != text {
             view.string = text
             view.undoManager?.removeAllActions(withTarget: view)
@@ -75,6 +78,21 @@ struct ChatInput: NSViewRepresentable {
 private final class InputTextView: NSTextView {
     var submit: () -> Void = {}
     var placeholder = ""
+    var attach: (([URL]) -> Void)? { didSet { updateDragTypeRegistration() } }
+
+    /// With `attach`, drops are for the view around this one.
+    override func updateDragTypeRegistration() { if attach == nil { super.updateDragTypeRegistration() } else { unregisterDraggedTypes() } }
+
+    override func paste(_ sender: Any?) {
+        let files = attach == nil ? [] : PastedFiles.files(on: .general)
+        if files.isEmpty { super.paste(sender) } else { attach?(files) }
+    }
+
+    /// Paste is off while the clipboard has only a picture, as this takes plain text.
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(paste(_:)), attach != nil, PastedFiles.hasFiles(on: .general) { return true }
+        return super.validateUserInterfaceItem(item)
+    }
 
     override func keyDown(with event: NSEvent) {
         let isReturn = event.keyCode == 36 || event.keyCode == 76

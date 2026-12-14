@@ -14,12 +14,29 @@ struct CallsView: View {
             PanelHeader(title: "Calls", overlay: context.overlay)
             if let call = CallMonitor.shared.call { CurrentCall(call: call, monitor: .shared) }
             if let problem = model.problem { ErrorBannerView(message: problem, dismiss: model.dismissProblem) }
+            if let problem = CallMonitor.shared.mirror.problem { ErrorBannerView(message: problem) { CallMonitor.shared.mirror.forget() } }
+            if let size = CallMonitor.shared.mirror.size {
+                CallPicture(mirror: CallMonitor.shared.mirror)
+                    .aspectRatio(size, contentMode: .fit)
+                    .clipShape(.rect(cornerRadius: 12))
+                    .padding(.horizontal, PanelMetrics.sidePadding)
+                    .padding(.bottom, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel("The picture of the FaceTime call")
+            } else {
+                history
+            }
+        }
+        .onChange(of: contacts.names, initial: true) { model.names = contacts.names }
+        .onChange(of: search.focusCount) { isSearching = true }
+    }
+
+    private var history: some View {
+        VStack(spacing: 0) {
             controls
             // Calling works without the history too.
             if !model.search.isEmpty || model.status == .ready { list } else { state }
         }
-        .onChange(of: contacts.names, initial: true) { model.names = contacts.names }
-        .onChange(of: search.focusCount) { isSearching = true }
     }
 
     private var controls: some View {
@@ -141,6 +158,9 @@ private struct CurrentCall: View {
             if call.isPlaced {
                 if let isMuted = monitor.isMuted {
                     Button(isMuted ? "Unmute" : "Mute", systemImage: isMuted ? "mic.slash.fill" : "mic.fill", action: monitor.toggleMute)
+                }
+                if call.kind == .faceTimeVideo, !(monitor.showsVideo && monitor.canShowVideo) {
+                    Button("Show Video Here…", systemImage: "video", action: monitor.turnOnVideo).help("Show FaceTime’s picture in this tab. macOS asks for permission first")
                 }
                 Button("Show Window", systemImage: "macwindow", action: monitor.showWindow).help("Show the call in FaceTime or Phone")
                 if monitor.canHangUp { Button("Hang Up", systemImage: "phone.down.fill", action: monitor.hangUp).tint(.red).buttonStyle(.borderedProminent) }
