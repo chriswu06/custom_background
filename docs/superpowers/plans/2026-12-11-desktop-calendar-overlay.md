@@ -912,7 +912,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
   season ledge are parts of their own, for the Weather panel (Part 16)
 - [x] Part 14f: repeat with its three steps and shuffle beside the wheel of the Spotify panel, and pinned conversations in Messages
 - [ ] Part 14g: Calls: the app that makes the call goes out of sight once the call is placed; its state, hanging up and muting if macOS allows it
-- [ ] Part 15: browser panel with back, forward and an address bar
+- [x] Part 15: browser panel with back, forward and an address bar
 - [ ] Part 15b: tab switcher: a wheel with 8 favorites, and a search palette. Before the many new panels, because the row of
   icons gets too long with them. Gmail and Slack are tabs like any other there. Design approved 2026-12-13: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
 - [ ] Part 16: more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News

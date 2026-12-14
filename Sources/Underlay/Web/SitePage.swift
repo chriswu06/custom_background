@@ -46,12 +46,6 @@ final class SitePage: WebHost {
         ]
     }
 
-    /// This is the engine of the Mac's Safari, so it says so, with the version that is installed. Slack turns away versions it thinks are old.
-    private static let browserName: String = {
-        let safari = Bundle(path: "/Applications/Safari.app")?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        return "Version/\(safari ?? "18.6") Safari/605.1.15"
-    }()
-
     func open() { webView.load(URLRequest(url: site.start)) }
 
     /// Also after a first try that failed.

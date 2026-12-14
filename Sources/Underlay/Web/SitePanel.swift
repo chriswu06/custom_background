@@ -75,7 +75,7 @@ private struct SiteView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .shown:
-            if let page = model.page { WebPageView(page: page).id(ObjectIdentifier(page)) }
+            if let page = model.page { WebPageView(page: page.webView).id(ObjectIdentifier(page)) }
         case .off:
             message("\(model.site.name) is not open", "Its page is loaded when you open it.") {
                 Button("Open \(model.site.name)") { model.load() }.buttonStyle(.borderedProminent).disabled(model.isForgetting)
@@ -108,16 +108,16 @@ private struct SiteView: View {
 }
 
 /// The page outlives this view: it goes on counting while nothing shows it.
-private struct WebPageView: NSViewRepresentable {
-    let page: SitePage
+struct WebPageView: NSViewRepresentable {
+    let page: WKWebView
 
     func makeNSView(context: Context) -> NSView { NSView() }
 
     func updateNSView(_ view: NSView, context: Context) {
-        guard page.webView.superview !== view else { return }
-        page.webView.frame = view.bounds
-        page.webView.autoresizingMask = [.width, .height]
-        view.addSubview(page.webView)
+        guard page.superview !== view else { return }
+        page.frame = view.bounds
+        page.autoresizingMask = [.width, .height]
+        view.addSubview(page)
     }
 }
 

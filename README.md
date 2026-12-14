@@ -46,6 +46,7 @@ Settings → Appearance changes or removes them.
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
+| Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |

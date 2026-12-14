@@ -205,6 +205,21 @@ Asked for 2026-12-13: the real web apps inside a tab, with an unread badge. What
   and delete it.
 - **Not here †:** the camera and microphone (Slack's huddles), and the sites' own alerts.
 
+### Browser
+
+Asked for 2026-12-13: a tab with back, forward and an address bar. What is marked † is the builder's choice.
+
+- One page, with back, forward, reload or stop, the address field, and a button that opens the page in the user's browser †. ⌘[, ⌘], ⌘R and ⌘L
+  as in other browsers. It has no tabs, bookmarks or list of visited pages †.
+- **The address field** takes an address, or words to search with Google, DuckDuckGo or Bing †. What is typed is only sent with Return, so
+  there are no suggestions. Pasted commands such as `javascript:` are searched for and never run.
+- **Only secure connections †:** plain `http` addresses are opened with `https`, except on this Mac (`localhost`). A form that would be sent
+  over a connection that isn't secure is not sent.
+- Links that ask for a new window open in place. Small windows that a page opens for something, such as signing in, are windows.
+- The camera and microphone are refused, downloads and uploads ask for a place or file. `mailto:` links go to the mail app only after a click;
+  other kinds of links are refused with a message.
+- Cookies are kept apart from those of Gmail and Slack. Settings can delete them. Links in mail and messages still open in the user's browser.
+
 ### Messages
 
 Reading, sending and alerts were built 2026-12-13, reactions, edits and pins on the same day after the trial below.
