@@ -926,6 +926,11 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [x] Part 17 (done 2026-12-14; signing in still to be tried by the user): Claude Duet's web version inside the Claude panel, with a switch
 - [x] Part 18 (done 2026-12-14; signing in to Google Maps still to be tried by the user): Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
 - [ ] Part 19: a detailed security check, as a skill that can be run again before each release
+  - Begun 2026-12-14. Found and fixed: the app had no hardened runtime, so any program could load its code into Underlay and use its Full Disk Access
+    (shown on a copy; blocked since). Links in invitations, tasks and Claude's answers could start other programs; one rule, `isSafeLink`, covers them now
+  - Looked at without a finding: secrets in the git history, the local servers (127.0.0.1 only), no caches or cookies in Underlay's own requests, what is logged
+  - Still to check: the signing key and "Always Allow", a change to the app's files on disk, messages, calls, clipboard, contacts, the notes format, the web tabs,
+    the updater with the hardened runtime, the packages. Then the skill
 - [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one
 - [ ] Part 21 (asked for 2026-12-13): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
   all customizations and settings, every permission and what it is for, and one full list of every hotkey, including the ⌥⇥ tab wheel and the
