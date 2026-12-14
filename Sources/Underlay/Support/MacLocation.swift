@@ -82,13 +82,16 @@ final class MacLocation: NSObject, CLLocationManagerDelegate {
 
 /// Answers a site's question where the Mac is. macOS itself has no way for that in pages inside of other apps. Only the host
 /// that the site names gets an answer, and only in its main frame.
+@MainActor
 final class PageLocation: NSObject, WKScriptMessageHandlerWithReply {
     private static let name = "underlayLocation"
     private let site: WebSite
+    /// The question that is on screen, as a page asks again and again. A no counts until Underlay is opened the next time.
+    private static var asking: Task<Bool, Never>?
 
     private init(_ site: WebSite) { self.site = site }
 
-    @MainActor static func add(to configuration: WKWebViewConfiguration, for site: WebSite) {
+    static func add(to configuration: WKWebViewConfiguration, for site: WebSite) {
         guard site.usesLocation else { return }
         let controller = configuration.userContentController
         controller.addScriptMessageHandler(PageLocation(site), contentWorld: .page, name: name)
@@ -98,12 +101,34 @@ final class PageLocation: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         let origin = message.frameInfo.securityOrigin
         guard message.frameInfo.isMainFrame, site.mayAskForLocation(scheme: origin.protocol, host: origin.host) else { return (nil, "Not allowed") }
+        guard await isAgreed(origin.host, message.webView?.window) else { return (nil, "Not allowed") }
         do {
             let found = try await MacLocation.shared.find()
+            UserDefaults.standard.set(true, forKey: Self.agreedKey(origin.host))
             return ([found.coordinate.latitude, found.coordinate.longitude, found.horizontalAccuracy], nil)
         } catch {
             return (nil, error.localizedDescription)
         }
+    }
+
+    private static func agreedKey(_ host: String) -> String { "location \(host)" }
+
+    /// What the user allowed for the weather isn't allowed for a site. macOS only asks once for all of Underlay, so if it won't ask now, Underlay does.
+    private func isAgreed(_ host: String, _ window: NSWindow?) async -> Bool {
+        if MacLocation.shared.status == .notDetermined || UserDefaults.standard.bool(forKey: Self.agreedKey(host)) { return true }
+        guard MacLocation.shared.status == .authorizedAlways else { return false }
+        if let asking = Self.asking { return await asking.value }
+        guard let window else { return false }
+        let asking = Task {
+            let alert = NSAlert()
+            alert.messageText = "Let \(host) see where this Mac is?"
+            alert.informativeText = "The page in this tab asks for it, to show your place and the way from there. It gets the exact place."
+            alert.addButton(withTitle: "Allow")
+            alert.addButton(withTitle: "Don’t Allow")
+            return await alert.beginSheetModal(for: window) == .alertFirstButtonReturn
+        }
+        Self.asking = asking
+        return await asking.value
     }
 
     private static let script = """

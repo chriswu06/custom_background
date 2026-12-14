@@ -12,6 +12,10 @@
     <key>SUPublicEDKey</key><string>DuTtpuGbebuC3xdMf+xydI68AKXKnW9w+zMl3QCL7FU=</string>
     <key>SUFeedURL</key><string>https://github.com/chriswu06/custom_background/releases/latest/download/appcast.xml</string>
     <key>SUEnableAutomaticChecks</key><false/>
+    <!-- The list of versions has to be signed as well, an update is checked before it is unpacked, and installer packages are refused. -->
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SUAllowsPackageUpdates</key><false/>
     <key>LSUIElement</key><true/>
     <key>NSLocationUsageDescription</key><string>Underlay shows the weather where you are, and your place on the map.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Underlay shows your photos. It never changes or uploads them.</string>

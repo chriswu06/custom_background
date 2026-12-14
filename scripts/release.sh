@@ -19,6 +19,7 @@ NOTES=docs/releases/$VERSION.md
 
 swift test --disable-keychain
 scripts/build-app.sh --universal
+scripts/security-check.sh
 OUT=build/release
 rm -rf $OUT && mkdir -p $OUT
 ZIP=$OUT/Underlay-$VERSION.zip

@@ -925,7 +925,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
   the breaks and at the end. Front itself stays as it is
 - [x] Part 17 (done 2026-12-14; signing in still to be tried by the user): Claude Duet's web version inside the Claude panel, with a switch
 - [x] Part 18 (done 2026-12-14; signing in to Google Maps still to be tried by the user): Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
-- [ ] Part 19: a detailed security check, as a skill that can be run again before each release
+- [x] Part 19: a detailed security check, as a skill that can be run again before each release
   - Begun 2026-12-14. Found and fixed: the app had no hardened runtime, so any program could load its code into Underlay and use its Full Disk Access
     (shown on a copy; blocked since). Links in invitations, tasks and Claude's answers could start other programs; one rule, `isSafeLink`, covers them now
   - Looked at without a finding: secrets in the git history, the local servers (127.0.0.1 only), no caches or cookies in Underlay's own requests, what is logged
@@ -933,7 +933,8 @@ Asked for on 2026-12-13, in this order, all before the first release:
     VS Code's extensions); messages of web pages didn't say whose they are
   - Looked at without a finding: Messages (reading and sending), clipboard, journal, rights of the files on disk, downloads (WebKit marks them, so Gatekeeper looks at them)
   - For the user to decide: the signing key on "Always Allow" or asking once per build
-  - Still to check: calls, contacts, the notes format, the updater with the hardened runtime, the packages. Then the skill
+  - Third round, 2026-12-14: calls, contacts and the notes format without a finding. Sparkle 2.11.0, signed list of versions, an update tried on a test app. Waze asks for the
+    location by name. The skill is `.claude/skills/security-check`, with `scripts/security-check.sh`; every check in it was seen failing on a copy broken on purpose
 - [x] Part 19b (asked for 2026-12-14, from using build 174; comes right after the open security fixes):
   - [x] Focus timer: Skip never counted the round, so it stayed at "Round 1 of 4"
   - [x] Focus timer: a better-looking tab

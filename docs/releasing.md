@@ -86,7 +86,7 @@ On another Mac, save the key from the password manager in a file, run `generate_
 ## Each time
 
 1. Raise `CFBundleShortVersionString` in `Info.plist`, write what is new in `docs/releases/VERSION.md`, commit and push.
-2. `scripts/release.sh` runs the tests, builds for Apple silicon and Intel, and puts the zip and `appcast.xml` into `build/release`.
+2. `scripts/release.sh` runs the tests, builds for Apple silicon and Intel, runs the security check, and puts the zip and `appcast.xml` into `build/release`.
 3. Try `build/Underlay.app`.
 4. Run the `gh release create` command that the script printed. The release must be the newest one and no draft or prerelease, since
    Underlay looks at `releases/latest`.

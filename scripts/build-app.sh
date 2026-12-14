@@ -15,7 +15,9 @@ BUILD=(swift build -c release --product Underlay --disable-keychain ${ARCHS[@]+"
 BIN="$("${BUILD[@]}" --show-bin-path)/Underlay"
 
 # The terminal's shell must not have Underlay's permissions. See Sources/OwnResponsibility.
-if nm -u "$BIN" | grep -qx _execve; then
+# Not through a pipe: grep stops at the first match, nm then fails, and with pipefail that would count as "not found".
+UNDEFINED=$(nm -u "$BIN")
+if grep -qx _execve <<< "$UNDEFINED"; then
     echo "SwiftTerm starts programs with the permissions of Underlay: its execve doesn't arrive in OwnResponsibility.c." >&2
     exit 1
 fi

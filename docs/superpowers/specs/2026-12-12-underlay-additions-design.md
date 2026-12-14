@@ -230,7 +230,7 @@ marked † is the builder's choice.
 
 - **Maps** is Waze's own page since 2026-12-14, as asked for, with its own cookies †. It was Google Maps before. Pages outside Waze's map open in the browser.
 - **Location:** macOS gives web pages inside other apps no location, so Underlay asks macOS itself and answers the page †: only the main page of www.waze.com, and only once
-  the user has allowed it.
+  the user has allowed it. If macOS already allowed Underlay for the weather, Underlay asks once more, by Waze's name †.
 - **The note** stands under the time of an event: "Leave by 2:15 PM · 18 min drive". In a narrow column it is shortened, down to the time alone; on an
   event of one line it shows only if it fits. From that time on it says "Leave now" in bold, until the event starts †. The event's details show the same with both
   addresses, so that a mistaken place is seen.
@@ -319,6 +319,15 @@ The user decides about that in Keychain Access.
   read Messages. They answer for themselves now (`ChildProgram`, and `OwnResponsibility.c` for SwiftTerm). In return macOS asks for them by their own
   name, for example when a command in the Terminal panel wants to read the Documents folder.
 - *Questions of web pages* name the site that asks, so that no page can speak as Underlay.
+
+**Security checks.** How one is done is in `.claude/skills/security-check`; its first half is `scripts/security-check.sh`, which also runs before each release.
+
+- 2026-12-14, up to the commit that added this line: the first complete one. Found and fixed, besides the three above: no hardened runtime; links in invitations, tasks and Claude's answers that
+  could start programs; Sparkle 2.10.1 had an open report (it concerns sandboxed apps only, which Underlay isn't; now 2.11.0); the list of versions wasn't signed, so whoever
+  got into the GitHub account could have changed its links; allowing the location for the weather would have given it to Waze as well. An update was tried on a test app packaged like
+  Underlay: the good one is installed and starts, and a list without a signature, one signed by someone else, and a changed download are refused.
+  **Not checked:** an update of Underlay itself from GitHub, an app signed by Apple, and Macs with Intel. **The user's decision:** whether the Keychain asks before the signing certificate is used; as it
+  is, every program of the user can sign as Underlay and so get its permissions.
 
 
 ### VS Code

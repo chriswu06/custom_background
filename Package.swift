@@ -7,7 +7,7 @@ let package = Package(
     dependencies: [
         // Without its default traits it needs no other package in the app.
         .package(url: "https://github.com/migueldeicaza/SwiftTerm", from: "1.99.6", traits: []),
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         .target(name: "OwnResponsibility"),
