@@ -116,6 +116,7 @@ enum PanelRegistry {
         .files: FilesPanel.self,
         .weather: WeatherPanel.self,
         .focus: FocusPanel.self,
+        .habits: HabitsPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,
         .vscode: VSCodePanel.self,

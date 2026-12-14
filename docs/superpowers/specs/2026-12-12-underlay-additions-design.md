@@ -520,6 +520,29 @@ Asked for 2026-12-13: a shortcut to jot down a note or a task from anywhere. Wha
   only once the note or task is saved. If saving fails, the text stays, with the reason.
 - Without Google Tasks (signed out, or no permission), Task says what is missing and Return does nothing.
 
+### Habits
+
+Asked for 2026-12-13: a few daily ones, with ticks and streaks. What is marked † is the builder's choice.
+
+- **A row per habit:** a circle to tick for today, the name, the days before †, and the streak. A day that was forgotten can be ticked later in its row †. In a wide window
+  there are 14 days, else 7.
+- **Streak:** the days in a row up to today. Until today is ticked, it counts up to yesterday, so that it doesn't look lost in the morning †.
+- **Keys:** 1 to 8 tick a habit for today †. Return starts a new one.
+- **Changing:** a right-click renames, moves or deletes. Deleting can be undone until the tab is left †.
+- **No reminders** and no statistics beyond the streak and the longest one †. It isn't a calm tab: habits can be private.
+- **Data:** `~/Library/Application Support/Underlay/habits.json`, only on this Mac. If that file can't be read, it is left alone, and nothing can be ticked until it is repaired or gone.
+
+### Screen Time
+
+Asked for 2026-12-13: time per app today. What is marked † is the builder's choice.
+
+- **Underlay counts itself** †, from the moment the user clicks Start, also while the tab is closed. macOS's own Screen Time data would need Full Disk Access and has no documented format.
+- **What counts:** the app in front, while someone is there. After two minutes without a key or the pointer moving it stops, unless something keeps the screen on, such as a
+  film. Sleep, the lock screen and the screen saver don't count.
+- **The tab:** the total of today, yesterday's for comparison †, and the apps of today with a bar and their time, the longest first. Apps under a minute are left out †.
+- **Data:** `~/Library/Application Support/Underlay/screen-time.json`: only today and yesterday †, only the apps and their seconds, no window titles, only on this Mac. "Stop"
+  ends the counting and deletes it. Turning the tab off in Settings pauses it.
+
 ### Focus Timer
 
 Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.
