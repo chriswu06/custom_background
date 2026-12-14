@@ -21,7 +21,8 @@ final class VSCodeProcess {
         pipe.forEach { _ = fcntl($0, F_SETFD, FD_CLOEXEC) }
         defer { close(pipe[1]) }
         do {
-            id = try Self.spawn(command.path(percentEncoded: false), arguments: arguments, environment: environment, output: pipe[1])
+            id = try ChildProgram.spawn(command.path(percentEncoded: false), arguments: arguments, environment: environment, isSession: true,
+                                        output: pipe[1], errors: pipe[1])
         } catch {
             close(pipe[0])
             throw error
@@ -38,34 +39,6 @@ final class VSCodeProcess {
         watcher.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.exited() } }
         reader.activate()
         watcher.activate()
-    }
-
-    private static func spawn(_ path: String, arguments: [String], environment: [String: String], output: Int32) throws -> pid_t {
-        var files: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&files)
-        defer { posix_spawn_file_actions_destroy(&files) }
-        posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_adddup2(&files, output, STDOUT_FILENO)
-        posix_spawn_file_actions_adddup2(&files, output, STDERR_FILENO)
-
-        var attributes: posix_spawnattr_t?
-        posix_spawnattr_init(&attributes)
-        defer { posix_spawnattr_destroy(&attributes) }
-        var none = sigset_t(), all = sigset_t()
-        sigemptyset(&none)
-        sigfillset(&all)
-        posix_spawnattr_setsigmask(&attributes, &none)
-        posix_spawnattr_setsigdefault(&attributes, &all)
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT
-                | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF))
-
-        var argv = ([path] + arguments).map { strdup($0) } + [nil]
-        var variables = environment.map { strdup("\($0)=\($1)") } + [nil]
-        defer { (argv + variables).forEach { free($0) } }
-        var id: pid_t = 0
-        let result = posix_spawn(&id, path, &files, &attributes, &argv, &variables)
-        guard result == 0 else { throw POSIXError(.init(rawValue: result) ?? .ENOENT) }
-        return id
     }
 
     private func read() {

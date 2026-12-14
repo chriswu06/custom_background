@@ -39,7 +39,7 @@ public struct FocusTimer: Codable, Equatable, Sendable {
 
     public private(set) var phase = Phase.work
     public private(set) var run = Run.waiting
-    /// Finished since the last long break.
+    /// Over since the last long break, finished or skipped.
     public private(set) var rounds = 0
 
     public init() {}
@@ -79,8 +79,9 @@ public struct FocusTimer: Codable, Equatable, Sendable {
         if case .running(let until) = run, until > now { run = .paused(left: until.timeIntervalSince(now)) }
     }
 
-    /// Goes on with what comes next. A round that was cut short doesn't count.
+    /// Goes on with what comes next.
     public mutating func skip(at now: Date, _ plan: FocusPlan) {
+        if phase == .work { rounds += 1 }
         advance(plan)
         run = .running(until: now + length(plan))
     }

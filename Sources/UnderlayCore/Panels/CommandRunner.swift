@@ -29,7 +29,7 @@ public func runCommand(_ tool: URL, _ arguments: [String], environment: [String:
 }
 
 private final class CommandJob: @unchecked Sendable {
-    private let process = Process()
+    private let process: ChildProgram
     private let output = Pipe(), errors = Pipe()
     /// Guards what follows.
     private let lock = NSLock()
@@ -38,12 +38,7 @@ private final class CommandJob: @unchecked Sendable {
     private var read = (output: Data(), errors: Data())
 
     init(_ tool: URL, _ arguments: [String], _ environment: [String: String]) {
-        process.executableURL = tool
-        process.arguments = arguments
-        process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = output
-        process.standardError = errors
+        process = ChildProgram(tool, arguments, environment: ProcessInfo.processInfo.environment.merging(environment) { $1 }, output: output, errors: errors)
     }
 
     func run(limit: Duration, _ continuation: CheckedContinuation<CommandResult, any Error>) {
@@ -70,7 +65,11 @@ private final class CommandJob: @unchecked Sendable {
         readers.notify(queue: queue) { [self] in
             process.waitUntilExit()
             let read = lock.withLock { self.read }
-            finish(.success(CommandResult(status: process.terminationStatus, output: read.output, errors: String(decoding: read.errors, as: UTF8.self))))
+            let status: Int32 = switch process.exit {
+            case .code(let code), .signal(let code): code
+            case nil: -1
+            }
+            finish(.success(CommandResult(status: status, output: read.output, errors: String(decoding: read.errors, as: UTF8.self))))
         }
         let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
         queue.asyncAfter(deadline: .now() + seconds) { [weak self] in
@@ -85,7 +84,7 @@ private final class CommandJob: @unchecked Sendable {
             isEnded = true
             return self.isStarted
         }
-        if isStarted, process.isRunning { process.terminate() }
+        if isStarted { process.terminate() }
     }
 
     /// Only the first result counts.

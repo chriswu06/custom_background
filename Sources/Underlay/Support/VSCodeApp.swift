@@ -21,12 +21,7 @@ enum VSCodeApp {
     /// Runs its command with these arguments.
     static func open(_ arguments: [String]) throws {
         guard let command else { throw CocoaError(.fileNoSuchFile) }
-        let process = Process()
-        process.executableURL = command
         // As separate arguments, so nothing in a file's name is ever run by a shell.
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
+        try ChildProgram(command, arguments).run()
     }
 }

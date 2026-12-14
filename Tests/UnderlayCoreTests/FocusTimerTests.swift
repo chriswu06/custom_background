@@ -75,13 +75,24 @@ import Testing
         #expect(timer.run == .running(until: t + minutes(105)))
     }
 
-    @Test func skippingGoesOnAtOnceAndDoesNotCountTheRound() {
+    @Test func skippingGoesOnAtOnceAndMovesToTheNextRound() {
         var timer = FocusTimer()
         timer.start(at: t, plan)
         timer.skip(at: t + 60, plan)
-        #expect(timer.phase == .shortBreak && timer.run == .running(until: t + 60 + minutes(5)) && timer.rounds == 0)
+        #expect(timer.phase == .shortBreak && timer.run == .running(until: t + 60 + minutes(5)) && timer.rounds == 1)
         timer.skip(at: t + 120, plan)
-        #expect(timer.phase == .work && timer.isFocusing(at: t + 121))
+        #expect(timer.phase == .work && timer.isFocusing(at: t + 121) && timer.rounds == 1)
+    }
+
+    @Test func skippingGoesThroughAllRoundsAndStartsOver() {
+        var timer = FocusTimer(), phases: [FocusTimer.Phase] = []
+        timer.start(at: t, plan)
+        for _ in 0..<8 {
+            timer.skip(at: t, plan)
+            phases.append(timer.phase)
+        }
+        #expect(phases == [.shortBreak, .work, .shortBreak, .work, .shortBreak, .work, .longBreak, .work])
+        #expect(timer.rounds == 0)
     }
 
     @Test func endingGoesBackToTheStart() {
@@ -136,6 +147,13 @@ import Testing
         #expect(world.notices.count == 1 && world.notices[0].kind == .focus)
         #expect(world.notices[0].body.contains("5 minutes") && world.notices[0].body.contains("2 alerts"))
         #expect(model.today.rounds == 1 && model.today.minutes == 25)
+    }
+
+    @Test func aSkippedRoundIsNotCountedForToday() {
+        let model = make()
+        model.toggle()
+        model.skip()
+        #expect(model.timer.rounds == 1 && model.today.rounds == 0)
     }
 
     @Test func pausingAndEndingLiftTheQuiet() {

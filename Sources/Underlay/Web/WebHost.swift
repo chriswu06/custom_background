@@ -7,7 +7,7 @@ import WebKit
 class WebHost: NSObject {
     /// The main page. Questions appear over the window of the page that asks.
     let webView: WKWebView
-    /// In the title of the page's messages.
+    /// In the title of messages from a page on this Mac.
     let name: String
     var onNotice: (String) -> Void = { _ in }
 
@@ -42,12 +42,12 @@ extension WebHost: WKUIDelegate {
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping @MainActor () -> Void) {
-        ask(message, in: webView, buttons: ["OK"]) { _ in completionHandler() }
+        ask(message, from: frame, in: webView, buttons: ["OK"]) { _ in completionHandler() }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping @MainActor (Bool) -> Void) {
-        ask(message, in: webView, buttons: ["OK", "Cancel"]) { completionHandler($0) }
+        ask(message, from: frame, in: webView, buttons: ["OK", "Cancel"]) { completionHandler($0) }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
@@ -55,14 +55,16 @@ extension WebHost: WKUIDelegate {
         let field = NSTextField(frame: CGRect(x: 0, y: 0, width: 230, height: 24))
         field.stringValue = defaultText ?? ""
         field.setAccessibilityLabel(prompt)
-        ask(prompt, in: webView, buttons: ["OK", "Cancel"], field: field) { completionHandler($0 ? field.stringValue : nil) }
+        ask(prompt, from: frame, in: webView, buttons: ["OK", "Cancel"], field: field) { completionHandler($0 ? field.stringValue : nil) }
     }
 
-    /// Over the panel, as a sheet. Without a window the answer is no.
-    private func ask(_ message: String, in webView: WKWebView, buttons: [String], field: NSTextField? = nil, answer: @escaping (Bool) -> Void) {
+    /// Over the panel, as a sheet. Without a window the answer is no. It says which site asks, so that no page can pass its
+    /// question off as Underlay's.
+    private func ask(_ message: String, from frame: WKFrameInfo, in webView: WKWebView, buttons: [String], field: NSTextField? = nil, answer: @escaping (Bool) -> Void) {
         guard let window = webView.window else { return answer(false) }
         let alert = NSAlert()
-        alert.messageText = name
+        let host = frame.securityOrigin.host
+        alert.messageText = host.isEmpty || host == "127.0.0.1" ? name : host
         alert.informativeText = message
         buttons.forEach { alert.addButton(withTitle: $0) }
         alert.accessoryView = field

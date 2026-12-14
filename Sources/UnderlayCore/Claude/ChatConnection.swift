@@ -24,7 +24,7 @@ public final class ChatProcess: ChatConnection {
     public let output: AsyncStream<ChatOutput>
 
     private let continuation: AsyncStream<ChatOutput>.Continuation
-    private let process = Process()
+    private let process: ChildProgram
     private let input: FileHandle
     private let writing = DispatchQueue(label: "Underlay.ChatProcess.input")
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -42,18 +42,12 @@ public final class ChatProcess: ChatConnection {
         input = inputPipe.fileHandleForWriting
         // Writing to a process that is gone must be an error, not the end of Underlay.
         _ = fcntl(input.fileDescriptor, F_SETNOSIGPIPE, 1)
-        process.executableURL = executable
-        process.arguments = arguments
-        process.environment = environment
-        process.currentDirectoryURL = folder
-        process.standardInput = inputPipe
-        process.standardOutput = outputPipe
-        process.standardError = errorPipe
+        process = ChildProgram(executable, arguments, environment: environment, folder: folder, input: inputPipe, output: outputPipe, errors: errorPipe)
 
         // All three have to happen before the end is reported, so that no output comes after it.
         let finished = DispatchGroup()
         (0..<3).forEach { _ in finished.enter() }
-        process.terminationHandler = { [weak self] _ in
+        process.onExit = { [weak self] in
             finished.leave()
             // Something it started may hold its output open.
             DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in self?.report() }
@@ -100,14 +94,14 @@ public final class ChatProcess: ChatConnection {
         closeInput()
         for (delay, signal) in [(1.0, SIGTERM), (3.0, SIGKILL)] {
             DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [self] in
-                if process.isRunning { kill(process.processIdentifier, signal) }
+                process.signal(signal)
             }
         }
     }
 
     public func endNow() {
         closeInput()
-        if process.isRunning { process.terminate() }
+        process.terminate()
     }
 
     private func closeInput() {
@@ -125,7 +119,7 @@ public final class ChatProcess: ChatConnection {
             return state.errors
         }
         guard let errors else { return }
-        let code = !process.isRunning && process.terminationReason == .exit ? process.terminationStatus : nil
+        let code: Int32? = if case .code(let code) = process.exit { code } else { nil }
         continuation.yield(.ended(code, String(decoding: errors, as: UTF8.self)))
         continuation.finish()
     }

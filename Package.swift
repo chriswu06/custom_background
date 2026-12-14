@@ -10,9 +10,10 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
-        .target(name: "UnderlayCore"),
+        .target(name: "OwnResponsibility"),
+        .target(name: "UnderlayCore", dependencies: ["OwnResponsibility"]),
         .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm", .product(name: "Sparkle", package: "Sparkle")], exclude: ["Support/Info.plist"]),
-        .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore"]),
+        .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore", "OwnResponsibility"]),
     ],
     swiftLanguageModes: [.v6]
 )

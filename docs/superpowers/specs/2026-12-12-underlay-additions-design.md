@@ -305,8 +305,18 @@ Trial of 2026-12-13 on macOS 26.6, with three test texts in a conversation the u
 the switch in System Settings still shows "on", but for the old build, and turning it off and on or adding the app again kept the old one. Deleting the entry
 (`tccutil reset`) helps, and Settings → Permissions does that with "Ask Again…" for Accessibility and Screen Recording. Signing with a certificate ends this: `scripts/build-app.sh` uses the
 self-signed certificate "Underlay Local Signing" if the Keychain has it, and macOS then ties the permission to that certificate. Releases stay without
-one, as it means nothing on another Mac. With the key on "Always Allow", any program running as the user could sign something as Underlay and get
-its permissions; the security check (Part 19) looks at that.
+one, as it means nothing on another Mac. With the key on "Always Allow", any program running as the user can sign something as Underlay and get
+its permissions. Only the app itself is signed with it since 2026-12-14, not Sparkle and no test copy, so a key that asks each time asks once per build.
+The user decides about that in Keychain Access.
+
+**Nobody else gets Underlay's permissions (2026-12-14).** Full Disk Access is for Messages and Calls only. Three ways around that are closed:
+- *Code inside the app:* the hardened runtime keeps other programs from loading code into Underlay, and a library constraint in its signature lets macOS
+  load only the exact Sparkle it was built with. Before, a swapped `Sparkle` file ran with all permissions. Started by force in Intel mode on a Mac with
+  Apple silicon, Underlay ends at once, since Rosetta's translation counts as another library.
+- *Programs Underlay starts:* macOS counts them as part of the app that started them. So the shell, `claude`, `gh`, VS Code's server and its extensions could
+  read Messages. They answer for themselves now (`ChildProgram`, and `OwnResponsibility.c` for SwiftTerm). In return macOS asks for them by their own
+  name, for example when a command in the Terminal panel wants to read the Documents folder.
+- *Questions of web pages* name the site that asks, so that no page can speak as Underlay.
 
 
 ### VS Code
