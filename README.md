@@ -53,6 +53,7 @@ Settings → Appearance changes or removes them.
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
+| Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | A city, which you look up in the tab |
 | Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
@@ -81,7 +82,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 ## Your data
 
 - For the tab wheel Underlay counts how often you use each tab: two numbers per tab, only on this Mac.
-- Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use. It asks GitHub for a newer
+- Underlay has no server. It talks to Google, Spotify, LRCLIB and Open-Meteo directly, and only for the panels you use. Open-Meteo
+  gets the city you look up and no location from your Mac. It asks GitHub for a newer
   version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.

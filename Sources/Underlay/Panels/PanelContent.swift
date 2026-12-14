@@ -111,6 +111,7 @@ enum PanelRegistry {
         .slack: SlackPanel.self,
         .browser: BrowserPanel.self,
         .files: FilesPanel.self,
+        .weather: WeatherPanel.self,
         .focus: FocusPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,

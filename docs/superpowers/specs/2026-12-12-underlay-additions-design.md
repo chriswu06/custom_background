@@ -481,6 +481,19 @@ Asked for 2026-12-13: recent and pinned files and folders, with quick search. Wh
 - A click or Return opens the file in its app and goes to Translucent; a folder opens in Finder. The menu also has Show in Finder, Copy Path,
   and Open in VS Code for folders †. A file can be dragged out into another app †.
 
+### Weather
+
+Asked for 2026-12-13: today and the next few days at a glance. What is marked † is the builder's choice.
+
+- **Source:** [Open-Meteo](https://open-meteo.com) †. It needs no account or key and is free for apps without ads or subscriptions (checked 2026-12-13: at most
+  10,000 requests a day per address, and a visible link to it). Apple's own weather service needs a paid developer signature.
+- **Place:** a city the user looks up †, so macOS has no location permission to ask for. Open-Meteo gets the typed name, then the city's position to two
+  decimals, and, as with every request, the Mac's internet address. Its server logs, which can hold positions, are deleted after 90 days. Nothing is sent before the user looks up a city.
+- **The tab:** now (temperature, what it feels like, wind, humidity), the next 24 hours, and seven days with their lowest and highest temperatures and the
+  chance of rain. Times are the place's own. Units follow System Settings → Language & Region †.
+- **Fresh:** every 30 minutes while it is on screen †. If that fails, the last forecast stays with its time and the reason.
+- It is a calm tab, so Translucent can show it. In Front the season lies on its glass card, as on the Spotify player.
+
 ### Focus Timer
 
 Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.

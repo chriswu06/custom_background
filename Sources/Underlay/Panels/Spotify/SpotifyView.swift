@@ -83,7 +83,7 @@ private struct PlayerBody: View {
                 .overlay(alignment: .bottomLeading) { modes }
         }
         .padding(layout.padding)
-        .background { shell }
+        .background { GlassBody(radius: radius, tint: tone.color(1.6)) }
         .overlay(alignment: .top) {
             if layout.isTall, let season {
                 SeasonLedge(season: season).frame(height: SeasonLedge.height).padding(.horizontal, radius * 0.6).offset(y: 1 - SeasonLedge.height)
@@ -106,19 +106,6 @@ private struct PlayerBody: View {
                        help: mode == .off ? "Repeat is off" : mode == .track ? "Repeats this song" : "Repeats the playlist or album",
                        isLit: mode != .off, isOn: player.allows(.repeat), action: player.cycleRepeat)
         }
-    }
-
-    private var shell: some View {
-        let shape = RoundedRectangle(cornerRadius: radius), isDark = scheme == .dark
-        return shape
-            .fill(LinearGradient(colors: isDark ? [.white.opacity(0.16), .white.opacity(0.06)] : [.white.opacity(0.85), .white.opacity(0.5)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay { shape.fill(tone.color(1.6).opacity(isDark ? 0.22 : 0.1)) }
-            .overlay {
-                shape.strokeBorder(LinearGradient(colors: isDark ? [.white.opacity(0.42), .white.opacity(0.08)] : [.white, .black.opacity(0.14)],
-                                                  startPoint: .top, endPoint: .bottom))
-            }
-            .shadow(color: .black.opacity(isDark ? 0.35 : 0.16), radius: 18, y: 8)
     }
 
     /// Light from behind the player, the cover's at the left and the season's at the right.
