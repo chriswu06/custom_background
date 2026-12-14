@@ -5,6 +5,16 @@ import Testing
 @Suite struct PanelListTests {
     let all = Set(PanelID.allCases)
 
+    @Test func inANarrowWindowTheLastTabsGoIntoAMenu() {
+        let list = PanelList(order: [.calendar, .notes, .apps, .terminal, .spotify], disabled: Set(PanelID.allCases).subtracting([.calendar, .notes, .apps, .terminal, .spotify]), built: Set(PanelID.allCases))
+        #expect(list.row(slots: 5, current: .spotify) == TabRow(shown: list.ids, more: []))
+        // One slot is for the menu.
+        #expect(list.row(slots: 4, current: .notes) == TabRow(shown: [.calendar, .notes, .apps], more: [.terminal, .spotify]))
+        // The tab on screen is always in the row.
+        #expect(list.row(slots: 4, current: .spotify) == TabRow(shown: [.calendar, .notes, .spotify], more: [.apps, .terminal]))
+        #expect(list.row(slots: -3, current: .apps) == TabRow(shown: [.apps], more: [.calendar, .notes, .terminal, .spotify]))
+    }
+
     @Test func theDefaultOrderStartsWithTheCalendar() {
         let list = PanelList(order: [], disabled: [], built: all)
         #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .browser, .files, .focus, .photos, .clipboard, .vscode, .claude, .spotify])

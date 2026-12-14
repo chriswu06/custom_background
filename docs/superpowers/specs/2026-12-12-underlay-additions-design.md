@@ -88,6 +88,9 @@ Order and on/off come from settings; the calendar is always there.
   slightly denser header band with a hairline below it, a fine outline, a shadow, and the tabs in one rounded group with
   the chosen one filled in the accent color. Translucent looks as before.
 
+**Too many icons (2026-12-13) †:** the row leaves 300 points of the header to the panel's title and controls. Tabs that don't fit are in a … menu at
+its end, which gets a dot when one of them has a badge. The tab on screen always has an icon.
+
 ### Tab switcher
 
 Asked for and **approved 2026-12-13**, with ⌥⇥ and ⇧⌥⇥. What the user decided comes first; what is marked † was proposed and approved.

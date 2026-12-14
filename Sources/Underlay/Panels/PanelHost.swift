@@ -6,7 +6,7 @@ import UnderlayCore
 @MainActor
 final class PanelHost {
     /// The overlay's whole content.
-    let view: NSView = PanelStack()
+    let view: NSView
     let context: PanelContext
     let favorites: TabFavorites
 
@@ -36,6 +36,8 @@ final class PanelHost {
     private var state: OverlayState { context.overlay }
 
     init(settings: AppSettings, context: PanelContext, calendar: NSView, notices: NoticeFeed, select: @escaping (PanelID) -> Void) {
+        let stack = PanelStack()
+        view = stack
         self.settings = settings
         self.context = context
         self.calendar = calendar
@@ -74,6 +76,7 @@ final class PanelHost {
         ])
         updateState()
         follow()
+        stack.onResize = { [weak self] in self?.updateRow() }
     }
 
     /// What the button beside the panel icons does.
@@ -124,6 +127,7 @@ final class PanelHost {
         closePopovers()
         let next = id == .calendar ? nil : panel(id)
         state.panel = id
+        updateRow()
         // Hidden rather than removed, so that each keeps its scroll position.
         contentView(previous)?.isHidden = true
         contentView(id)?.isHidden = false
@@ -237,12 +241,21 @@ final class PanelHost {
     private func updateState() {
         state.panels = list.ids
         favorites.use(row: list.ids)
-        // One more for the tab wheel's button.
-        let icons = list.ids.count > 1 ? list.ids.count + 1 : 0
-        state.barWidth = CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
+        updateRow()
+        updateDecoration()
+    }
+
+    /// Gives the window's tabs as much of its width as the panel's title and controls leave.
+    private func updateRow() {
+        let others = PanelMetrics.headerRoom + PanelMetrics.besideIcons + PanelMetrics.iconWidth // the last for the tab wheel's button
+        let row = list.row(slots: Int((view.bounds.width - others) / PanelMetrics.iconWidth), current: state.panel)
+        if state.row != row { state.row = row }
+        let icons = list.ids.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
+        let width = CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
+        guard width != state.barWidth else { return }
+        state.barWidth = width
         decoration.standWidth = state.barWidth - Self.cornerRoom
         barWidth.constant = state.barWidth
-        updateDecoration()
     }
 
     // MARK: Keys
@@ -350,6 +363,14 @@ extension Shortcut.Modifiers {
 
 /// The overlay's content: the panels on top of each other, of which one is visible.
 private final class PanelStack: NSView {
+    var onResize: () -> Void = {}
+
+    override func setFrameSize(_ size: NSSize) {
+        let isNew = size.width != frame.width
+        super.setFrameSize(size)
+        if isNew { onResize() }
+    }
+
     /// A hidden SwiftUI view still claims clicks, so a panel left behind would take those meant for the one on screen.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let inside = convert(point, from: superview)

@@ -29,7 +29,7 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
 In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
-Shortcuts. Settings → Panels turns panels on and off and sorts them.
+Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that have no room in a narrow window are in the … menu at the end of the icons.
 
 **Switching tabs from any app:** hold ⌥⇥ for a wheel in the middle of the screen, point at a tab or flick in its direction, and let go. Or tap ⌥⇥, then click a tab or press 1 to 8. ⌥⇥
 twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has the 8 tabs you use most, chosen once a day; right-click a tab's icon, or use

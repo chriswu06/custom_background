@@ -9,6 +9,8 @@ enum PanelMetrics {
     static let iconWidth: CGFloat = 28
     static let tabHeight: CGFloat = 26
     static let handleWidth: CGFloat = 32
+    /// What a panel's title and controls need at the left of the bar.
+    static let headerRoom: CGFloat = 300
     /// What is at the right of the panel icons: the bell, the gear, the handle and the edge.
     static let besideIcons = iconWidth * 2 + handleWidth + sidePadding - 4
 }
@@ -81,7 +83,8 @@ struct PanelBar: View {
                 .help("Tab wheel")
                 .accessibilityLabel("Tab wheel")
                 HStack(spacing: 0) {
-                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: notices.center.isQuiet ? .none : overlay.badges[$0] ?? .none, favorites: favorites, select: select) }
+                    ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), favorites: favorites, select: select) }
+                    if !overlay.row.more.isEmpty { MoreTabs(ids: overlay.row.more, badge: badge, select: select) }
                 }
                 .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
@@ -103,6 +106,34 @@ struct PanelBar: View {
         }
         .padding(.trailing, PanelMetrics.sidePadding - 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+    }
+
+    /// None in a work round of the focus timer.
+    private func badge(_ id: PanelID) -> TabBadge { notices.center.isQuiet ? .none : overlay.badges[id] ?? .none }
+}
+
+/// The tabs that have no room in the row.
+private struct MoreTabs: View {
+    let ids: [PanelID]
+    let badge: (PanelID) -> TabBadge
+    let select: (PanelID) -> Void
+
+    var body: some View {
+        let hasNews = ids.contains { badge($0).text != nil }
+        Menu {
+            ForEach(ids) { id in
+                let text = badge(id).text
+                Button { select(id) } label: { Label(text.map { $0.isEmpty ? "\(id.title) •" : "\(id.title) (\($0))" } ?? id.title, systemImage: id.symbolName) }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
+        .overlay(alignment: .topTrailing) { if hasNews { BadgeLabel(text: "").allowsHitTesting(false) } }
+        .help("More tabs")
+        .accessibilityLabel(hasNews ? "More tabs, something unread" : "More tabs")
     }
 }
 

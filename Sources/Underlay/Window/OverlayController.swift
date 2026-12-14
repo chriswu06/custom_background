@@ -278,6 +278,8 @@ final class OverlayState {
     var season: Season?
     /// The panels to switch between, in order.
     var panels: [PanelID] = [.calendar]
+    /// Those of them that have an icon in a window this wide.
+    var row = TabRow(shown: [.calendar], more: [])
     /// What the tabs say about things not read yet.
     var badges: [PanelID: TabBadge] = [:]
     /// The room the panel bar takes at the right of every panel's header.

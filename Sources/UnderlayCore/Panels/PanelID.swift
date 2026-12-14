@@ -77,6 +77,15 @@ public struct PanelList: Equatable, Sendable {
         return ids[((index + offset) % count + count) % count]
     }
 
+    /// The icons for `slots` places. If that is too few, the last place is for a menu with the others.
+    public func row(slots: Int, current: PanelID) -> TabRow {
+        guard ids.count > slots else { return TabRow(shown: ids, more: []) }
+        var shown = Array(ids.prefix(max(slots - 1, 1)))
+        let current = resolve(current)
+        if !shown.contains(current) { shown[shown.count - 1] = current }
+        return TabRow(shown: shown, more: ids.filter { !shown.contains($0) })
+    }
+
     /// What Translucent shows after Front was on `last`.
     public func background(after last: PanelID?, shows content: BackgroundContent) -> PanelID {
         let last = resolve(last)
@@ -86,5 +95,16 @@ public struct PanelList: Equatable, Sendable {
     /// `id` if it can be shown, else the calendar.
     public func resolve(_ id: PanelID?) -> PanelID {
         id.flatMap { ids.contains($0) ? $0 : nil } ?? .calendar
+    }
+}
+
+/// The tabs with an icon of their own, and those in the menu after them.
+public struct TabRow: Equatable, Sendable {
+    public let shown: [PanelID]
+    public let more: [PanelID]
+
+    public init(shown: [PanelID], more: [PanelID]) {
+        self.shown = shown
+        self.more = more
     }
 }
