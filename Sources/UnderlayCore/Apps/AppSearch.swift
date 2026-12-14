@@ -4,9 +4,14 @@ public enum AppSearch {
     /// The apps whose name matches, best first. Equally good ones keep their order. Nothing typed
     /// matches every app.
     public static func results(for query: String, in apps: [InstalledApp]) -> [InstalledApp] {
+        results(for: query, in: apps, name: \.name)
+    }
+
+    /// The same for anything else that has a name.
+    static func results<Item>(for query: String, in items: [Item], name: (Item) -> String) -> [Item] {
         let query = fold(query.trimmingCharacters(in: .whitespaces))
-        guard !query.isEmpty else { return apps }
-        let ranked = apps.compactMap { app in rank(app.name, for: query).map { ($0, app) } }
+        guard !query.isEmpty else { return items }
+        let ranked = items.compactMap { item in rank(name(item), for: query).map { ($0, item) } }
         return Rank.allCases.flatMap { rank in ranked.filter { $0.0 == rank }.map(\.1) }
     }
 

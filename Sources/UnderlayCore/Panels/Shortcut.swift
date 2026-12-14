@@ -48,7 +48,10 @@ public struct Shortcut: Codable, Equatable, Sendable {
 
 public struct PanelShortcuts: Codable, Equatable, Sendable {
     public enum Role: String, CaseIterable, Codable, Identifiable, Sendable {
-        case cycle, previous, next, previousAlways, nextAlways
+        case cycle, previous, next, previousAlways, nextAlways, wheel, palette
+
+        /// These work in every app.
+        public static let global: [Role] = [.cycle, .wheel, .palette]
 
         public var id: Self { self }
 
@@ -59,6 +62,8 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
             case .next: "Next panel"
             case .previousAlways: "Previous panel, even while typing"
             case .nextAlways: "Next panel, even while typing"
+            case .wheel: "Tab wheel"
+            case .palette: "Search tabs"
             }
         }
 
@@ -66,14 +71,16 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         var needsModifier: Bool { self != .previous && self != .next }
     }
 
-    private var cycle, previous, next, previousAlways, nextAlways: Shortcut
+    private var cycle, previous, next, previousAlways, nextAlways, wheel, palette: Shortcut
 
     public static let standard = PanelShortcuts(
         cycle: Shortcut(keyCode: 40, modifiers: [.option, .command], keyLabel: "K"),
         previous: Shortcut(keyCode: 123, modifiers: [], keyLabel: "←"),
         next: Shortcut(keyCode: 124, modifiers: [], keyLabel: "→"),
         previousAlways: Shortcut(keyCode: 123, modifiers: [.control, .option], keyLabel: "←"),
-        nextAlways: Shortcut(keyCode: 124, modifiers: [.control, .option], keyLabel: "→"))
+        nextAlways: Shortcut(keyCode: 124, modifiers: [.control, .option], keyLabel: "→"),
+        wheel: Shortcut(keyCode: 48, modifiers: .option, keyLabel: "⇥"),
+        palette: Shortcut(keyCode: 48, modifiers: [.option, .shift], keyLabel: "⇥"))
 
     public subscript(role: Role) -> Shortcut {
         get { self[keyPath: Self.path(role)] }
@@ -87,6 +94,8 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         case .next: \.next
         case .previousAlways: \.previousAlways
         case .nextAlways: \.nextAlways
+        case .wheel: \.wheel
+        case .palette: \.palette
         }
     }
 
@@ -105,6 +114,27 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
             return "Already used for “\(other.title)”."
         }
         return nil
+    }
+}
+
+extension PanelShortcuts {
+    /// Shortcuts that came with an update are not in what was saved before it. They get their standard keys, with ⌃ added
+    /// if the user already chose those for something else.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self = .standard
+        cycle = try values.decode(Shortcut.self, forKey: .cycle)
+        previous = try values.decode(Shortcut.self, forKey: .previous)
+        next = try values.decode(Shortcut.self, forKey: .next)
+        previousAlways = try values.decode(Shortcut.self, forKey: .previousAlways)
+        nextAlways = try values.decode(Shortcut.self, forKey: .nextAlways)
+        for (role, key) in [(Role.wheel, CodingKeys.wheel), (.palette, .palette)] {
+            if let saved = try values.decodeIfPresent(Shortcut.self, forKey: key) {
+                self[role] = saved
+            } else if Role.allCases.contains(where: { $0 != role && self[$0] == self[role] }) {
+                self[role] = Shortcut(keyCode: self[role].keyCode, modifiers: self[role].modifiers.union(.control), keyLabel: self[role].keyLabel)
+            }
+        }
     }
 }
 

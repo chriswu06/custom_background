@@ -84,6 +84,36 @@ import Testing
         #expect(AppSettings(defaults: suite).shortcuts == .standard)
     }
 
+    /// What versions before the tab switcher saved.
+    private func saved(cycle: String) -> Data {
+        func key(_ code: Int, _ modifiers: Int, _ label: String) -> String {
+            #"{"keyCode":\#(code),"modifiers":\#(modifiers),"keyLabel":"\#(label)"}"#
+        }
+        return Data("""
+        {"cycle":\(cycle),"previous":\(key(0, 8, "A")),"next":\(key(124, 0, "→")),
+         "previousAlways":\(key(123, 3, "←")),"nextAlways":\(key(124, 3, "→"))}
+        """.utf8)
+    }
+
+    @Test func shortcutsSavedBeforeTheTabSwitcherStayAsTheUserChangedThem() {
+        let suite = freshSuite()
+        suite.set(saved(cycle: #"{"keyCode":49,"modifiers":9,"keyLabel":"Space"}"#), forKey: "shortcuts")
+        let read = AppSettings(defaults: suite).shortcuts
+        #expect(read[.cycle].title == "⌃⌘Space")
+        #expect(read[.previous].title == "⌘A")
+        #expect(read[.wheel].title == "⌥⇥")
+        #expect(read[.palette].title == "⌥⇧⇥")
+    }
+
+    @Test func aNewShortcutMakesWayForOneTheUserChose() {
+        let suite = freshSuite()
+        suite.set(saved(cycle: #"{"keyCode":48,"modifiers":2,"keyLabel":"⇥"}"#), forKey: "shortcuts")
+        let read = AppSettings(defaults: suite).shortcuts
+        #expect(read[.cycle].title == "⌥⇥")
+        #expect(read[.wheel].title == "⌃⌥⇥")
+        #expect(read[.palette].title == "⌥⇧⇥")
+    }
+
     @Test func keysWithoutAPrintedCharacterGetTheirSymbol() {
         #expect(Shortcut.label(keyCode: 40, characters: "k") == "K")
         #expect(Shortcut.label(keyCode: 124, characters: "\u{F703}") == "→")

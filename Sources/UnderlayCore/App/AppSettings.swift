@@ -13,6 +13,8 @@ public final class AppSettings {
         static let disabledPanels = "disabledPanels"
         static let lastPanel = "lastPanel"
         static let shortcuts = "shortcuts"
+        static let tabWheel = "tabWheel"
+        static let tabUsage = "tabUsage"
         static let theme = "theme"
         static let clock = "clock"
         static let weekStart = "weekStart"
@@ -126,6 +128,17 @@ public final class AppSettings {
                 .flatMap { try? JSONDecoder().decode(PanelShortcuts.self, from: $0) } ?? .standard
         }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.shortcuts) }
+    }
+
+    /// The favorites in the tab switcher.
+    public var tabWheel: TabWheel {
+        get { defaults.data(forKey: Key.tabWheel).flatMap { try? JSONDecoder().decode(TabWheel.self, from: $0) } ?? TabWheel() }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.tabWheel) }
+    }
+
+    public var tabUsage: TabUsage {
+        get { defaults.data(forKey: Key.tabUsage).flatMap { try? JSONDecoder().decode(TabUsage.self, from: $0) } ?? TabUsage() }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.tabUsage) }
     }
 
     // MARK: Notifications
