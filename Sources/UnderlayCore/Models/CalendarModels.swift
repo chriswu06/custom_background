@@ -228,9 +228,9 @@ public struct CalendarEvent: Codable, Equatable, Identifiable, Sendable {
     }
 
     public var meetURL: URL? {
-        if let hangoutLink, let url = URL(string: hangoutLink) { return url }
         let video = conferenceData?.entryPoints?.first { $0.entryPointType == "video" }
-        return video.flatMap { URL(string: $0.uri) }
+        // Anyone can send an invitation.
+        return [hangoutLink, video?.uri].compactMap { $0.flatMap(URL.init(string:)) }.first(where: \.isSafeLink)
     }
 
     public func canEdit(on calendar: CalendarListEntry?) -> Bool {

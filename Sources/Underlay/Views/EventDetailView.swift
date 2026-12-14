@@ -120,14 +120,14 @@ struct EventDetailView: View {
     }
 }
 
-/// Text with its web and mail addresses as links.
+/// Text with its web and mail addresses as links. Others, which could start a program, stay text.
 func linkified(_ string: String) -> AttributedString {
     var result = AttributedString(string)
     guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
         return result
     }
     for match in detector.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
-        guard let url = match.url, let range = Range(match.range, in: result) else { continue }
+        guard let url = match.url, url.isSafeLink, let range = Range(match.range, in: result) else { continue }
         result[range].link = url
     }
     return result

@@ -309,7 +309,7 @@ private struct MessageRow: View {
         var text = AttributedString(message.text)
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return text }
         for match in detector.matches(in: message.text, range: NSRange(message.text.startIndex..., in: message.text)) {
-            guard let url = match.url, Self.isSafe(url), let range = Range(match.range, in: text) else { continue }
+            guard let url = match.url, url.isSafeLink, let range = Range(match.range, in: text) else { continue }
             text[range].link = url
             text[range].underlineStyle = .single
             text[range].foregroundColor = .primary
@@ -317,11 +317,8 @@ private struct MessageRow: View {
         return text
     }
 
-    /// Anyone can send a link. Those that would start something else on this Mac aren't offered.
-    private static func isSafe(_ url: URL) -> Bool { ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "") }
-
     private func open(_ url: URL) -> OpenURLAction.Result {
-        guard Self.isSafe(url), !context.isDemo else { return .handled }
+        guard url.isSafeLink, !context.isDemo else { return .handled }
         NSWorkspace.shared.open(url)
         context.showTranslucent()
         return .handled

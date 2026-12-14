@@ -126,6 +126,8 @@ final class ClaudeModel {
     }
 
     func openLink(_ url: URL) {
+        // An answer can repeat a link from a web page or a file.
+        guard url.isSafeLink else { return }
         if !context.isDemo { NSWorkspace.shared.open(url) }
         // In Front the panel would cover the browser.
         context.showTranslucent()

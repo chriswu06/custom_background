@@ -37,7 +37,10 @@ if [ "${1:-}" != "--universal" ]; then
 fi
 # From the inside out.
 for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP"; do
-    OUTPUT=$(codesign --force --timestamp=none --sign "$IDENTITY" "$part" 2>&1) || { echo "$OUTPUT" >&2; exit 1; }
+    # With the hardened runtime no other program can load its code into Underlay and use the permissions given to it.
+    OPTIONS=(--options runtime)
+    [ "$part" = "$APP" ] && OPTIONS+=(--entitlements scripts/Underlay.entitlements)
+    OUTPUT=$(codesign --force --timestamp=none "${OPTIONS[@]}" --sign "$IDENTITY" "$part" 2>&1) || { echo "$OUTPUT" >&2; exit 1; }
 done
 codesign --verify --deep --strict "$APP"
 echo "$PWD/$APP"
