@@ -310,16 +310,9 @@ import Testing
         }
     }
 
-    @Test func itIsMovedInFromTheEdges() {
-        let screen = CGRect(x: -1000, y: 0, width: 1000, height: 800), size = CGSize(width: 300, height: 300)
-        #expect(placed(size, around: CGPoint(x: -500, y: 400), in: screen) == CGRect(x: -650, y: 250, width: 300, height: 300))
-        #expect(placed(size, around: CGPoint(x: -1, y: 799), in: screen) == CGRect(x: -300, y: 500, width: 300, height: 300))
-        #expect(placed(size, around: CGPoint(x: -1000, y: 0), in: screen).origin == screen.origin)
-    }
-
     @Test func aReleaseChoosesOnlyAfterMovingAndNotAfterAShortTap() {
         var hold = WheelHold(at: CGPoint(x: 100, y: 100), time: 10)
-        #expect(!hold.chooses(at: 11)) // the pointer rested, maybe on a slice near the screen's edge
+        #expect(!hold.chooses(at: 11)) // the pointer rested, maybe on a slice
         hold.move(to: CGPoint(x: 103, y: 100))
         #expect(!hold.chooses(at: 11))
         hold.move(to: CGPoint(x: 160, y: 100))
@@ -327,6 +320,36 @@ import Testing
         #expect(hold.chooses(at: 10.4))
         hold.move(to: CGPoint(x: 100, y: 100)) // and back
         #expect(hold.chooses(at: 10.4))
+    }
+
+    // The wheel is in the middle of the screen. Screen points have y going up.
+    private let center = CGPoint(x: 1000, y: 500)
+
+    private func held(from start: CGPoint, to end: CGPoint) -> Int? {
+        var hold = WheelHold(at: start, time: 0)
+        hold.move(to: end)
+        return hold.slice(of: layout, around: center)
+    }
+
+    @Test func onTheWheelTheSliceUnderThePointerCounts() {
+        #expect(held(from: CGPoint(x: 200, y: 500), to: CGPoint(x: 1000, y: 600)) == 0)
+        #expect(held(from: CGPoint(x: 200, y: 500), to: CGPoint(x: 900, y: 500)) == 6) // moved right, onto the left slice
+        #expect(held(from: CGPoint(x: 1000, y: 500), to: CGPoint(x: 1100, y: 500)) == 2)
+        #expect(held(from: CGPoint(x: 200, y: 500), to: CGPoint(x: 1000, y: 510)) == nil) // the middle
+    }
+
+    @Test func besideTheWheelTheDirectionCounts() {
+        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 300, y: 200)) == 2)
+        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 200, y: 100)) == 4)
+        #expect(held(from: CGPoint(x: 1900, y: 900), to: CGPoint(x: 1800, y: 1000)) == 7)
+        #expect(held(from: CGPoint(x: 1000, y: 500), to: CGPoint(x: 1000, y: 900)) == 0) // out of the wheel
+        // Too short for a direction.
+        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 200 + TabWheelLayout.middle / 2 - 1, y: 200)) == nil)
+    }
+
+    @Test func aPointerThatRestsOnASliceChoosesNothing() {
+        #expect(held(from: CGPoint(x: 1100, y: 500), to: CGPoint(x: 1104, y: 500)) == nil)
+        #expect(held(from: CGPoint(x: 1100, y: 500), to: CGPoint(x: 1115, y: 500)) == 2)
     }
 
     @Test func theNumberKeysWorkOnEveryKeyboardLayout() {

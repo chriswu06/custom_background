@@ -34,33 +34,36 @@ public struct TabWheelLayout: Equatable, Sendable {
     }
 }
 
-/// `size` with `point` in its middle, moved in from the screen's edges where needed.
-public func placed(_ size: CGSize, around point: CGPoint, in screen: CGRect) -> CGRect {
-    func start(_ middle: CGFloat, _ length: CGFloat, _ range: ClosedRange<CGFloat>) -> CGFloat {
-        max(min(middle - length / 2, range.upperBound - length), range.lowerBound)
-    }
-    return CGRect(x: start(point.x, size.width, screen.minX...screen.maxX), y: start(point.y, size.height, screen.minY...screen.maxY),
-                  width: size.width, height: size.height)
-}
-
 /// The wheel's keys being held down, until they are released over a slice.
 public struct WheelHold: Sendable {
     /// A shorter press is a tap, which leaves the wheel open.
     private static let tapTime = 0.25
-    /// Near the edge of the screen the wheel opens with the pointer on a slice, which is no choice yet.
+    /// The wheel may open with the pointer on a slice, which is no choice yet.
     private static let distance: CGFloat = 10
 
     private let start: CGPoint
     private let pressedAt: TimeInterval
-    public private(set) var hasMoved = false
+    private var pointer: CGPoint
+    private var hasMoved = false
 
     public init(at point: CGPoint, time: TimeInterval) {
         start = point
+        pointer = point
         pressedAt = time
     }
 
     public mutating func move(to point: CGPoint) {
+        pointer = point
         if hypot(point.x - start.x, point.y - start.y) >= Self.distance { hasMoved = true }
+    }
+
+    /// What the pointer chooses on a wheel around `center`, both measured on the screen, with y going up. On the wheel that is
+    /// the slice under the pointer. Beside it, it is the direction the pointer went, so that a flick works from anywhere.
+    public func slice(of layout: TabWheelLayout, around center: CGPoint) -> Int? {
+        guard hasMoved else { return nil }
+        let place = CGPoint(x: pointer.x - center.x, y: center.y - pointer.y)
+        if hypot(place.x, place.y) <= TabWheelLayout.diameter / 2 { return layout.slice(at: place) }
+        return layout.slice(at: CGPoint(x: pointer.x - start.x, y: start.y - pointer.y), reachesOut: true)
     }
 
     /// Whether releasing the keys now chooses what the pointer is on.

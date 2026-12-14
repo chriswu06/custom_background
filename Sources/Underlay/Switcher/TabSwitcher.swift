@@ -44,7 +44,7 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         switch mode {
         case nil:
             let pointer = NSEvent.mouseLocation
-            showWheel(around: pointer)
+            openWheel()
             if mode == .wheel { hold = WheelHold(at: pointer, time: ProcessInfo.processInfo.systemUptime) }
         case .wheel: showPalette()
         case .palette: close()
@@ -57,10 +57,8 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         if mode == .palette { close() } else { showPalette() }
     }
 
-    /// From a button or the menu: in the middle of the screen.
-    func openWheel() { showWheel(around: nil) }
-
-    private func showWheel(around point: CGPoint?) {
+    /// Always in the middle of the screen the pointer is on.
+    func openWheel() {
         favorites.refresh()
         // A wheel says nothing to someone who can't see it.
         guard !favorites.wheel.tabs.isEmpty, !NSWorkspace.shared.isVoiceOverEnabled else { return showPalette() }
@@ -68,7 +66,7 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         state.pointedAt = nil
         state.hint = "\(shortcuts()[.wheel].title) for all tabs"
         present(.wheel, TabWheelView(state: state), size: CGSize(width: TabWheelLayout.diameter, height: TabWheelLayout.diameter),
-                around: point, band: 0, radius: TabWheelLayout.diameter / 2)
+                band: 0, radius: TabWheelLayout.diameter / 2)
         guard mode == .wheel else { return }
         tracking = Task { [weak self] in
             while !Task.isCancelled {
@@ -80,11 +78,11 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
 
     private func showPalette() {
         state.palette = TabPalette(tabs: favorites.paletteTabs, current: current())
-        present(.palette, TabPaletteView(state: state), size: TabPaletteView.size, around: nil,
+        present(.palette, TabPaletteView(state: state), size: TabPaletteView.size,
                 band: TabPaletteView.fieldHeight, radius: FrontBackdrop.radius)
     }
 
-    private func present(_ mode: Mode, _ content: some View, size: CGSize, around point: CGPoint?, band: CGFloat, radius: CGFloat) {
+    private func present(_ mode: Mode, _ content: some View, size: CGSize, band: CGFloat, radius: CGFloat) {
         // Behind a question that has to be answered first, the switcher would get no keys.
         guard NSApp.modalWindow == nil else { return NSSound.beep() }
         tracking?.cancel()
@@ -98,7 +96,8 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
         let area = screen?.visibleFrame ?? .zero
         panel.contentView = FrontSurface(bandHeight: band, radius: radius, content: content)
-        panel.setFrame(placed(size, around: point ?? CGPoint(x: area.midX, y: area.midY), in: area), display: true)
+        panel.setFrame(CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height),
+                       display: true)
         // Another app may be the active one, and stays so.
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -130,10 +129,13 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
 
     // MARK: The pointer
 
-    private func slice(reachesOut: Bool) -> Int? {
-        let pointer = NSEvent.mouseLocation, frame = panel.frame
-        return TabWheelLayout(count: state.tabs.count)
-            .slice(at: CGPoint(x: pointer.x - frame.midX, y: frame.midY - pointer.y), reachesOut: reachesOut)
+    private var layout: TabWheelLayout { TabWheelLayout(count: state.tabs.count) }
+    private var center: CGPoint { CGPoint(x: panel.frame.midX, y: panel.frame.midY) }
+
+    /// What the pointer is on.
+    private var slice: Int? {
+        let pointer = NSEvent.mouseLocation
+        return layout.slice(at: CGPoint(x: pointer.x - center.x, y: center.y - pointer.y))
     }
 
     /// Looks where the pointer is, also outside the window, and whether the keys are still down. Only while the wheel is open.
@@ -142,7 +144,7 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         hold?.move(to: NSEvent.mouseLocation)
         if hold != nil, !isModifierDown { released() }
         guard mode == .wheel else { return }
-        let pointedAt = hold.map { $0.hasMoved ? slice(reachesOut: true) : nil } ?? slice(reachesOut: false)
+        let pointedAt = hold.map { $0.slice(of: layout, around: center) } ?? slice
         if state.pointedAt != pointedAt { state.pointedAt = pointedAt }
     }
 
@@ -154,7 +156,7 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
     private func released() {
         guard mode == .wheel, var hold else { return }
         hold.move(to: NSEvent.mouseLocation)
-        if hold.chooses(at: ProcessInfo.processInfo.systemUptime), let index = slice(reachesOut: true) { return choose(state.tabs[index]) }
+        if hold.chooses(at: ProcessInfo.processInfo.systemUptime), let index = hold.slice(of: layout, around: center) { return choose(state.tabs[index]) }
         self.hold = isModifierDown ? hold : nil
     }
 
@@ -162,9 +164,9 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
     private func handleClick() -> Bool {
         guard mode == .wheel else { return false }
         let pointer = NSEvent.mouseLocation
-        if let index = slice(reachesOut: false) {
+        if let index = slice {
             choose(state.tabs[index])
-        } else if hypot(pointer.x - panel.frame.midX, pointer.y - panel.frame.midY) > TabWheelLayout.diameter / 2 {
+        } else if hypot(pointer.x - center.x, pointer.y - center.y) > TabWheelLayout.diameter / 2 {
             close()
         }
         return true

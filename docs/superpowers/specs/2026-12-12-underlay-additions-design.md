@@ -92,7 +92,7 @@ Order and on/off come from settings; the calendar is always there.
 
 Asked for and **approved 2026-12-13**, with ⌥⇥ and ⇧⌥⇥. What the user decided comes first; what is marked † was proposed and approved.
 
-**Decided:** a shortcut and a menu button open a wheel with 8 favorite tabs around the pointer or in the middle of the screen. Moving
+**Decided:** a shortcut and a menu button open a wheel with 8 favorite tabs, always in the middle of the screen (changed 2026-12-13; at first it was around the pointer). Moving
 toward a slice and releasing, clicking, or 1 to 8 picks one; Esc closes it. A palette, opened by the same shortcut pressed twice
 or by its own, lists every tab, filters while typing, and Return opens the choice. The wheel starts with the 8 most used tabs. Tabs
 are pinned and swapped in Settings, and with "Add to wheel" and "Remove from wheel" in a tab's right-click menu. Pinned ones stay
@@ -106,8 +106,9 @@ where they are. Both look see-through, like Front.
   can be changed in Settings.
 - **Hold or tap:** hold, move toward a slice, release: done. A release in the middle, or a short tap, leaves the wheel open for a click or
   a number. Pressing the shortcut again while it is open turns it into the palette.
-- **Place:** the shortcut opens it around the pointer, moved in from the screen's edges where needed. The menu bar item and a button at the
-  left end of the tab icons open it in the middle of the screen.
+- **Place:** the middle of the screen the pointer is on, whether it was opened with the shortcut, the menu bar item or the button at the
+  left end of the tab icons. While the keys are held, the slice under the pointer counts on the wheel; beside the wheel, the direction the
+  pointer moved since the press counts, so a flick works from anywhere.
 - **Palette:** tabs used last come first; ↑ ↓ move; a match at the start of a word comes before one inside it.
 - **Most used:** nothing counts this today, so counting starts with this part: a visit counts after two seconds, recent weeks count more, only
   numbers per tab are kept, only on this Mac. Until then the wheel has the first 8 tabs of the row.
