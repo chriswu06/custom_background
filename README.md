@@ -35,6 +35,9 @@ Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that
 twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has the 8 tabs you use most, chosen once a day; right-click a tab's icon, or use
 Settings → Panels → Tab Wheel, to pin, swap or remove them.
 
+**Quick capture:** ⌃⌥N opens a small window over any app for a note or a Google task. ⇥ changes between the two, Return saves, ⇧Return starts a new
+line. Esc closes it and keeps the text for the next time. For a task, the first line is the title.
+
 In Front, scenes of the season rest on the panel icons and stand along the bottom edge of the window. They never cover anything or take a click.
 Settings → Appearance changes or removes them.
 

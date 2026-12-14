@@ -919,7 +919,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
   permissions outlast a new build; (2) the ⌥⇥ wheel always opens in the middle of the screen; (3) an event's title
   stays in view while its start is scrolled away; (4) a gear beside the bell opens Settings
 - [ ] Part 15d: alerts for incoming calls, with answer and decline if macOS allows it. First two recorded FaceTime calls are needed, with FaceTime's alerts on and off
-- [ ] Part 16 (focus timer, Files and Weather done 2026-12-13; open: hide News during work rounds once it exists): more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
+- [ ] Part 16 (focus timer, Files, Weather and quick capture done 2026-12-13; open: hide News during work rounds once it exists): more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
   (a short list from chosen sources, a few times a day, opens in the browser panel). With the focus timer comes a separate **Focus**
   state (decided 2026-12-13): during its work rounds News, the badges on the tabs and the bell, and all alerts are hidden; they are back in
   the breaks and at the end. Front itself stays as it is

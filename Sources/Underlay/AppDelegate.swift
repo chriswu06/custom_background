@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: OverlayController?
     private var menuBar: MenuBarController?
     private var settingsModel: SettingsModel?
+    private var capture: QuickCapture?
     private var editorHasEdits = false
 
     init(demo: Bool, snapshotPath: String? = nil) {
@@ -82,16 +83,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                    })
         controller.host.setOpenWheel { switcher.openWheel() }
         controller.host.setOpenSettings { [weak self] in self?.showSettings() }
+        let capture = QuickCapture(model: CaptureModel(tasks: { [weak controller] in controller?.store?.tasks },
+                                                       loadTasks: { [weak controller] in controller?.refreshNow() },
+                                                       addNote: { [demo] in SharedNotes.store(isDemo: demo).addGeneralNote($0) }))
+        self.capture = capture
         let shortcuts = settings.shortcuts
         let hotKeys: [PanelShortcuts.Role: HotKey] = [
             .cycle: HotKey(shortcuts[.cycle]) { [weak controller] in controller?.cycle() },
             .wheel: HotKey(shortcuts[.wheel], onRelease: { switcher.releaseWheel() }) { switcher.pressWheel() },
             .palette: HotKey(shortcuts[.palette]) { switcher.pressPalette() },
+            .capture: HotKey(shortcuts[.capture]) { capture.toggle() },
         ]
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
                                       sources: sources, hotKeys: hotKeys,
                                       onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
         menuBar = MenuBarController(controller: controller, hotKeys: hotKeys, account: account, openWheel: { switcher.openWheel() },
+                                    openCapture: { capture.open() },
                                     onSignIn: { [weak self] in self?.showSignIn() },
                                     onSettings: { [weak self] in self?.showSettings() })
         controller.visibility = settings.visibility

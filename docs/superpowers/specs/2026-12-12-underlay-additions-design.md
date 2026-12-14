@@ -494,6 +494,19 @@ Asked for 2026-12-13: today and the next few days at a glance. What is marked �
 - **Fresh:** every 30 minutes while it is on screen †. If that fails, the last forecast stays with its time and the reason.
 - It is a calm tab, so Translucent can show it. In Front the season lies on its glass card, as on the Spotify player.
 
+### Quick Capture
+
+Asked for 2026-12-13: a shortcut to jot down a note or a task from anywhere. What is marked † is the builder's choice.
+
+- **Not a tab** †: a small window in the middle of the screen, over every app and in every mode, like the search palette. ⌃⌥N † opens it, and closes it again. The
+  shortcut can be changed in Settings, and the menu bar menu has "Quick Capture".
+- **Return** saves and closes, ⇧Return starts a new line, ⇥ changes between Note and Task †. It opens with the one used last.
+- **A note** goes to General notes. **A task** goes to Google Tasks: its first line is the title and the rest its notes; its day is today unless another of
+  the next seven is chosen, and its list the one used last †.
+- **Nothing typed gets lost:** Esc, or a click beside it, closes the window but keeps the text for the next time, until Underlay quits. The window closes by itself
+  only once the note or task is saved. If saving fails, the text stays, with the reason.
+- Without Google Tasks (signed out, or no permission), Task says what is missing and Return does nothing.
+
 ### Focus Timer
 
 Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.

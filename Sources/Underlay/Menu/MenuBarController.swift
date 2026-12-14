@@ -13,15 +13,18 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     /// When macOS refused its keys the menu does not show them.
     private let hotKeys: [PanelShortcuts.Role: HotKey]
     private let openWheel: () -> Void
+    private let openCapture: () -> Void
     private let wheelItem = NSMenuItem(title: "Tab Wheel", action: #selector(showWheel), keyEquivalent: "")
+    private let captureItem = NSMenuItem(title: "Quick Capture", action: #selector(showCapture), keyEquivalent: "")
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
     init(controller: OverlayController, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?, openWheel: @escaping () -> Void,
-         onSignIn: @escaping () -> Void, onSettings: @escaping () -> Void) {
+         openCapture: @escaping () -> Void, onSignIn: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.controller = controller
         self.hotKeys = hotKeys
         self.openWheel = openWheel
+        self.openCapture = openCapture
         self.account = account
         self.onSignIn = onSignIn
         self.onSettings = onSettings
@@ -36,6 +39,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         menu.addItem(item("Open Calendar", #selector(openCalendar)))
         wheelItem.target = self
         menu.addItem(wheelItem)
+        captureItem.target = self
+        menu.addItem(captureItem)
         menu.addItem(.separator())
         for state in OverlayVisibility.allCases {
             let item = NSMenuItem(title: state.title, action: #selector(selectVisibility(_:)), keyEquivalent: "")
@@ -77,6 +82,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
             showKeys(of: state == current.next ? .cycle : nil, on: item)
         }
         showKeys(of: .wheel, on: wheelItem)
+        showKeys(of: .capture, on: captureItem)
     }
 
     private func showKeys(of role: PanelShortcuts.Role?, on item: NSMenuItem) {
@@ -109,6 +115,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     @objc private func openCalendar() { controller.open(.calendar) }
 
     @objc private func showWheel() { openWheel() }
+
+    @objc private func showCapture() { openCapture() }
 
     @objc private func resetPosition() { controller.resetPosition() }
 

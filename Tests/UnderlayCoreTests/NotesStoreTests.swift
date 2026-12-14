@@ -45,6 +45,24 @@ import Testing
         try folder.write(notesJSON(list), to: "\(name)/.underlay-notes.json")
     }
 
+    // MARK: Notes from elsewhere
+
+    @Test func aNoteIsAddedWithoutTouchingTheOneBeingTyped() async throws {
+        let store = await makeStore()
+        store.startNewNote()
+        store.newNote?.text = "half a thou"
+        #expect(store.addGeneralNote("Buy tea") == nil)
+        #expect(notes("Underlay/notes.json").map(\.text) == ["Buy tea"])
+        #expect(store.newNote?.text == "half a thou")
+    }
+
+    @Test func aDamagedFileRefusesANoteWithTheReason() async throws {
+        try folder.write("{", to: "Underlay/notes.json")
+        let store = await makeStore()
+        #expect(store.addGeneralNote("Buy tea") != nil)
+        #expect(folder.read("Underlay/notes.json") == "{")
+    }
+
     // MARK: Lists
 
     @Test func bothListsShowTheNewestChangeFirst() async throws {

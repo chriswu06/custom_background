@@ -157,7 +157,8 @@ public final class TaskStore {
 
     // MARK: Writes
 
-    public func create(_ draft: TaskDraft) async {
+    /// Returns why it could not be saved.
+    @discardableResult public func create(_ draft: TaskDraft) async -> String? {
         let body = draft.body(calendar: geometry.calendar)
         let placeholder = GoogleTask(taskID: CalendarStore.placeholderPrefix + UUID().uuidString, listID: draft.listID)
             .applying(body)
@@ -165,8 +166,10 @@ public final class TaskStore {
         do {
             let created = try await service.insert(body, listID: draft.listID)
             landed(replacing: placeholder, with: created)
+            return nil
         } catch {
             failed(error, replacing: placeholder, with: nil)
+            return Self.refusal(error)
         }
     }
 
@@ -222,8 +225,12 @@ public final class TaskStore {
 
     private func failed(_ error: any Error, replacing shown: GoogleTask, with saved: GoogleTask?) {
         replace(shown, with: saved)
-        banner = "Couldn't save to Google Tasks: \(CalendarStore.message(for: error)). Showing what Google has."
+        banner = "\(Self.refusal(error)) Showing what Google has."
         bannerIsLoadFailure = false
+    }
+
+    private static func refusal(_ error: any Error) -> String {
+        "Couldn't save to Google Tasks: \(CalendarStore.message(for: error))."
     }
 
     private func replace(_ old: GoogleTask, with new: GoogleTask?) {

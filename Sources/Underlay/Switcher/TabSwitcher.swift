@@ -5,7 +5,7 @@ import UnderlayCore
 /// Goes to a tab from anywhere: with a wheel of the favorites, or a list of every tab that filters while typing. Both are
 /// in a small window over all apps, which leaves the app in use active until a tab is chosen.
 @MainActor
-final class TabSwitcher: NSObject, NSWindowDelegate {
+final class TabSwitcher {
     private enum Mode { case wheel, palette }
 
     private let favorites: TabFavorites
@@ -15,12 +15,9 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
     private let open: (PanelID) -> Void
 
     private let state = SwitcherState()
-    private let panel = SwitcherPanel()
-    /// Below the switcher, so that a click beside it closes it and does nothing else.
-    private var shields: [NSPanel] = []
+    private let window = SwitcherWindow(title: "Switch Tab")
+    private var panel: SwitcherPanel { window.panel }
     private var mode: Mode?
-    /// Underlay's own window that had the keyboard. Other apps get it back from macOS.
-    private weak var previousKey: NSWindow?
     /// While the wheel's keys are down.
     private var hold: WheelHold?
     private var tracking: Task<Void, Never>?
@@ -30,8 +27,7 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
         self.shortcuts = shortcuts
         self.current = current
         self.open = open
-        super.init()
-        panel.delegate = self
+        window.onClose = { [weak self] in self?.closed() }
         panel.onKey = { [weak self] in self?.handleKey($0) ?? false }
         panel.onClick = { [weak self] in self?.handleClick() ?? false }
         state.choose = { [weak self] in self?.choose($0) }
@@ -83,49 +79,27 @@ final class TabSwitcher: NSObject, NSWindowDelegate {
     }
 
     private func present(_ mode: Mode, _ content: some View, size: CGSize, band: CGFloat, radius: CGFloat) {
-        // Behind a question that has to be answered first, the switcher would get no keys.
-        guard NSApp.modalWindow == nil else { return NSSound.beep() }
         tracking?.cancel()
         hold = nil
-        if self.mode == nil {
-            previousKey = NSApp.keyWindow
-            shields = NSScreen.screens.map { ClickShield.window(over: $0) { [weak self] in self?.close() } }
-        }
+        guard window.show(content, size: size, band: band, radius: radius) else { return }
         self.mode = mode
-        let pointer = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
-        let area = screen?.visibleFrame ?? .zero
-        panel.contentView = FrontSurface(bandHeight: band, radius: radius, content: content)
-        panel.setFrame(CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height),
-                       display: true)
-        // Another app may be the active one, and stays so.
-        panel.orderFrontRegardless()
-        panel.makeKey()
-        panel.invalidateShadow()
     }
 
     // MARK: Closing
 
     private func choose(_ id: PanelID) {
-        close(returningKeyboard: false)
+        window.close(returningKeyboard: false)
         open(id)
     }
 
-    private func close(returningKeyboard: Bool = true) {
-        guard mode != nil else { return }
+    private func close() { window.close() }
+
+    private func closed() {
         mode = nil
         hold = nil
         tracking?.cancel()
         tracking = nil
-        panel.orderOut(nil)
-        shields.forEach { $0.orderOut(nil) }
-        shields = []
-        if returningKeyboard, let previousKey, previousKey.isVisible { previousKey.makeKey() }
-        previousKey = nil
     }
-
-    /// The user went to another app or window.
-    func windowDidResignKey(_ notification: Notification) { close(returningKeyboard: false) }
 
     // MARK: The pointer
 

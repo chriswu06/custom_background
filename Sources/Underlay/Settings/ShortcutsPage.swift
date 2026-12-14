@@ -18,6 +18,11 @@ struct ShortcutsPage: View {
                 SettingsNote("In every app. Hold the keys of the wheel, move toward a tab and let go, or tap them and then click or press 1 to 8. Pressed twice, they search all tabs.")
             }
             Section {
+                row(.capture)
+            } footer: {
+                SettingsNote("In every app. A small window for a note or a task; Return saves it.")
+            }
+            Section {
                 row(.previous)
                 row(.next)
             } footer: {

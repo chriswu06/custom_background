@@ -103,6 +103,7 @@ import Testing
         #expect(read[.previous].title == "⌘A")
         #expect(read[.wheel].title == "⌥⇥")
         #expect(read[.palette].title == "⌥⇧⇥")
+        #expect(read[.capture].title == "⌃⌥N")
     }
 
     @Test func aNewShortcutMakesWayForOneTheUserChose() {
@@ -112,6 +113,7 @@ import Testing
         #expect(read[.cycle].title == "⌥⇥")
         #expect(read[.wheel].title == "⌃⌥⇥")
         #expect(read[.palette].title == "⌥⇧⇥")
+        #expect(read[.capture].title == "⌃⌥N")
     }
 
     @Test func keysWithoutAPrintedCharacterGetTheirSymbol() {

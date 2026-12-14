@@ -397,14 +397,19 @@ public final class NotesStore {
     public func finishNewNote() {
         guard let new = newNote else { return }
         guard !new.isBlank else { return discardNewNote() }
-        let now = now()
-        if let problem = add(Note(text: new.text.withPlainLineBreaks, created: now, updated: now), to: .general) {
+        if let problem = addGeneralNote(new.text) {
             newNote?.problem = problem
             newNote?.isBeingTyped = false
             keepDrafts()
         } else {
             discardNewNote()
         }
+    }
+
+    /// Saves a note written elsewhere. Returns why it could not.
+    public func addGeneralNote(_ text: String) -> String? {
+        let now = now()
+        return add(Note(text: text.withPlainLineBreaks, created: now, updated: now), to: .general)
     }
 
     public func discardNewNote() {
