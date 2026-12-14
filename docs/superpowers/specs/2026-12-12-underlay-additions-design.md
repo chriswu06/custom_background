@@ -272,7 +272,10 @@ Trial of 2026-12-13 on macOS 26.6, with three test texts in a conversation the u
 
 **Permission after a new build (found 2026-12-13):** the app has no certificate, so macOS ties a permission to one exact build. After the next build
 the switch in System Settings still shows "on", but for the old build, and turning it off and on or adding the app again kept the old one. Deleting the entry
-(`tccutil reset`) helps, and Settings → Permissions does that with "Ask Again…" for Accessibility and Screen Recording. Signing with a certificate ends this.
+(`tccutil reset`) helps, and Settings → Permissions does that with "Ask Again…" for Accessibility and Screen Recording. Signing with a certificate ends this: `scripts/build-app.sh` uses the
+self-signed certificate "Underlay Local Signing" if the Keychain has it, and macOS then ties the permission to that certificate. Releases stay without
+one, as it means nothing on another Mac. With the key on "Always Allow", any program running as the user could sign something as Underlay and get
+its permissions; the security check (Part 19) looks at that.
 
 
 ### VS Code
