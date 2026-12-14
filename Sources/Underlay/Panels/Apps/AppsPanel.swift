@@ -16,7 +16,7 @@ final class AppsPanel: PanelContent {
         let library = AppLibrary(scan: Self.scan, opener: context.isDemo ? .demo : .workspace, leave: context.showTranslucent)
         self.library = library
         watcher = AppFolderWatcher(folders: AppScanner.standardFolders, latency: 1) { library.rescan() }
-        searchField.connect(to: library)
+        searchField.connect(to: library, label: "Search apps")
         let content = NSHostingView(rootView: AppsView(library: library, overlay: context.overlay, searchField: searchField))
         content.sizingOptions = [] // the window's size is the user's
         view = content
@@ -77,8 +77,7 @@ final class AppsPanel: PanelContent {
     }
 }
 
-extension AppLibrary {
-    /// False if nothing is selected.
+extension AppLibrary: SearchedList {
     @discardableResult
     func openSelection() -> Bool {
         guard let app = selectedApp else { return false }

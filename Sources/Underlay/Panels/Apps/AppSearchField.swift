@@ -2,14 +2,23 @@ import AppKit
 import SwiftUI
 import UnderlayCore
 
+/// A list that the field searches.
+@MainActor
+protocol SearchedList: AnyObject {
+    var query: String { get set }
+    func moveSelection(byRows rows: Int)
+    /// False if nothing is selected.
+    @discardableResult func openSelection() -> Bool
+}
+
 /// The search field. While it has the keyboard, ↑ ↓ and Return still work on the results.
 final class AppSearchField: NSSearchField, NSSearchFieldDelegate {
-    private var library: AppLibrary?
+    private var library: (any SearchedList)?
 
-    func connect(to library: AppLibrary) {
+    func connect(to library: any SearchedList, label: String) {
         self.library = library
         placeholderString = "Search"
-        setAccessibilityLabel("Search apps")
+        setAccessibilityLabel(label)
         sendsSearchStringImmediately = true
         delegate = self
         // Also sent by the button that clears the field.

@@ -110,6 +110,7 @@ enum PanelRegistry {
         .gmail: GmailPanel.self,
         .slack: SlackPanel.self,
         .browser: BrowserPanel.self,
+        .files: FilesPanel.self,
         .focus: FocusPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,

@@ -464,6 +464,20 @@ Recent and missed calls, and starting one.
 - Underlay doesn't answer, carry, record or delete calls.
 - **Missed calls** are a notification kind of their own.
 
+### Files
+
+Asked for 2026-12-13: recent and pinned files and folders, with quick search. What is marked † is the builder's choice.
+
+- **Pinned** files and folders are at the top, in the order they were added. They are pinned with a drop onto the tab, with the pin button or
+  in the right-click menu, and are found again after they were moved or renamed †.
+- **Recent:** what was opened in the last 30 days, newest first, as Spotlight knows it †. Nothing is read from the files and no list of them is
+  saved, so macOS has no permission to ask for †.
+- **Search** is by name, in the home folder and iCloud Drive, from two letters on †. Several words must all be in the name. What starts with
+  the text comes first, then what was used last. What was opened before appears first, the rest a moment later.
+- **Left out** †: the Library folder, hidden files, apps, the insides of packages, and folders such as `node_modules`.
+- A click or Return opens the file in its app and goes to Translucent; a folder opens in Finder. The menu also has Show in Finder, Copy Path,
+  and Open in VS Code for folders †. A file can be dragged out into another app †.
+
 ### Focus Timer
 
 Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.
