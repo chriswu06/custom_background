@@ -24,7 +24,6 @@ final class OverlayController: NSObject, NSWindowDelegate {
     private static let backgroundLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
 
     let host: PanelHost
-    private let season = SeasonScreen()
 
     var visibility: OverlayVisibility = .invisible {
         didSet { applyVisibility(from: oldValue) }
@@ -94,8 +93,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
                                             object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.revalidateFrame() }
         }
-        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification,
-                     .NSProcessInfoPowerStateDidChange, .NSCalendarDayChanged] {
+        for name in [.NSProcessInfoPowerStateDidChange, .NSCalendarDayChanged] as [Notification.Name] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.reloadDecoration() }
             }
@@ -145,6 +143,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
         panel.alphaValue = visibility.effectiveOpacity(userOpacity: settings.opacity)
     }
 
+    func setBackgroundShows(_ content: BackgroundContent) {
+        settings.backgroundShows = content
+        if visibility == .translucent { host.showBackground(isVisible: true) }
+    }
+
     func refreshNow() {
         Task { await store?.refresh() }
     }
@@ -164,8 +167,6 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func windowDidEndLiveResize(_ notification: Notification) { settle() }
-    func windowDidBecomeKey(_ notification: Notification) { updateSeason() }
-    func windowDidResignKey(_ notification: Notification) { updateSeason() }
 
     /// Forgets the user's position and size.
     func resetPosition() {
@@ -174,22 +175,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         revalidateFrame()
     }
 
-    // MARK: Decorations
-
-    func reloadDecoration() {
-        host.reloadDecoration()
-        updateSeason()
-    }
-
-    /// The screen around the overlay is decorated only while the user is in Underlay.
-    private func updateSeason() {
-        let isInUse = visibility == .front && (NSApp.isActive || panel.isKeyWindow)
-        if isInUse, settings.decoratesScreen, settings.decorations != .off, let screen = panel.screen {
-            season.show(settings.decorations, in: screen.visibleFrame)
-        } else {
-            season.hide()
-        }
-    }
+    func reloadDecoration() { host.reloadDecoration() }
 
     // MARK: Private
 
@@ -218,7 +204,6 @@ final class OverlayController: NSObject, NSWindowDelegate {
         isSettingFrame = true
         panel.setFrame(frame, display: true)
         isSettingFrame = false
-        updateSeason()
     }
 
     private func refreshAfterWake() {
@@ -235,7 +220,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             NSApp.deactivate()
         }
         host.context.overlay.isInteractive = visibility == .front
-        if visibility == .front { host.showFront(settings.lastPanel) } else { host.showBackground() }
+        if visibility == .front { host.showFront(settings.lastPanel) } else { host.showBackground(isVisible: visibility == .translucent) }
         panel.ignoresMouseEvents = visibility != .front
         panel.hasShadow = visibility == .front
         switch visibility {
@@ -253,7 +238,6 @@ final class OverlayController: NSObject, NSWindowDelegate {
             store?.startPolling() // from Hidden this starts with a refresh
             if previous != .invisible { refreshNow() }
         }
-        updateSeason()
     }
 }
 
@@ -266,6 +250,8 @@ final class OverlayState {
     var calendar: CalendarStore?
     /// The panel on screen.
     var panel = PanelID.calendar
+    /// The scenery in Front, for panels that join in; nil without decorations.
+    var season: Season?
     /// The panels to switch between, in order.
     var panels: [PanelID] = [.calendar]
     /// What the tabs say about things not read yet.

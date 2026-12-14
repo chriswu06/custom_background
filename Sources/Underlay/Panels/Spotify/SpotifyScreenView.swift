@@ -16,16 +16,15 @@ private struct SlideIn: ViewModifier {
     func body(content: Content) -> some View { content.offset(x: slide).opacity(1 - Double(abs(slide)) / 50) }
 }
 
-/// The player's screen. It is dark in light mode too, in a color of the cover.
+/// The player's screen. It is dark in light mode too, in a color of the cover, so that white text is always easy to read.
 struct SpotifyScreenView: View {
     let model: SpotifyModel
     let artwork: ArtworkStore
     let isRoomy: Bool
     let isShown: Bool
-    @State private var background = ArtworkColor.spotifyBlack
+    /// A dark color of the cover.
+    let tone: ArtworkColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var cover: URL? { model.player.playback?.item?.artwork }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,15 +38,14 @@ struct SpotifyScreenView: View {
             MoveKeyframe(model.wentForward ? 44 : -44)
             CubicKeyframe(0, duration: 0.2)
         }
-        .background(Color(red: background.red, green: background.green, blue: background.blue))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.35)) }
+        .background(LinearGradient(colors: [tone.color(), tone.color(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom))
+        }
         .environment(\.colorScheme, .dark)
         .buttonStyle(.plain)
-        .task(id: cover) {
-            let color = await artwork.load(cover)?.color ?? .spotifyBlack
-            if !Task.isCancelled { background = color }
-        }
     }
 
     @ViewBuilder private var content: some View {
@@ -161,10 +159,15 @@ struct SpotifyNothingPlaying: View {
             SpotifyMessage("Advertisement", detail: "Your music goes on after it.")
         } else if !player.hasLooked && player.isPermitted {
             ProgressView().controlSize(.small)
+        } else if player.isStartingApp {
+            VStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("Starting Spotify in the background…").font(.callout).foregroundStyle(.secondary)
+            }
         } else if player.appStatus == .notInstalled {
             SpotifyMessage("Spotify isn't on this Mac", detail: "Install it to play music here.", button: "GET SPOTIFY FREE") { model.openDownloadPage() }
         } else if player.appStatus == .closed {
-            SpotifyMessage("Spotify isn't open", detail: "It can stay in the background.", button: "Start Spotify") { model.launchSpotify() }
+            SpotifyMessage("Nothing is playing", detail: "Press play. If no other device is in use, Spotify starts on this Mac, without a window.", button: "Play") { player.togglePlay() }
         } else if !player.isPermitted {
             SpotifyMessage("Underlay isn't allowed to control Spotify", detail: "Turn on Spotify below Underlay in Privacy & Security → Automation.",
                            button: "Open System Settings") { model.openPermissions() }

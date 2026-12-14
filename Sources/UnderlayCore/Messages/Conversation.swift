@@ -24,8 +24,12 @@ public struct Conversation: Identifiable, Equatable, Sendable {
     public var unread: Int
     /// Alerts are hidden for it in Messages.
     public var isMuted = false
+    /// Its place among the conversations pinned in Messages.
+    public var pin: Int?
     /// The names under which Messages may remember that it is muted.
     let groupIDs: Set<String>
+    /// The names under which it may be pinned.
+    var pinIDs: Set<String> = []
 
     public func title(_ names: ContactNames) -> String {
         if let name { return name }
@@ -90,7 +94,7 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
     public let id: String
     let row: Int
     public let content: Content
-    public let text: String
+    public internal(set) var text: String
     /// Nil for the user.
     public let sender: String?
     public let date: Date
@@ -101,6 +105,8 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
     public var reply: Reply?
     public var attachments: [MessageAttachment] = []
     public var reactions: [MessageReaction] = []
+
+    public var myReaction: MessageReaction.Kind? { reactions.first { $0.sender == nil }?.kind }
 
     /// In a list of conversations or an alert.
     public var summary: String {

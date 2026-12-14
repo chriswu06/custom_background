@@ -23,10 +23,9 @@ import Testing
     // MARK: Which source
 
     @Test func musicOnThisMacNeedsNoWebAPI() async {
-        let player = await player(FakeSpotifyControl(clock: clock, playback: playing()))
+        let player = await player(FakeSpotifyControl(clock: clock, playback: playing()), signedIn: false)
         await player.refresh()
         #expect(player.source == .app && player.playback?.item?.id == "a")
-        #expect(asked == 0)
     }
 
     @Test func musicElsewhereIsShownWhenThisMacIsSilent() async {
@@ -77,10 +76,11 @@ import Testing
         let app = FakeSpotifyControl(clock: clock, playback: playing())
         let player = await player(app)
         await player.refresh()
+        let before = asked
         app.edit { $0.playback?.isPlaying = false }
         await player.refresh()
         await player.refresh()
-        #expect(asked == 1)
+        #expect(asked == before + 1)
     }
 
     @Test func withoutAnythingThereIsNothing() async {
@@ -123,15 +123,83 @@ import Testing
         #expect(app.current.commands.isEmpty)
     }
 
-    @Test func theAppKnowsOnlyRepeatOnAndOff() async {
+    // MARK: Repeat
+
+    @Test func theAppAloneKnowsOnlyRepeatOnAndOff() async {
         let app = FakeSpotifyControl(clock: clock, playback: playing())
-        let player = await player(app)
+        let player = await player(app, signedIn: false)
         await player.refresh()
         player.cycleRepeat()
         #expect(player.playback?.repeats == .context)
         player.cycleRepeat()
         #expect(player.playback?.repeats == .off)
+        await eventually { app.current.commands == [.repeats(.context), .repeats(.off)] }
     }
+
+    @Test func theWebKnowsThatThisMacRepeatsTheSong() async {
+        let app = FakeSpotifyControl(clock: clock, playback: playing())
+        app.edit { $0.playback?.repeats = .context }
+        service.edit { [self] in $0.playback = playing(); $0.playback?.repeats = .track }
+        let player = await player(app)
+        await player.refresh()
+        #expect(player.source == .app && player.playback?.repeats == .track)
+        // Not asked again at once, and not forgotten either.
+        clock.advance(4)
+        await player.refresh()
+        #expect(asked == 1 && player.playback?.repeats == .track)
+        // Changed on the phone.
+        service.edit { $0.playback?.repeats = .context }
+        clock.advance(11)
+        await player.refresh()
+        #expect(asked == 2 && player.playback?.repeats == .context)
+        // The app tells at once that it is off, and the web is asked whether that is all.
+        app.edit { $0.playback?.repeats = .off }
+        service.edit { $0.playback?.repeats = .off }
+        clock.advance(1)
+        await player.refresh()
+        #expect(asked == 3 && player.playback?.repeats == .off)
+    }
+
+    @Test func whatTheWebSaysOfOtherMusicDoesNotCount() async {
+        service.edit { [self] in $0.playback = playing("phone", false); $0.playback?.repeats = .track }
+        let player = await player(FakeSpotifyControl(clock: clock, playback: playing()))
+        await player.refresh()
+        #expect(player.playback?.repeats == .off && player.source == .app)
+    }
+
+    @Test func repeatHasThreeStepsOnThisMacToo() async {
+        let app = FakeSpotifyControl(clock: clock, playback: playing())
+        service.edit { [self] in $0.playback = playing() }
+        let player = await player(app)
+        await player.refresh()
+        for expected in [SpotifyRepeat.context, .track, .off] {
+            player.cycleRepeat()
+            #expect(player.playback?.repeats == expected)
+        }
+        await eventually { service.calls.filter { $0.hasPrefix("repeats") }.count == 3 }
+        #expect(app.current.commands.isEmpty)
+    }
+
+    @Test func repeatStillWorksWhenTheWebRefuses() async {
+        let app = FakeSpotifyControl(clock: clock, playback: playing())
+        service.edit { $0.commandFailure = .premiumNeeded }
+        let player = await player(app)
+        await player.refresh()
+        player.cycleRepeat()
+        await eventually { app.current.commands == [.repeats(.context)] }
+        app.edit { $0.playback?.repeats = .context }
+        for _ in 0..<3 { // until readings from before that are through
+            try? await Task.sleep(for: .milliseconds(20))
+            await player.check()
+        }
+        player.cycleRepeat() // the song, which the app can't do
+        await eventually { player.feedback.problem != nil && player.playback?.repeats == .context }
+        player.cycleRepeat() // so the next step is off
+        await eventually { app.current.commands.last == .repeats(.off) }
+        #expect(!app.current.commands.contains(.repeats(.track)))
+    }
+
+    // MARK: More commands
 
     @Test func seekingStaysInsideTheSongAndShowsAtOnce() async {
         let app = FakeSpotifyControl(clock: clock, playback: playing())
@@ -206,11 +274,68 @@ import Testing
     }
 
     @Test func sayWhyNothingPlays() async {
-        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        let app = FakeSpotifyControl(clock: clock, status: .notInstalled)
         service.edit { $0.failure = .noDevice }
         let player = await player(app)
         player.play(.init(uri: "spotify:track:x"))
         await eventually { player.feedback.problem == SpotifyError.noDevice.message() }
+        #expect(app.current.launches == 0)
+    }
+
+    // MARK: Starting the app
+
+    @Test func withNothingPlayingAnywherePlayStartsTheAppOnThisMac() async {
+        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        let player = await player(app, signedIn: false)
+        await player.refresh()
+        #expect(app.current.launches == 0) // looking never starts it
+        player.togglePlay()
+        await eventually { player.playback?.isPlaying == true }
+        #expect(app.current.launches == 1 && app.current.commands == [.resume])
+        #expect(player.source == .app && player.feedback.problem == nil)
+    }
+
+    @Test func anotherDeviceThatIsInUseGetsTheSongAndTheAppStaysClosed() async {
+        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        let player = await player(app)
+        await player.refresh()
+        service.edit { [self] in $0.playback = playing("phone", device: "Phone") } // started after the last look
+        player.play(.init(uri: "spotify:track:x"))
+        await eventually { player.source == .web }
+        player.togglePlay()
+        await eventually { service.calls.contains("pause") }
+        #expect(app.current.launches == 0)
+    }
+
+    @Test func theAppStartsWhenTheOtherDeviceIsGone() async {
+        service.edit { [self] in $0.playback = playing("phone", false, device: "Phone") }
+        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        let player = await player(app)
+        await player.refresh()
+        service.edit { $0.playback = nil; $0.commandFailure = .noDevice }
+        let request = SpotifyPlayRequest(uri: "spotify:track:x")
+        player.play(request)
+        await eventually { player.source == .app && player.playback?.isPlaying == true }
+        #expect(app.current.launches == 1 && app.current.commands == [.play(request)])
+        #expect(player.feedback.problem == nil)
+    }
+
+    @Test func aFreshAppIsToldAgainUntilItPlays() async {
+        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        app.edit { $0.deafFor = 2 }
+        let player = await player(app, signedIn: false)
+        player.togglePlay()
+        await eventually { player.playback?.isPlaying == true }
+        #expect(app.current.launches == 1 && app.current.commands.count == 3)
+    }
+
+    @Test func saysSoWhenTheAppHasNothingToGoOnWith() async {
+        let app = FakeSpotifyControl(clock: clock, status: .closed)
+        app.edit { $0.deafFor = nil }
+        let player = await player(app, signedIn: false)
+        player.togglePlay()
+        await eventually { player.feedback.problem?.contains("Choose a song") == true }
+        #expect(app.current.launches == 1)
     }
 
     @Test func aFailedCommandIsTakenBack() async {

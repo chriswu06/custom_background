@@ -9,12 +9,14 @@ final class AuxWindows {
 
     private var panels: [String: NSPanel] = [:]
 
-    func show(id: String, title: String, size: CGSize, content: some View) {
+    /// With a `band`, the window has Front's look: its content reaches to the top, and a band that high lies behind the close button.
+    func show(id: String, title: String, size: CGSize, band: CGFloat? = nil, content: some View) {
+        let view = band.map { FrontSurface(bandHeight: $0, content: content) } ?? NSHostingView(rootView: content)
         let panel: NSPanel
         if let existing = panels[id] {
             panel = existing
             panel.title = title
-            panel.contentView = NSHostingView(rootView: content)
+            panel.contentView = view
             panel.setContentSize(size)
         } else {
             panel = NSPanel(contentRect: CGRect(origin: .zero, size: size),
@@ -23,7 +25,15 @@ final class AuxWindows {
             panel.level = Self.level
             panel.hidesOnDeactivate = false
             panel.title = title
-            panel.contentView = NSHostingView(rootView: content)
+            if band != nil {
+                panel.styleMask.insert(.fullSizeContentView)
+                panel.titlebarAppearsTransparent = true
+                panel.titleVisibility = .hidden
+                panel.isOpaque = false
+                panel.backgroundColor = .clear
+            }
+            panel.contentView = view
+            panel.setContentSize(size)
             panel.center()
             panels[id] = panel
         }

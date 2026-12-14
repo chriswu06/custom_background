@@ -53,4 +53,25 @@ import Testing
         #expect(b.panelOrder == [.claude, .calendar])
         #expect(b.lastPanel == nil)
     }
+
+    // MARK: What the background shows
+
+    private let everyPanel = PanelList(order: [], disabled: [], built: Set(PanelID.allCases))
+
+    @Test func theBackgroundIsTheCalendarUnlessTheUserWantsTheLastTab() {
+        #expect(everyPanel.background(after: .notes, shows: .calendar) == .calendar)
+        #expect(everyPanel.background(after: .notes, shows: .lastTab) == .notes)
+        #expect(everyPanel.background(after: .spotify, shows: .lastTab) == .spotify)
+        #expect(everyPanel.background(after: nil, shows: .lastTab) == .calendar)
+    }
+
+    @Test(arguments: [PanelID.gmail, .slack, .terminal, .messages, .calls, .clipboard, .vscode, .claude, .photos, .journal, .apps, .calculator])
+    func busyAndPrivateTabsFallBackToTheCalendar(_ id: PanelID) {
+        #expect(everyPanel.background(after: id, shows: .lastTab) == .calendar)
+    }
+
+    @Test func aCalmTabThatIsTurnedOffFallsBackToo() {
+        let list = PanelList(order: [], disabled: [.notes], built: Set(PanelID.allCases))
+        #expect(list.background(after: .notes, shows: .lastTab) == .calendar)
+    }
 }

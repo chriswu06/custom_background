@@ -9,6 +9,8 @@ public enum SpotifyAppError: Error, Equatable, Sendable {
     case notPermitted
     case closed
     case notAnswering
+    /// It was just started, and has no song to go on with.
+    case nothingToPlay
     case refused(Int)
 }
 
@@ -18,4 +20,6 @@ public protocol SpotifyAppControl: Sendable {
     /// Nil if nothing is loaded in it. `known` is the song read last, so that only a new one is read in full.
     func playback(known: SpotifyItem?) async throws -> SpotifyPlayback?
     func perform(_ command: SpotifyCommand) async throws
+    /// Starts it out of sight: no window, and the keyboard stays where it is. Returns when it runs.
+    func launch() async throws
 }

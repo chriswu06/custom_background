@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let page { settingsModel.page = page }
         if let panel { settingsModel.panel = panel }
         if auxWindows.reveal(id: "settings") { return }
-        auxWindows.show(id: "settings", title: "Settings", size: SettingsView.size,
+        auxWindows.show(id: "settings", title: "Settings", size: SettingsView.size, band: SettingsView.bandHeight,
                         content: SettingsView(model: settingsModel) { [weak self] in self?.showSignIn() })
     }
 

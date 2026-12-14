@@ -17,6 +17,8 @@ final class PanelHost {
     private let barWidth: NSLayoutConstraint
     /// Behind the bar, over the panels.
     private let decoration: DecorationView
+    /// Along the bottom edge, where no panel is.
+    private let floor: DecorationView
     /// Behind the panels, only in Front: the tint and some of what falls.
     private let backdrop = FrontBackdrop()
     private let falling = FallingView(density: 45)
@@ -27,6 +29,7 @@ final class PanelHost {
     /// Where the bar and each panel start, below the decorations.
     private let barTop: NSLayoutConstraint
     private var tops: [NSView: NSLayoutConstraint] = [:]
+    private var bottoms: [NSView: NSLayoutConstraint] = [:]
     private var list: PanelList
 
     private var state: OverlayState { context.overlay }
@@ -43,14 +46,15 @@ final class PanelHost {
         barWidth = bar.widthAnchor.constraint(equalToConstant: 0)
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
         decoration = DecorationView(choice: settings.decorations)
-        decoration.translatesAutoresizingMaskIntoConstraints = false
+        floor = DecorationView(choice: settings.decorations, kind: .floor)
+        for scene in [decoration, floor] { scene.translatesAutoresizingMaskIntoConstraints = false }
         for back in [backdrop, falling, edge] {
             back.frame = view.bounds
             back.autoresizingMask = [.width, .height]
             back.isHidden = true
         }
         falling.alphaValue = 0.4
-        [backdrop, falling, decoration, bar, edge].forEach(view.addSubview)
+        [backdrop, falling, decoration, floor, bar, edge].forEach(view.addSubview)
         add(calendar)
         NSLayoutConstraint.activate([
             barTop,
@@ -61,6 +65,10 @@ final class PanelHost {
             decoration.heightAnchor.constraint(equalToConstant: DecorationView.height),
             decoration.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.cornerRoom),
             decoration.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.cornerRoom),
+            floor.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            floor.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            floor.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            floor.heightAnchor.constraint(equalToConstant: DecorationView.floorHeight),
         ])
         updateState()
         follow()
@@ -78,10 +86,10 @@ final class PanelHost {
         view.window?.makeFirstResponder(nil)
     }
 
-    /// The other modes: only the calendar.
-    func showBackground() {
+    /// The other modes: the calendar, or a calm tab if the user wants that. `isVisible` is false when nothing is on screen.
+    func showBackground(isVisible: Bool) {
         closePopovers()
-        show(.calendar)
+        show(isVisible ? list.background(after: settings.lastPanel, shows: settings.backgroundShows) : .calendar)
         bar.isHidden = true
         updateDecoration()
     }
@@ -123,12 +131,13 @@ final class PanelHost {
         content.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(content, positioned: .below, relativeTo: decoration)
         let top = content.topAnchor.constraint(equalTo: view.topAnchor)
-        tops[content] = top
+        let bottom = content.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        (tops[content], bottoms[content]) = (top, bottom)
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             top,
-            content.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            bottom,
         ])
         updateDecoration()
     }
@@ -137,23 +146,28 @@ final class PanelHost {
 
     /// Follows a change in Settings.
     func reloadDecoration() {
-        decoration.choice = settings.decorations
+        for scene in [decoration, floor] { scene.choice = settings.decorations }
         updateDecoration()
     }
 
     private func updateDecoration() {
         let strip = decoration.choice == .off || list.ids.count < 2 ? 0 : DecorationView.stripHeight
+        let floorHeight = floor.choice == .off ? 0 : DecorationView.floorHeight
         let isFront = !bar.isHidden
         barTop.constant = strip
         for (content, top) in tops {
-            // The other panels are only seen in Front, and keep their size meanwhile.
-            top.constant = content === calendar && !isFront ? 0 : strip
+            // What isn't on screen keeps its size meanwhile.
+            let hasRoom = isFront || content !== contentView(state.panel)
+            top.constant = hasRoom ? strip : 0
+            bottoms[content]?.constant = hasRoom ? -floorHeight : 0
         }
         decoration.isShown = isFront && strip > 0
+        floor.isShown = isFront
+        state.season = isFront ? decoration.choice.current : nil
         backdrop.bandHeight = strip + PanelMetrics.headerHeight
         backdrop.isHidden = !isFront
         edge.isHidden = !isFront
-        falling.season = isFront && settings.decoratesScreen && !DecorationView.isStill ? decoration.choice.current : nil
+        falling.season = isFront && !DecorationView.isStill ? decoration.choice.current : nil
     }
 
     // MARK: Notices
@@ -186,6 +200,7 @@ final class PanelHost {
             panel.shutDown()
             panel.view.removeFromSuperview()
             tops[panel.view] = nil
+            bottoms[panel.view] = nil
         }
         updateState()
         follow()

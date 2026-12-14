@@ -10,6 +10,9 @@ final class FakeSpotifyControl: SpotifyAppControl {
         var failure: SpotifyAppError?
         var commands: [SpotifyCommand] = []
         var reads = 0
+        var launches = 0
+        /// How many commands a Spotify that was just started doesn't hear yet. Nil: it has nothing to play.
+        var deafFor: Int? = 0
     }
     private let state = OSAllocatedUnfairLock(initialState: State())
     private let clock: TestClock
@@ -36,8 +39,13 @@ final class FakeSpotifyControl: SpotifyAppControl {
         try state.withLock {
             if let failure = $0.failure { throw failure }
             $0.commands.append(command)
+            if $0.launches > 0, let deaf = $0.deafFor, $0.commands.count > deaf {
+                $0.playback = SpotifyPlayback(item: .song("started"), isPlaying: true, position: 0, readAt: clock.now, volume: 50, device: nil)
+            }
         }
     }
+
+    func launch() async throws { edit { $0.launches += 1; $0.status = .running } }
 }
 
 /// The Web API, without one. Lists have as many items as `sizes` says, in pages of 50.

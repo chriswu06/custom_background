@@ -1,18 +1,19 @@
 import AppKit
 import UnderlayCore
 
-/// A scene of the season, such as the small one on top of the panel tabs. It only looks nice: it takes no clicks and VoiceOver doesn't
+/// A scene of the season: the small one on top of the panel tabs, or the one along the bottom edge. It only looks nice: it takes no clicks and VoiceOver doesn't
 /// know it. While it isn't shown it draws nothing and no timer runs.
 @MainActor
 final class DecorationView: NSView {
-    /// How much lower the panels start to make room for it.
+    /// How much lower the panels start to make room for it, and how much higher they end.
     static let stripHeight: CGFloat = 14
+    static let floorHeight: CGFloat = 28
     /// Pieces may fall on behind the tabs.
     static let height = stripHeight + PanelMetrics.headerHeight
 
     private let kind: SeasonScenery
     private var pause: Double { 1 / kind.picturesPerSecond }
-    /// Things stand only on this much at the right end, where the tabs are. Nil: everywhere.
+    /// Things lie or stand only on this much at the right end, where the tabs are. Nil: everywhere.
     var standWidth: CGFloat? { didSet { if standWidth != oldValue { needsDisplay = true } } }
 
     var choice: Decorations { didSet { if choice != oldValue { update() } } }
@@ -136,5 +137,12 @@ final class DecorationView: NSView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
+    }
+}
+
+extension Decorations {
+    /// The season to show right now, here.
+    @MainActor var current: Season? {
+        season(on: .now, calendar: .current, isSouthern: Season.isSouthern(region: Locale.current.region?.identifier))
     }
 }

@@ -22,7 +22,7 @@ final class MessagesPanel: PanelContent {
     init(context: PanelContext) {
         let shared = SharedMessages.current(isDemo: context.isDemo)
         contacts = ContactsBook.shared(isDemo: context.isDemo)
-        model = MessagesModel(source: shared.source, sender: shared.sender)
+        model = MessagesModel(source: shared.source, sender: shared.sender, changer: shared.changer)
         let hosting = NSHostingView(rootView: MessagesView(model: model, contacts: contacts, input: input, context: context))
         hosting.sizingOptions = []
         view = hosting
@@ -66,15 +66,16 @@ final class MessagesPanel: PanelContent {
 final class SharedMessages {
     let source: any MessagesSource
     let sender: any MessageSending
+    let changer: any MessageChanging
 
     private static var instance: SharedMessages?
 
     private init(isDemo: Bool) {
         if isDemo {
             let demo = DemoMessages(now: .now)
-            (source, sender) = (demo, demo)
+            (source, sender, changer) = (demo, demo, demo)
         } else {
-            (source, sender) = (MessagesFile(), MessagesApp())
+            (source, sender, changer) = (MessagesFile(), MessagesApp(), MessagesControl())
         }
     }
 

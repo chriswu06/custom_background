@@ -130,8 +130,8 @@ struct BadgeLabel: View {
     }
 }
 
-/// Moves the borderless window when dragged.
-private struct WindowDragHandle: NSViewRepresentable {
+/// Moves its window when dragged.
+struct WindowDragHandle: NSViewRepresentable {
     final class HandleView: NSView {
         override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
     }

@@ -27,6 +27,13 @@ public final class MessagesModel {
     public private(set) var outgoing: [Outgoing] = []
     /// Why the last text was not sent.
     public private(set) var problem: MessageSendingError?
+    /// The text that Messages is changing.
+    public private(set) var changing: ChatMessage.ID?
+    /// Why the last reaction or edit didn't work.
+    public private(set) var changeProblem: MessageChangeError?
+    /// The text being edited.
+    public private(set) var editing: ChatMessage.ID?
+    public var editedText = ""
     public var names = ContactNames.none
     public var search = ""
 
@@ -36,6 +43,7 @@ public final class MessagesModel {
 
     @ObservationIgnored private let source: any MessagesSource
     @ObservationIgnored private let sender: any MessageSending
+    @ObservationIgnored private let changer: (any MessageChanging)?
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private let patience: Duration
     @ObservationIgnored private var limit = MessagesModel.pageSize
@@ -45,9 +53,10 @@ public final class MessagesModel {
     static let pageSize = 80
 
     /// `patience` is how long a sent text may take to appear in the database.
-    public init(source: any MessagesSource, sender: any MessageSending, pause: Duration = .seconds(1), patience: Duration = .seconds(30)) {
+    public init(source: any MessagesSource, sender: any MessageSending, changer: (any MessageChanging)? = nil, pause: Duration = .seconds(1), patience: Duration = .seconds(30)) {
         self.source = source
         self.sender = sender
+        self.changer = changer
         self.pause = pause
         self.patience = patience
     }
@@ -105,8 +114,14 @@ public final class MessagesModel {
 
     public var open: Conversation? { conversations.first { $0.id == openID } }
 
-    /// Those that fit the search.
-    public var shown: [Conversation] {
+    /// Those that fit the search, in the order they are on screen.
+    public var shown: [Conversation] { pinned + unpinned }
+
+    /// As in Messages.
+    public var pinned: [Conversation] { found.filter { $0.pin != nil }.sorted { $0.pin! < $1.pin! } }
+    public var unpinned: [Conversation] { found.filter { $0.pin == nil } }
+
+    private var found: [Conversation] {
         let words = search.split(separator: " ")
         guard !words.isEmpty else { return conversations }
         return conversations.filter { conversation in
@@ -123,6 +138,8 @@ public final class MessagesModel {
         messages = nil
         hasMore = false
         problem = nil
+        changeProblem = nil
+        editing = nil
         limit = Self.pageSize
         markSeen()
         Task { try? await readOpen() }
@@ -225,5 +242,72 @@ public final class MessagesModel {
     }
 
     public func dismiss(_ id: Outgoing.ID) { outgoing.removeAll { $0.id == id && $0.isUnconfirmed } }
-    public func dismissProblem() { problem = nil }
+    public func dismissProblem() {
+        problem = nil
+        changeProblem = nil
+    }
+
+    // MARK: Reactions and edits
+
+    /// A reaction to an SMS would go out as a text of its own, so there is none for those.
+    public func canReact(to message: ChatMessage) -> Bool {
+        changer != nil && message.content == .text && !message.text.isEmpty && message.isIMessage && message.state != .sending && message.state != .failed
+    }
+
+    /// Messages allows it for a quarter of an hour.
+    public func canEdit(_ message: ChatMessage, now: Date = .now) -> Bool {
+        canReact(to: message) && message.sender == nil && now.timeIntervalSince(message.date) < 15 * 60
+    }
+
+    /// The same reaction again takes it back.
+    public func react(_ kind: MessageReaction.Kind, to id: ChatMessage.ID) { Task { await change(to: kind, id) } }
+
+    func change(to kind: MessageReaction.Kind, _ id: ChatMessage.ID) async {
+        guard let message = messages?.first(where: { $0.id == id }), canReact(to: message) else { return }
+        let wanted = message.myReaction == kind ? nil : kind
+        await change(id, { changer, place throws(MessageChangeError) in try await changer.react(kind, to: place) }, isDone: { $0.myReaction == wanted })
+    }
+
+    public func edit(_ id: ChatMessage.ID?) {
+        guard changing == nil else { return }
+        editing = id
+        editedText = messages?.first { $0.id == id }?.text ?? ""
+    }
+
+    public func saveEdit() { Task { await sendEdit() } }
+
+    func sendEdit() async {
+        guard changing == nil, let id = editing else { return }
+        let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let message = messages?.first(where: { $0.id == id }), !text.isEmpty, text != message.text else {
+            editing = nil
+            return
+        }
+        if await change(id, { changer, place throws(MessageChangeError) in try await changer.edit(place, to: text) }, isDone: { $0.text == text }), editing == id { editing = nil }
+    }
+
+    /// One at a time, and it counts only once it shows up in the database.
+    @discardableResult
+    private func change(_ id: ChatMessage.ID, _ work: (any MessageChanging, MessagePlace) async throws(MessageChangeError) -> Void,
+                        isDone: (ChatMessage) -> Bool) async -> Bool {
+        guard changing == nil, let changer, let conversation = open, let messages, let place = MessagePlace(id, in: messages) else { return false }
+        changing = id
+        changeProblem = nil
+        defer { changing = nil }
+        do throws(MessageChangeError) {
+            try await work(changer, place)
+            let end = ContinuousClock.now + min(patience, .seconds(10)), asked = limit
+            while true {
+                if let page = try? await source.messages(in: conversation, limit: asked), page.messages.first(where: { $0.id == id }).map(isDone) == true { break }
+                guard ContinuousClock.now < end else { throw .unconfirmed }
+                try? await Task.sleep(for: pause / 2)
+            }
+        } catch {
+            if openID == conversation.id { changeProblem = error }
+            return false
+        }
+        version = nil
+        await look()
+        return true
+    }
 }

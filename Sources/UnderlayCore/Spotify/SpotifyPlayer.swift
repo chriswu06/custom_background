@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// What is playing, and the controls for it. Music on this Mac comes from the Spotify app; the Web API is
-/// asked only about music that plays elsewhere.
+/// asked only about music that plays elsewhere, and whether this Mac repeats the list or the song.
 @MainActor @Observable
 public final class SpotifyPlayer {
     public enum Source: Equatable, Sendable { case app, web }
@@ -15,6 +15,8 @@ public final class SpotifyPlayer {
     public private(set) var isPermitted = true
     /// True once it is known what is playing.
     public private(set) var hasLooked = false
+    /// The app is being started, out of sight, because nothing else can play.
+    public private(set) var isStartingApp = false
 
     /// Called when another song starts.
     @ObservationIgnored var onItemChange: (() -> Void)?
@@ -40,6 +42,11 @@ public final class SpotifyPlayer {
     /// True if the Web API is to be asked even though nothing is known to play elsewhere.
     @ObservationIgnored private var wantsWeb = true
     @ObservationIgnored private var nextWebReading = Date.distantPast
+    /// What the Web API said about repeating on this Mac, and what the app said then.
+    @ObservationIgnored private var webRepeat: (mode: SpotifyRepeat, app: SpotifyRepeat)?
+    @ObservationIgnored private var nextRepeatReading = Date.distantPast
+    /// The Web API refused to repeat one song, for example without Premium.
+    @ObservationIgnored private var cannotRepeatSong = false
     @ObservationIgnored private var lastAppItem: SpotifyItem?
     @ObservationIgnored private var lastCommand: Task<Void, Never>?
     @ObservationIgnored private var volumeTask: Task<Void, Never>?
@@ -117,7 +124,11 @@ public final class SpotifyPlayer {
         appStatus = status
         self.isPermitted = isPermitted
         if let item = here?.item { lastAppItem = item }
-        if let here, here.isPlaying { return show(here, .app) }
+        if var playing = here, playing.isPlaying {
+            playing.repeats = await repeats(playing)
+            if started == generation { show(playing, .app) }
+            return
+        }
         if wasPlayingHere { wantsWeb = true } // it may have moved to another device
 
         guard let service = session.service else { return show(here, here == nil ? nil : .app) }
@@ -142,6 +153,21 @@ public final class SpotifyPlayer {
         }
     }
 
+    /// The app tells only whether it repeats. Whether that is the song, and not the list, only the Web API knows.
+    private func repeats(_ here: SpotifyPlayback) async -> SpotifyRepeat {
+        guard let service = session.service else { return here.repeats }
+        if now() >= nextRepeatReading || webRepeat.map({ $0.app != here.repeats }) == true {
+            nextRepeatReading = now() + Self.webPause
+            webRepeat = nil
+            do {
+                if let web = try await service.playback(), let item = web.item, item.uri == here.item?.uri || item.name == here.item?.name {
+                    webRepeat = (web.repeats, here.repeats)
+                }
+            } catch { session.handle(error) }
+        }
+        return webRepeat?.mode ?? here.repeats
+    }
+
     /// Every ten seconds, or sooner if the song ends before that.
     private func nextReading(after playback: SpotifyPlayback?) -> Date {
         let rest = (playback?.item?.duration).map { $0 - (playback?.position(at: now()) ?? 0) + 1 } ?? Self.webPause
@@ -164,6 +190,7 @@ public final class SpotifyPlayer {
     public func allows(_ limit: SpotifyLimits) -> Bool { playback.map { $0.limits.isDisjoint(with: limit) } ?? false }
 
     public func togglePlay() {
+        guard !isStartingApp else { return }
         guard playback != nil else { return send(.resume) }
         guard allows(.playPause) else { return }
         let isPlaying = playback?.isPlaying == true
@@ -178,7 +205,8 @@ public final class SpotifyPlayer {
         guard let playback, allows(.repeat) else { return }
         let next: SpotifyRepeat = switch playback.repeats {
         case .off: .context
-        case .context: source == .web ? .track : .off // the app's scripting knows only on and off
+        // The app's scripting knows only on and off.
+        case .context: source == .web || (session.service != nil && !cannotRepeatSong) ? .track : .off
         case .track: .off
         }
         send(.repeats(next))
@@ -214,15 +242,12 @@ public final class SpotifyPlayer {
     private func send(_ command: SpotifyCommand) {
         generation += 1
         commandsUnderWay += 1
+        let hadNothing = playback == nil
         apply(command)
         let route = routes(for: command)
         let previous = lastCommand
         lastCommand = Task {
             await previous?.value // in the order they were given
-            guard !route.isEmpty else {
-                commandsUnderWay -= 1
-                return feedback.fail(SpotifyError.noDevice)
-            }
             var failure: (any Error)?
             for source in route {
                 do {
@@ -231,20 +256,64 @@ public final class SpotifyPlayer {
                     case .web: try await session.service?.perform(command)
                     }
                     feedback.dismiss()
+                    if case .repeats = command { nextRepeatReading = .distantPast }
                     return await readBack(from: source)
                 } catch {
                     session.handle(error)
+                    if command == .repeats(.track) { cannotRepeatSong = true }
                     failure = failure ?? error
                 }
             }
-            if let failure { feedback.fail(failure) }
+            if needsApp(for: command, after: failure, hadNothing: hadNothing) {
+                do {
+                    try await startApp(with: command)
+                    feedback.dismiss()
+                    return await readBack(from: .app)
+                } catch {
+                    failure = error
+                }
+            }
+            feedback.fail(failure ?? SpotifyError.noDevice)
             await readBack(from: route.last ?? .app)
         }
+    }
+
+    /// Whether this should play on this Mac because no device elsewhere takes it. One that does keeps the music.
+    private func needsApp(for command: SpotifyCommand, after failure: (any Error)?, hadNothing: Bool) -> Bool {
+        switch command {
+        case .resume, .play: break
+        default: return false
+        }
+        guard app.status() != .notInstalled else { return false }
+        switch failure {
+        case nil: return true // there was nowhere to send it
+        case let error as SpotifyError: return error == .noDevice || (error == .premiumNeeded && hadNothing)
+        case let error as SpotifyAppError: return error == .closed
+        default: return false
+        }
+    }
+
+    /// An app that just started answers before it can play, so this repeats the command until it does.
+    private func startApp(with command: SpotifyCommand) async throws {
+        isStartingApp = true
+        defer { isStartingApp = false }
+        if app.status() == .closed { try await app.launch() }
+        for _ in 0..<12 {
+            do {
+                try await app.perform(command)
+                try await sleep(.seconds(1))
+                if try await app.playback(known: lastAppItem)?.isPlaying == true { return }
+            } catch let error as SpotifyAppError where error != .notPermitted {
+                try await sleep(.seconds(1))
+            }
+        }
+        throw command == .resume ? SpotifyAppError.nothingToPlay : .notAnswering
     }
 
     /// Where to send a command: the first that works.
     private func routes(for command: SpotifyCommand) -> [Source] {
         let hasApp = appStatus == .running && isPermitted, hasWeb = session.service != nil
+        if case .repeats(let mode) = command, source == .app, hasWeb { return mode == .track ? [.web] : cannotRepeatSong ? [.app] : [.web, .app] }
         guard case .play(let request) = command else {
             if let source { return [source] }
             return hasApp ? [.app] : hasWeb ? [.web] : []

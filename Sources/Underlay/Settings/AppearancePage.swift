@@ -2,6 +2,7 @@ import SwiftUI
 import UnderlayCore
 
 struct AppearancePage: View {
+    private static let calmTabs = PanelID.allCases.filter(\.isCalm).map(\.title).formatted(.list(type: .and))
     @Bindable var model: SettingsModel
 
     var body: some View {
@@ -12,6 +13,12 @@ struct AppearancePage: View {
                     Text("Light").tag(Theme.light)
                     Text("Dark").tag(Theme.dark)
                 }
+            }
+            Section {
+                Picker("Background shows", selection: $model.backgroundShows) {
+                    Text("Calendar").tag(BackgroundContent.calendar)
+                    Text("Last tab").tag(BackgroundContent.lastTab)
+                }
                 Slider(value: $model.opacity, in: AppSettings.opacityRange) {
                     Text("Translucency")
                 } minimumValueLabel: {
@@ -20,7 +27,7 @@ struct AppearancePage: View {
                     Text("100%").font(.caption)
                 }
             } footer: {
-                SettingsNote("How solid the calendar is in Translucent. Front is always at full strength.")
+                SettingsNote("For Translucent, after you leave Front. Last tab keeps calm tabs: \(Self.calmTabs). From any other tab it goes back to the calendar. The slider sets how solid the background is; Front is always at full strength.")
             }
             Section {
                 Picker("Seasonal decorations", selection: $model.decorations) {
@@ -33,9 +40,8 @@ struct AppearancePage: View {
                     Divider()
                     Text("Off").tag(Decorations.off)
                 }
-                Toggle("Across the whole screen", isOn: $model.decoratesScreen).disabled(model.decorations == .off)
             } footer: {
-                SettingsNote("Shown in Front, behind what you work with. Clicks go through it, and it leaves when you switch to another app. Nothing moves with Reduce Motion or in Low Power Mode.")
+                SettingsNote("Shown in Front, on the tabs and along the bottom edge. They never cover anything or take a click. Nothing moves with Reduce Motion or in Low Power Mode.")
             }
             Section {
                 Picker("Clock", selection: $model.clock) {

@@ -6,13 +6,16 @@ import AppKit
 final class FrontBackdrop: NSView {
     static let radius: CGFloat = 14
 
+    /// For a window that is all text: less of what is behind it shows.
+    private let isFirm: Bool
     private let band = CALayer()
     private let line = CALayer()
     /// From the top to the end of the header.
     var bandHeight: CGFloat = 0 { didSet { if bandHeight != oldValue { needsLayout = true } } }
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    init(isFirm: Bool = false) {
+        self.isFirm = isFirm
+        super.init(frame: .zero)
         wantsLayer = true
         layer?.addSublayer(band)
         layer?.addSublayer(line)
@@ -26,7 +29,7 @@ final class FrontBackdrop: NSView {
 
     override func updateLayer() {
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        layer?.backgroundColor = isDark ? CGColor(srgbRed: 0.09, green: 0.10, blue: 0.13, alpha: 0.62) : CGColor(srgbRed: 0.97, green: 0.975, blue: 0.99, alpha: 0.66)
+        layer?.backgroundColor = isDark ? CGColor(srgbRed: 0.09, green: 0.10, blue: 0.13, alpha: isFirm ? 0.5 : 0.4) : CGColor(srgbRed: 0.97, green: 0.975, blue: 0.99, alpha: isFirm ? 0.54 : 0.44)
         band.backgroundColor = isDark ? CGColor(gray: 1, alpha: 0.055) : CGColor(gray: 1, alpha: 0.5)
         line.backgroundColor = isDark ? CGColor(gray: 1, alpha: 0.13) : CGColor(gray: 0, alpha: 0.13)
     }

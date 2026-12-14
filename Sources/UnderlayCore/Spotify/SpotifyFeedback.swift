@@ -39,6 +39,7 @@ public final class SpotifyFeedback {
         case .notPermitted: "macOS doesn't let Underlay control Spotify. Allow it in System Settings → Privacy & Security → Automation."
         case .closed: "Spotify was closed."
         case .notAnswering: "Spotify isn't answering. Try again in a moment."
+        case .nothingToPlay: "Spotify now runs in the background, but has nothing to go on with. Choose a song."
         case .refused(let code): "Spotify couldn't do that (\(code))."
         }
     }

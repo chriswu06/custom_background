@@ -24,6 +24,9 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// Fit to stay on the desktop: quiet, and nothing in it that others shouldn't read by accident.
+    public var isCalm: Bool { self == .notes || self == .spotify }
+
     /// An SF Symbol.
     public var symbolName: String {
         switch self {
@@ -66,6 +69,12 @@ public struct PanelList: Equatable, Sendable {
         let index = ids.firstIndex(of: resolve(current)) ?? 0
         let count = ids.count
         return ids[((index + offset) % count + count) % count]
+    }
+
+    /// What Translucent shows after Front was on `last`.
+    public func background(after last: PanelID?, shows content: BackgroundContent) -> PanelID {
+        let last = resolve(last)
+        return content == .lastTab && last.isCalm ? last : .calendar
     }
 
     /// `id` if it can be shown, else the calendar.

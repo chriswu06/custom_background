@@ -3,7 +3,7 @@ import Testing
 @testable import UnderlayCore
 
 @MainActor @Suite struct SpotifyModelTests {
-    @MainActor private final class Opened { var addresses: [String] = []; var pages: [URL] = []; var settings = 0; var launches = 0 }
+    @MainActor private final class Opened { var addresses: [String] = []; var pages: [URL] = []; var settings = 0 }
 
     private nonisolated let clock = TestClock()
     private let service = FakeSpotifyService()
@@ -29,8 +29,7 @@ import Testing
             player: SpotifyPlayer(app: app, session: session, feedback: feedback, now: { clock.now }, sleep: quick),
             library: SpotifyLibrary(session: session, now: { clock.now }), search: SpotifySearch(session: session, sleep: quick),
             lyrics: LyricsStore(client: LyricsClient(transport: lines, version: "1", now: { clock.now }, sleep: quick)),
-            outside: SpotifyOutside(openInSpotify: { opened.addresses.append($0) }, launchSpotify: { opened.launches += 1 },
-                                    openSettings: { opened.settings += 1 }, openPage: { opened.pages.append($0) }))
+            outside: SpotifyOutside(openInSpotify: { opened.addresses.append($0) }, openSettings: { opened.settings += 1 }, openPage: { opened.pages.append($0) }))
         await model.player.refresh()
         return model
     }
@@ -192,7 +191,7 @@ import Testing
             session: session, feedback: feedback, player: SpotifyPlayer(app: app, session: session, feedback: feedback),
             library: SpotifyLibrary(session: session), search: SpotifySearch(session: session),
             lyrics: LyricsStore(client: LyricsClient(transport: transport, version: "1")),
-            outside: SpotifyOutside(openInSpotify: { _ in }, launchSpotify: {}, openSettings: {}, openPage: { _ in }))
+            outside: SpotifyOutside(openInSpotify: { _ in }, openSettings: {}, openPage: { _ in }))
         model.didShow()
         model.open(.lyrics)
         await eventually { if case .plain = model.lyrics.state { true } else { false } }

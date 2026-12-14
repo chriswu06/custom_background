@@ -1,7 +1,7 @@
 import AppKit
 import UnderlayCore
 
-/// The Spotify app on this Mac. Nothing here starts it but `launch`.
+/// The Spotify app on this Mac. Nothing here starts it but `launch`, which the player uses only to play something.
 struct LocalSpotify: SpotifyAppControl {
     static let bundleID = "com.spotify.client"
     /// Every event waits for an answer, and the first one for the user's permission, so never on the main thread.
@@ -45,12 +45,9 @@ struct LocalSpotify: SpotifyAppControl {
     /// What the app tells every other one when it plays something else. Its `userInfo` describes the song.
     static let playerChanged = Notification.Name("com.spotify.client.PlaybackStateChanged")
 
-    /// Starts Spotify without bringing it to the front.
-    @MainActor static func launch() {
-        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+    func launch() async throws {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else { throw SpotifyAppError.closed }
+        try await HiddenLaunch.open(app)
     }
 
     /// Calls back when Spotify starts, ends, or plays something else.

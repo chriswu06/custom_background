@@ -21,7 +21,7 @@ struct PermissionsPage: View {
             Section {
                 row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility")
             } footer: {
-                SettingsNote("For reactions and edits in the Messages panel, which are not part of this version yet. Nothing else uses it.")
+                SettingsNote("For reactions and edits in the Messages panel, which Underlay makes in the Messages app. Nothing else uses it.")
             }
             Section {
                 row("Contacts", isOn: contacts == .authorized, page: "Privacy_Contacts")

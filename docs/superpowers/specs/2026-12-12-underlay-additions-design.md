@@ -40,8 +40,11 @@ Renamed from Hidden / Desktop / Front. ⌥⌘K still cycles them in order.
 
 - Desktop widgets are never hidden or changed in any mode.
 - Translucent is for looking only: no buttons are shown, and opening, editing and dragging events happen in Front.
-- Translucent always shows the calendar. Other panels keep running but are only visible in Front.
-- The slider fades the whole calendar, text included, as it does today.
+- **Background shows** (asked for 2026-12-13, in Settings → Appearance): what Translucent shows after Front. *Calendar* is the default. *Last tab* keeps the
+  tab used last if it is a calm one: Notes, Spotify (only what is playing, large and without controls), and later Weather and the focus timer. Every
+  other tab, such as Gmail, Slack, the browser and the terminal, goes back to the calendar, so nothing private or busy stays on the desktop.
+  Panels that aren't shown keep running.
+- The slider fades the whole background, text included.
 - The background follows the date: when a new week starts and the current week was on screen, it moves to the new one.
 - **Position:** on drop, and when displays change, the frame moves the shortest distance that puts all of it inside
   the nearest screen's visible area, and shrinks only if it is larger than that. The menu gets "Reset Position".
@@ -204,7 +207,7 @@ Asked for 2026-12-13: the real web apps inside a tab, with an unread badge. What
 
 ### Messages
 
-Reading, sending and alerts were built 2026-12-13, before the trial of reactions and edits, because the user was away from the Mac.
+Reading, sending and alerts were built 2026-12-13, reactions, edits and pins on the same day after the trial below.
 What is marked † is the builder's choice.
 
 - **Conversations:** the newest first, with search by name †. Several chats with the same number are one line †. Junk is left out and muted
@@ -218,12 +221,29 @@ What is marked † is the builder's choice.
 - **Reading:** the local Messages database, opened read-only, needs Full Disk Access. Names come from Contacts.
   Nothing is copied or stored.
 - **Sending:** through Messages' scripting (iMessage, SMS, RCS). macOS asks once for permission to control Messages.
-- **Reactions and edits:** by driving the Messages app through Accessibility. Messages has to be running and may flash
-  to the front. The menu commands cover the latest message; older messages need its right-click menu, which is
-  less certain. Apple also limits how long a message can be edited.
-- **At launch** the app looks for those menu commands without pressing them. If they are missing, the reaction and edit
-  controls are hidden, and reading and sending are unaffected. A failure in use hides them too, with a reason.
-- A short trial comes first. Its result, a table of exactly what works, is reported before the controls are built.
+- **Pinned conversations** are at the top as circles, in the order they have in Messages. Pinning itself is done there.
+- **Reactions and edits:** in the Messages app through Accessibility, as there is no other way. In the window of Messages each text has a
+  command for each reaction, and one for editing. Underlay opens the conversation there and uses them.
+  - The six standard reactions, and taking one back, also an emoji. Other emojis can't be added, since Messages only offers a few that change.
+  - Editing one's own texts for 15 minutes, as in Messages. It takes only what was typed while it is in front, so it comes to the
+    front for a second or two and then goes back.
+  - Underlay compares the text, its sender, its time and the texts around it, and does nothing if there is any doubt which one is meant.
+    A change counts only once it is in the database.
+  - Not for SMS †, where a reaction would go out as a text of its own. Only with Messages in English so far, because the commands have no other name.
+  - Opening the conversation there can mark its texts as read, and the other person may see that.
+
+Trial of 2026-12-13 on macOS 26.6, with three test texts in a conversation the user chose:
+
+| Tried on the test texts | Result |
+|---|---|
+| Send | Works. macOS asks once |
+| React, change it, take it back | Works while Messages is hidden, in 0.1 s |
+| React when Messages isn't running | Works, it starts hidden, 2.2 s |
+| React to a text that isn't the newest | Works |
+| Edit while Messages is hidden | Doesn't work: "Send edit" does nothing |
+| Edit with Messages in front for a moment | Works, 1.4 s |
+| React to the other person's text | Not tried |
+
 
 ### VS Code
 
@@ -250,7 +270,8 @@ browser may not finish, because the browser does not have the editor's cookie.
 ### Spotify
 
 **Look:** inspired by the iPod: a screen with a list menu on top and a round click wheel below it. No Apple logo, name
-or copied artwork. Spotify's own rules apply to everything from Spotify (see "Branding").
+or copied artwork. Since 2026-12-13 the body is glass like the rest of Front: light in the cover's color and the season's behind it, the season resting on
+its top edge, and the wheel's marks lit in the season's colors. With decorations off, only the cover's color. Spotify's own rules apply to everything from Spotify (see "Branding").
 
 **Click wheel:** dragging around the ring, or scrolling on it, moves the selection in a menu and changes the volume on
 Now Playing. The center button selects. On the ring: Menu (back), previous, next, play/pause. The same with the
@@ -261,7 +282,7 @@ plays or pauses. Typing a letter opens Search with it. ← → keep switching pa
 
 | Screen | What it does |
 |---|---|
-| Now Playing | Artwork, title, artist, album, position (click to seek), shuffle, repeat, add to Liked Songs, volume |
+| Now Playing | Artwork, title, artist, album, position (click to seek), add to Liked Songs, volume |
 | Lyrics | See below |
 | Search | As you type: songs, artists, albums, playlists, podcasts, episodes. At most 20 of each kind (Spotify's rule), then a link into Spotify. |
 | Playlists | Yours and followed ones. Create, rename, describe, public or private, add, remove and reorder songs. Only your own can be edited. Spotify can't delete a playlist for other apps, only take it out of the library, and hides the songs of other people's playlists from them; those can be played. |
@@ -272,8 +293,10 @@ plays or pauses. Typing a letter opens Search with it. ← → keep switching pa
 Two sources, and the panel is useful with only the first:
 
 1. **The Spotify app's scripting,** no sign-in: Now Playing and its controls for music playing on this Mac. macOS asks
-   once for permission. The panel follows the app's change notifications instead of asking constantly. It never starts
-   Spotify by itself: if the app is closed it offers to open it, and if it is not installed it links to "Get Spotify Free".
+   once for permission. The panel follows the app's change notifications instead of asking constantly. Looking
+   never starts Spotify. Playing something does, but only if no other device takes it (2026-12-13, at the user's request): then the app is started
+   hidden, without a window or the keyboard, and the panel controls it. A device that is in use, such as a phone, keeps the music, which needs
+   the sign-in below. If the app is not installed there is a link to "Get Spotify Free".
 2. **The Spotify Web API,** after signing in: everything else, and Now Playing when the music is on another device. Menu
    entries that need it are shown before sign-in and lead to the setup steps.
 
@@ -288,7 +311,8 @@ Panels; then the menu entry is gone and nothing is sent to LRCLIB.
   Nothing about the user. Results are kept in memory until quitting. `Retry-After` is honored.
 - It works without the Spotify sign-in.
 
-On this Mac, repeat is only on or off; repeating one song needs the Web API. A Spotify sign-in ends after about six months, and the
+Shuffle and repeat are beside the wheel on every screen. Repeat goes from the list to the song to off, as in Spotify. The Spotify app only tells
+whether it repeats, so with a sign-in the Web API is asked every ten seconds while the panel is open; without one, repeat on this Mac is only on or off. A Spotify sign-in ends after about six months, and the
 panel then asks for a new one.
 
 **Sign-in** is OAuth with PKCE in the browser and a loopback address, like Google's. The refresh token is kept in the
@@ -298,9 +322,10 @@ Spotify's developer site and pastes its client ID in Settings → Panels; the ac
 use; and there is an unpublished request quota. So Underlay cannot ship one shared Spotify sign-in. When the quota is
 used up the panel says until when, and asks for nothing before then.
 
-**Branding** (Spotify's design guidelines): its full logo is always shown with its content, unaltered. Artwork is shown
+**Branding** (Spotify's design guidelines): the user took its logo and the "Open Spotify" button out of the panel on 2026-12-13. The guidelines ask for the
+logo next to Spotify's content, so this is to be decided again before the first release. The link is still in each item's right-click menu. Artwork is shown
 whole, with 4 or 8 pt corners: nothing on top of it, no cropping, blur, tint or animation. So the wheel and all controls
-stay off it. Lists from Spotify have a link that opens the same thing in the Spotify app.
+stay off it.
 
 **Left out:** friend activity and DJ, which the API does not offer.
 
@@ -438,18 +463,16 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
 | Summer | A sun by day and fireflies in the evening, grass, now and then a beach ball that rolls across |
 | Fall | Falling leaves that gather in small piles, pumpkins that glow in the evening, now and then an acorn that rolls across |
 
-- **Where:** a strip about 14 points high along the top of the overlay, with figures standing on the tabs. The panel below
-  starts that much lower, so nothing is covered. With decorations off, or with only one panel turned on (then there are no
-  tabs), the strip is gone.
-- **Across the whole screen** (2026-12-13, at the user's request: more of them, but never in the way; a switch in Appearance,
-  on by default): a click-through window right below the overlay has a larger scene along the top and bottom edges of the
-  screen, and pieces that fall the whole way down. A few also fall faintly behind the overlay's content. It shows
-  only while Underlay is the app in use, so it is gone when you work in another one.
+- **Where** (2026-12-13, at the user's request: only inside Underlay's own window, after a first try across the whole screen): what lies
+  or hangs, such as snow and a string of lights, rests on the top edge of the row of tabs. What stands, such as snowmen, trees, pumpkins and
+  flowers, is on the bottom edge of the window. Both have room of their own, 14 points at the top and 28 at the bottom, so the panel between them
+  is never covered. A few pieces fall faintly behind the panel's content. With only one panel turned on there are no tabs, and the
+  top strip is gone; with decorations off, both are.
 - **Never in the way:** it takes no clicks, the window's drag handle works as before, and VoiceOver skips it.
 - **When it moves:** the tabs are only visible in Front, so that is the only mode with decorations. In Translucent and
   Invisible nothing is drawn and no timer runs. It also stops while the display sleeps. With Reduce Motion or Low Power
-  Mode on, the scene stands still. Few pieces, slow movement, 8 to 15 pictures a second; macOS moves
-  the falling pieces by itself. Together about 11% of one processor core, about 7% without the whole screen (measured 2026-12-13).
+  Mode on, the scene stands still. Few pieces, slow movement, 12 to 15 pictures a second; macOS moves
+  the falling pieces by itself.
 - **Season:** from the date, by whole months: winter December to February, spring March to May, summer June to August, fall
   September to November. Swapped if the Mac's region lies south of the equator. It changes at midnight without a restart.
 - **Setting:** Appearance → Seasonal decorations: Follow the date (default), Winter, Spring, Summer, Fall, Off.
@@ -462,6 +485,20 @@ One window with six pages (a seventh, Notifications, comes with that part; Permi
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
 **Permissions** (Full Disk Access, Accessibility, Photos and clipboard state, with a button that opens each), **General** (launch at login,
 check for updates).
+
+**Look** (asked for 2026-12-13: like Front, but readable and easy to use):
+
+- The same surface as Front: blur, tint, a band along the top with a line below it. The tint is a little firmer than Front's, because this
+  window is all text and often lies over the calendar, but what is behind it can still be seen, blurred.
+- The band has the page's name and moves the window. macOS's own close button, shadow and rounded corners stay.
+- The chosen page at the left looks like the chosen tab in Front: the accent color, with white text.
+- Switches, menus, sliders and fields stay macOS's own, in see-through groups, so everything works as before, with the keyboard and
+  VoiceOver too. It follows light and dark. With macOS's Reduce Transparency it is solid.
+- Measured over a white, a black and a busy background, light and dark: normal text at least 7:1, explanations at least 4.5:1.
+- Only Settings for now. The surface is a part of its own, so the tab switcher uses it too.
+
+*Considered and not chosen:* drawing every control ourselves. It would look more special, but be harder to use and to keep right. Showing Settings
+inside the overlay: it would cover the panel whose settings you are changing.
 
 ## Distribution
 

@@ -16,17 +16,21 @@ public protocol MessagesSource: Sendable {
 public actor MessagesFile: MessagesSource {
     private let path: String
     private let mutedList: URL
+    private let pinnedList: URL
+    private var listDates: [Date?] = []
     private var reader: MessagesReader?
     private var openings = 0
 
     public init() {
         self.init(path: MessagesReader.standardPath,
-                  mutedList: .homeDirectory.appending(path: "Library/Preferences/com.apple.MobileSMS.CKDNDList.plist"))
+                  mutedList: .homeDirectory.appending(path: "Library/Preferences/com.apple.MobileSMS.CKDNDList.plist"),
+                  pinnedList: .homeDirectory.appending(path: "Library/Preferences/com.apple.messages.pinning.plist"))
     }
 
-    init(path: String, mutedList: URL) {
+    init(path: String, mutedList: URL, pinnedList: URL = URL(filePath: "/dev/null")) {
         self.path = path
         self.mutedList = mutedList
+        self.pinnedList = pinnedList
     }
 
     private func read<Result>(_ work: (MessagesReader) throws(AppleDatabaseError) -> Result) throws(AppleDatabaseError) -> Result {
@@ -42,11 +46,23 @@ public actor MessagesFile: MessagesSource {
         }
     }
 
-    public func version() throws(AppleDatabaseError) -> Int { try read { $0.version } + openings << 32 }
+    public func version() throws(AppleDatabaseError) -> Int {
+        // Muting and pinning change nothing in the database.
+        let dates = [mutedList, pinnedList].map { (try? FileManager.default.attributesOfItem(atPath: $0.path(percentEncoded: false)))?[.modificationDate] as? Date }
+        if dates != listDates {
+            listDates = dates
+            openings += 1
+        }
+        return try read { $0.version } + openings << 32
+    }
 
     public func conversations() throws(AppleDatabaseError) -> [Conversation] {
-        let muted = muted()
-        return try read { reader throws(AppleDatabaseError) in try reader.conversations() }.map { Self.marked($0, muted) }
+        let muted = muted(), pins = pins()
+        return try read { reader throws(AppleDatabaseError) in try reader.conversations() }.map { conversation in
+            var conversation = Self.marked(conversation, muted)
+            conversation.pin = pins.firstIndex(where: conversation.pinIDs.contains)
+            return conversation
+        }
     }
 
     public func messages(in conversation: Conversation, limit: Int) throws(AppleDatabaseError) -> MessagesPage {
@@ -66,6 +82,13 @@ public actor MessagesFile: MessagesSource {
         var conversation = conversation
         conversation.isMuted = !conversation.groupIDs.isDisjoint(with: muted)
         return conversation
+    }
+
+    /// In the order they have in Messages. If it can't be read, nothing is pinned.
+    private func pins() -> [String] {
+        guard let data = try? Data(contentsOf: pinnedList),
+              let list = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] else { return [] }
+        return (list["pD"] as? [String: Any])?["pP"] as? [String] ?? []
     }
 
     /// Messages notes until when each is muted, as seconds since 1970. If it can't be read, nothing counts as muted.

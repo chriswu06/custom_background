@@ -111,7 +111,7 @@ struct SpotifyRowView: View {
         .padding(.horizontal, 8)
         .frame(height: isRoomy ? (item == nil ? 32 : 44) : 24)
         .foregroundStyle(isSelected ? AnyShapeStyle(.black) : AnyShapeStyle(.white))
-        .background(RoundedRectangle(cornerRadius: 5).fill(.white.opacity(isSelected ? 0.92 : isHovered ? 0.1 : 0)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(isSelected ? 0.92 : isHovered ? 0.1 : 0)))
         .environment(\.colorScheme, isSelected ? .light : .dark)
         .opacity(isAvailable ? 1 : 0.5)
         .contentShape(Rectangle())

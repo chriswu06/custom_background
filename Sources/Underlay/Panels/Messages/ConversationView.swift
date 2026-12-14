@@ -15,6 +15,7 @@ struct ConversationView: View {
             VStack(spacing: 0) {
                 Text(model.title(conversation)).font(.headline).lineLimit(1).padding(.vertical, 6)
                     .help(conversation.people.map(model.names.title).joined(separator: "\n"))
+                if let problem = model.changeProblem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
                 if let problem = model.problem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
                 if let messages = model.messages { texts(messages, conversation) } else { Spacer() }
                 composer(conversation)
@@ -52,7 +53,7 @@ struct ConversationView: View {
                             Text("\(MessageTimes.day(message.date)) \(MessageTimes.clock(message.date))")
                                 .font(.caption).foregroundStyle(.secondary).padding(.top, 12).padding(.bottom, 4)
                         }
-                        MessageRow(message: message, names: model.names,
+                        MessageRow(model: model, message: message, names: model.names,
                                    sender: conversation.isGroup && message.sender != nil && (previous?.sender != message.sender || previous?.content.isEvent == true || isApart(message, previous)),
                                    showsState: message.id == lastMine, openMessages: openMessages, context: context)
                     }
@@ -104,6 +105,7 @@ struct ConversationView: View {
 }
 
 private struct MessageRow: View {
+    let model: MessagesModel
     let message: ChatMessage
     let names: ContactNames
     /// Whether the sender's name is above it.
@@ -111,6 +113,10 @@ private struct MessageRow: View {
     let showsState: Bool
     let openMessages: () -> Void
     let context: PanelContext
+
+    @State private var isHovered = false
+    @State private var choosesReaction = false
+    @FocusState private var isWriting: Bool
 
     private var isMine: Bool { message.sender == nil }
 
@@ -125,22 +131,104 @@ private struct MessageRow: View {
                         .padding(.horizontal, 8).overlay(alignment: .leading) { Capsule().fill(.tertiary).frame(width: 2) }.padding(.horizontal, 6)
                 }
                 ForEach(message.attachments) { AttachmentView(attachment: $0, openMessages: openMessages, context: context) }
-                if !text.characters.isEmpty {
-                    Text(text)
-                        .italic(message.content != .text)
-                        .textSelection(.enabled)
-                        .environment(\.openURL, OpenURLAction { open($0) })
-                        .modifier(Bubble(isMine: isMine))
+                if model.editing == message.id { editor } else if !text.characters.isEmpty {
+                    HStack(spacing: 4) {
+                        if isMine { change }
+                        Text(text)
+                            .italic(message.content != .text)
+                            .textSelection(.enabled)
+                            .environment(\.openURL, OpenURLAction { open($0) })
+                            .modifier(Bubble(isMine: isMine))
+                        if !isMine { change }
+                    }
                 }
                 if !message.reactions.isEmpty { reactions }
                 if !note.isEmpty { Text(note).font(.caption2).foregroundStyle(message.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).padding(.horizontal, 10) }
             }
-            .padding(isMine ? .leading : .trailing, 60)
+            .padding(isMine ? .leading : .trailing, 34)
             .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)
+            .contentShape(.rect)
+            .onHover { isHovered = $0 }
             .help("\(MessageTimes.day(message.date)) \(MessageTimes.clock(message.date))")
             .accessibilityElement(children: .contain)
             .accessibilityLabel(MessageTimes.firstName(message.sender, names))
         }
+    }
+
+    // MARK: Reacting and editing
+
+    /// Next to the text while the pointer is on it. It always has its place, so nothing moves.
+    @ViewBuilder private var change: some View {
+        let isChanging = model.changing == message.id
+        ZStack {
+            if isChanging { ProgressView().controlSize(.mini).accessibilityLabel("Messages is changing it") } else if model.canReact(to: message) {
+                Button { choosesReaction = true } label: { Image(systemName: "face.smiling").font(.system(size: 13)).frame(width: 22, height: 22).contentShape(.rect) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .opacity(isHovered || choosesReaction ? 1 : 0)
+                    .disabled(model.changing != nil)
+                    .help(model.canEdit(message) ? "React or edit" : "React")
+                    .accessibilityLabel(model.canEdit(message) ? "React or edit" : "React")
+                    .popover(isPresented: $choosesReaction, arrowEdge: .top) { choices }
+            }
+        }
+        .frame(width: 22, height: 22)
+    }
+
+    private var choices: some View {
+        let mine = message.myReaction
+        // An emoji from Messages can be taken back here too.
+        let kinds = MessageReaction.Kind.standard + (mine.map { $0.command != nil && !MessageReaction.Kind.standard.contains($0) ? [$0] : [] } ?? [])
+        return HStack(spacing: 2) {
+            ForEach(kinds, id: \.self) { kind in
+                Button {
+                    choosesReaction = false
+                    model.react(kind, to: message.id)
+                } label: {
+                    Text(Self.symbol(kind)).font(.system(size: 18)).frame(width: 32, height: 32)
+                        .background(kind == mine ? Color.accentColor.opacity(0.35) : .clear, in: .circle)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help(kind == mine ? "Take it back" : kind.command ?? "")
+                .accessibilityLabel(kind.command ?? "")
+                .accessibilityAddTraits(kind == mine ? .isSelected : [])
+            }
+            if model.canEdit(message) {
+                Divider().frame(height: 20).padding(.horizontal, 4)
+                Button("Edit") {
+                    choosesReaction = false
+                    model.edit(message.id)
+                }
+                .buttonStyle(.borderless)
+                .padding(.trailing, 6)
+            }
+        }
+        .padding(8)
+    }
+
+    private var editor: some View {
+        @Bindable var model = model
+        let isSending = model.changing == message.id
+        return VStack(alignment: .trailing, spacing: 6) {
+            TextField("Message", text: $model.editedText, axis: .vertical)
+                .textFieldStyle(.plain)
+                .lineLimit(1...8)
+                .focused($isWriting)
+                .onSubmit(model.saveEdit)
+                .onExitCommand { model.edit(nil) }
+                .modifier(Bubble(isMine: true))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.accentColor))
+            HStack(spacing: 8) {
+                if isSending { ProgressView().controlSize(.mini) } else { Text("Messages comes to the front for a moment.").font(.caption2).foregroundStyle(.secondary) }
+                Button("Cancel") { model.edit(nil) }
+                Button("Save", action: model.saveEdit).buttonStyle(.borderedProminent)
+            }
+            .controlSize(.small)
+        }
+        .disabled(isSending)
+        .frame(maxWidth: 420)
+        .task { isWriting = true }
     }
 
     private var text: AttributedString {

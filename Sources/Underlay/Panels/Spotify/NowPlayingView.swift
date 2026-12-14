@@ -69,11 +69,6 @@ struct NowPlayingView: View {
                 button("gobackward.15", "Back 15 seconds", isOn: player.allows(.seek)) { player.skip(by: -15) }
                 button("goforward.15", "Forward 15 seconds", isOn: player.allows(.seek)) { player.skip(by: 15) }
             }
-            button("shuffle", playback.isShuffling ? "Shuffle is on" : "Shuffle is off", isLit: playback.isShuffling, isOn: player.allows(.shuffle)) {
-                player.toggleShuffle()
-            }
-            button(playback.repeats == .track ? "repeat.1" : "repeat", repeatText(playback.repeats), isLit: playback.repeats != .off,
-                   isOn: player.allows(.repeat)) { player.cycleRepeat() }
             if item.id != nil {
                 let isSaved = model.library.isSaved(item) == true
                 Button { model.toggleSaved(item) } label: {
@@ -87,14 +82,6 @@ struct NowPlayingView: View {
             if model.session.showsLyrics, item.kind == .track { button("quote.bubble", "Lyrics") { model.open(.lyrics) } }
             Spacer(minLength: 0)
             if model.session.service != nil { SpotifyItemMenu(model: model, item: item, index: nil) }
-        }
-    }
-
-    private func repeatText(_ mode: SpotifyRepeat) -> String {
-        switch mode {
-        case .off: "Repeat is off"
-        case .context: "Repeat is on"
-        case .track: "Repeats this song"
         }
     }
 

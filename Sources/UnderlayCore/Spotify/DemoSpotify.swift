@@ -140,6 +140,8 @@ public struct DemoSpotifyApp: SpotifyAppControl {
     public func status() -> SpotifyAppStatus { world.state.withLock { $0.status } }
     public func setStatus(_ status: SpotifyAppStatus) { world.state.withLock { $0.status = status } }
 
+    public func launch() async throws { setStatus(.running) }
+
     public func playback(known: SpotifyItem?) async throws -> SpotifyPlayback? {
         let now = world.now()
         return world.state.withLock {

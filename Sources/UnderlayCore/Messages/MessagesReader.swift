@@ -54,7 +54,7 @@ final class MessagesReader {
     // MARK: Conversations
 
     private struct Chat {
-        let row: Int, guid: String, isGroup: Bool, name: String?, key: String, groupIDs: Set<String>
+        let row: Int, guid: String, identifier: String, isGroup: Bool, name: String?, key: String, groupIDs: Set<String>
     }
 
     /// Newest first. Those without any text are left out.
@@ -85,7 +85,7 @@ final class MessagesReader {
                   !row.flag("is_archived"), !row.flag("is_blackholed"), row.int("is_filtered") != 2 else { return nil }
             let isGroup = row.int("style") == 43
             let groupIDs = Set(["group_id", "original_group_id"].compactMap(row.text).filter { !$0.isEmpty })
-            return Chat(row: id, guid: guid, isGroup: isGroup, name: row.text("display_name").flatMap { $0.isEmpty ? nil : $0 },
+            return Chat(row: id, guid: guid, identifier: identifier, isGroup: isGroup, name: row.text("display_name").flatMap { $0.isEmpty ? nil : $0 },
                         key: isGroup ? "group/\(row.text("group_id") ?? guid)" : "person/\(identifier.lowercased())", groupIDs: groupIDs)
         }
         .compactMap(\.self)
@@ -99,7 +99,8 @@ final class MessagesReader {
             $0.text("a") ?? ""
         }
         return Conversation(id: chats[0].key, chats: rows, chatGUID: chats[0].guid, isGroup: chats[0].isGroup, name: chats.lazy.compactMap(\.name).first,
-                            people: people, last: nil, unread: 0, groupIDs: chats.reduce(into: []) { $0.formUnion($1.groupIDs) })
+                            people: people, last: nil, unread: 0, groupIDs: chats.reduce(into: []) { $0.formUnion($1.groupIDs) },
+                            pinIDs: chats.reduce(into: []) { $0.formUnion($1.groupIDs.union([$1.identifier, $1.guid])) })
     }
 
     private func last(in conversation: Conversation) throws(AppleDatabaseError) -> Conversation.Last? {

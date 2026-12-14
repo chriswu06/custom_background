@@ -85,8 +85,17 @@ struct MessagesView: View {
             }
             ScrollViewReader { scroll in
                 ScrollView {
+                    if !model.pinned.isEmpty {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3), spacing: 4) {
+                            ForEach(model.pinned) { conversation in
+                                PinnedConversation(model: model, conversation: conversation, isOpen: conversation.id == model.openID) { open(conversation.id) }
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 6)
+                    }
                     LazyVStack(spacing: 2) {
-                        ForEach(model.shown) { conversation in
+                        ForEach(model.unpinned) { conversation in
                             ConversationRow(model: model, conversation: conversation, isOpen: conversation.id == model.openID) { open(conversation.id) }
                         }
                     }
@@ -99,6 +108,53 @@ struct MessagesView: View {
                 if model.shown.isEmpty { Text(model.search.isEmpty ? "No messages" : "Nobody found").foregroundStyle(.secondary) }
             }
         }
+    }
+}
+
+/// One that is pinned in Messages, as a circle like there.
+private struct PinnedConversation: View {
+    let model: MessagesModel
+    let conversation: Conversation
+    let isOpen: Bool
+    let open: () -> Void
+
+    var body: some View {
+        let unread = model.unread(conversation), title = model.title(conversation)
+        Button(action: open) {
+            VStack(spacing: 4) {
+                Circle().fill(Color.accentColor.opacity(0.28)).frame(width: 46, height: 46)
+                    .overlay {
+                        if let initials { Text(initials).font(.system(size: 17, weight: .medium, design: .rounded)) } else {
+                            Image(systemName: conversation.isGroup ? "person.2.fill" : "person.fill").font(.system(size: 17))
+                        }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if unread > 0 { Circle().fill(Color.accentColor).frame(width: 12, height: 12).overlay(Circle().strokeBorder(.white, lineWidth: 1.5)) }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.system(size: 9)).padding(3).background(.regularMaterial, in: .circle) }
+                    }
+                Text(title).font(.caption).fontWeight(unread > 0 ? .semibold : .regular).lineLimit(1)
+            }
+            .padding(.vertical, 7)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 10).fill(isOpen ? Color.accentColor.opacity(0.22) : .clear))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(conversation.last.map { "\(title)\n\($0.text)" } ?? title)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(["pinned", unread > 0 ? "\(unread) unread" : "", conversation.isMuted ? "muted" : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .id(conversation.id)
+    }
+
+    private var initials: String? {
+        guard !conversation.isGroup, let person = conversation.people.first, let name = model.names.name(for: person) else { return nil }
+        let letters = name.split(separator: " ").compactMap(\.first)
+        return letters.isEmpty ? nil : String(letters.count > 1 ? [letters[0], letters.last!] : [letters[0]]).uppercased()
     }
 }
 

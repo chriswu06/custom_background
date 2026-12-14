@@ -72,10 +72,12 @@ struct AppSettingsTests {
         #expect(again.eventLead == 10)
     }
 
-    @Test func theSeasonIsOnTheWholeScreenUnlessTurnedOff() {
+    @Test func theBackgroundShowsTheCalendarAtFirst() {
         let suite = freshSuite()
-        #expect(AppSettings(defaults: suite).decoratesScreen)
-        AppSettings(defaults: suite).decoratesScreen = false
-        #expect(!AppSettings(defaults: suite).decoratesScreen)
+        #expect(AppSettings(defaults: suite).backgroundShows == .calendar)
+        AppSettings(defaults: suite).backgroundShows = .lastTab
+        #expect(AppSettings(defaults: suite).backgroundShows == .lastTab)
+        suite.set("something newer", forKey: "backgroundShows")
+        #expect(AppSettings(defaults: suite).backgroundShows == .calendar)
     }
 }

@@ -29,29 +29,23 @@ final class SeasonPalette {
 
 /// Where a part of the season is drawn.
 enum SeasonScenery {
-    /// Along the top of the panel: it hangs and falls over the whole width and stands on the tabs.
+    /// Along the top: what falls, over the whole width, and what lies on the row of tabs.
     case tabs
-    /// Along the top of the screen, only what hangs or shines there.
-    case sky
-    /// Along the bottom of the screen, only what stands there.
+    /// Along the bottom edge: what stands and rolls there.
     case floor
+    /// On the top edge of something inside a panel: what lies or grows there.
+    case ledge
 
     /// How much bigger than on the tabs.
     var zoom: CGFloat {
         switch self {
         case .tabs: 1
-        case .sky: 2
-        case .floor: 2.4
+        case .floor: 1.6
+        case .ledge: 1.25
         }
     }
 
-    var picturesPerSecond: Double {
-        switch self {
-        case .tabs: 15
-        case .sky: 8
-        case .floor: 12
-        }
-    }
+    var picturesPerSecond: Double { self == .tabs ? 15 : 12 }
 }
 
 /// Draws one picture of a scene. `y` counts from the top.
@@ -64,11 +58,11 @@ struct SeasonArtist {
     let isDark: Bool
     let isEvening: Bool
     var kind = SeasonScenery.tabs
-    /// Things stand from here to the right end; left of it there is only what hangs and falls.
+    /// Things lie or stand from here to the right end; left of it they only fall.
     var standFrom: CGFloat = 0
 
-    /// What things stand on: the top edge of the tabs, or the bottom of the screen.
-    private var ground: CGFloat { kind == .tabs ? DecorationView.stripHeight + (PanelMetrics.headerHeight - PanelMetrics.tabHeight) / 2 - 0.5 : size.height - 2 }
+    /// What things are on: the top edge of the tabs, or the bottom edge of the window.
+    private var ground: CGFloat { kind == .tabs ? DecorationView.stripHeight + (PanelMetrics.headerHeight - PanelMetrics.tabHeight) / 2 - 0.5 : size.height - (kind == .floor ? 2 : 0) }
     private var scene: SeasonScene { SeasonScene(width: size.width, height: size.height) }
     private var tabs: Int {
         // The bell and the handle stay free.
@@ -82,11 +76,14 @@ struct SeasonArtist {
     }
 
     func draw(_ season: Season) {
-        if kind == .sky {
+        if kind == .ledge {
             switch season {
-            case .winter: lights()
-            case .summer: if isEvening { fireflies() } else { sun() }
-            case .spring, .fall: break
+            case .winter:
+                cap(color(0xFFFFFF), color(0x7F93A8, isDark ? 0 : 0.7))
+                lights()
+            case .spring: plants()
+            case .summer: grass()
+            case .fall: for (index, x) in places(from: 0, every: 2).enumerated() { pile(index, x) }
             }
             return
         }
@@ -107,13 +104,14 @@ struct SeasonArtist {
                 let opacity = flake.opacity * fading(flake.x, flake.y)
                 circle(flake.x, flake.y, 0.8 + flake.variety * 0.8, snow.copy(alpha: opacity * 0.9)!, edge: edge.copy(alpha: edge.alpha * opacity))
             }
+            cap(snow, edge)
             lights()
-        } else {
-            for (index, x) in places(from: 0, every: 1).enumerated() where index % 4 != 1 && SeasonScene.random(index, 90) < 0.75 {
-                fir(x + (SeasonScene.random(index, 91) - 0.5) * 14, height: 9 + 6 * SeasonScene.random(index, 92), snow)
-            }
-            drift(snow, edge)
+            return
         }
+        for (index, x) in places(from: 0, every: 1).enumerated() where index % 4 != 1 && SeasonScene.random(index, 90) < 0.75 {
+            fir(x + (SeasonScene.random(index, 91) - 0.5) * 14, height: 9 + 6 * SeasonScene.random(index, 92), snow)
+        }
+        drift(snow, edge)
         for x in places(from: 1, every: 4) { snowman(x, snow, edge) }
         if let ball = scene.roll(radius: 1.5...5, at: time) {
             rolling(ball) { radius in
@@ -148,34 +146,55 @@ struct SeasonArtist {
         if edge.alpha > 0 { stroke(path, edge, 0.3) }
     }
 
+    /// Where the tabs begin and end, without their round corners.
+    private var row: ClosedRange<CGFloat> {
+        let start = standFrom + 3
+        return start...max(start, standFrom + CGFloat(tabs) * PanelMetrics.iconWidth - 3)
+    }
+
+    /// The snow that lies on the row of tabs: how high it is here.
+    private func snowHeight(_ x: CGFloat) -> CGFloat {
+        let end = min(x - row.lowerBound, row.upperBound - x)
+        return (2.6 + 0.8 * sin(x / 13) + 0.5 * sin(x / 5.1 + 1)) * min(max(end / 8, 0), 1).squareRoot()
+    }
+
+    private func cap(_ snow: CGColor, _ edge: CGColor) {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: row.lowerBound, y: ground))
+        for x in stride(from: row.lowerBound, through: row.upperBound, by: 1.5) { path.addLine(to: CGPoint(x: x, y: ground - snowHeight(x))) }
+        path.addLine(to: CGPoint(x: row.upperBound, y: ground))
+        path.closeSubpath()
+        fill(path, snow.copy(alpha: 0.95)!)
+        if edge.alpha > 0 { stroke(path, edge, 0.4) }
+    }
+
+    /// A string of lights that lies on that snow.
     private func lights() {
-        let span = PanelMetrics.iconWidth * 2, sag: CGFloat = 4, top: CGFloat = 1.5
-        func height(_ x: CGFloat) -> CGFloat {
-            let part = (x / span).truncatingRemainder(dividingBy: 1)
-            return top + 4 * sag * part * (1 - part)
-        }
+        func height(_ x: CGFloat) -> CGFloat { ground - snowHeight(x) - 0.6 - 0.7 * (1 + sin(x / 4.4)) }
+        let ends = (row.lowerBound + 5)...max(row.lowerBound + 5, row.upperBound - 5)
         let wire = CGMutablePath()
-        wire.move(to: CGPoint(x: 0, y: top))
-        for x in stride(from: 2, through: size.width, by: 2) { wire.addLine(to: CGPoint(x: x, y: height(x))) }
-        stroke(wire, color(isDark ? 0x9DB8A4 : 0x2F5D3A, 0.8), 0.7)
+        wire.move(to: CGPoint(x: ends.lowerBound, y: height(ends.lowerBound)))
+        for x in stride(from: ends.lowerBound + 1.5, through: ends.upperBound, by: 1.5) { wire.addLine(to: CGPoint(x: x, y: height(x))) }
+        stroke(wire, color(isDark ? 0x4F8A62 : 0x2F5D3A, 0.95), 0.8)
         let colors = [0xFF5A4F, 0xFFC93C, 0x46C46B, 0x4EA5FF]
-        for (index, x) in stride(from: 7, to: size.width, by: 14).enumerated() {
+        for (index, x) in stride(from: ends.lowerBound + 4, through: ends.upperBound - 2, by: 14).enumerated() {
             let light = 0.5 + 0.5 * sin(time * 2 * .pi / (3 + 2 * SeasonScene.random(index, 40)) + SeasonScene.random(index, 41) * 6)
-            let y = height(x) + 2, bulb = colors[index % colors.count]
-            glow(x, y, 4.5, bulb, 0.6 * light)
-            circle(x, y, 1.5, color(bulb, 0.55 + 0.45 * light))
+            let y = height(x) - 1.9, bulb = colors[index % colors.count]
+            glow(x, y, 5.5, bulb, 0.65 * light)
+            ellipse(x, y, 1.5, 2, color(bulb, 0.6 + 0.4 * light))
         }
     }
 
     private func snowman(_ x: CGFloat, _ snow: CGColor, _ edge: CGColor) {
-        let dark = color(0x2B2F36)
+        // A black hat can't be seen on a dark background.
+        let dark = color(0x2B2F36), hat = color(isDark ? 0x8A5A3C : 0x2B2F36)
         circle(x, ground - 3.4, 3.6, snow, edge: edge)
         circle(x, ground - 8.2, 2.5, snow, edge: edge)
         // Scarf, hat, eyes, nose.
         fill(CGRect(x: x - 2, y: ground - 7.2, width: 4, height: 1.1), color(0xD6453D))
         fill(CGRect(x: x + 0.9, y: ground - 7, width: 1.1, height: 2.6), color(0xD6453D))
-        fill(CGRect(x: x - 2.6, y: ground - 10.8, width: 5.2, height: 0.8), dark)
-        fill(CGRect(x: x - 1.6, y: ground - 13, width: 3.2, height: 2.4), dark)
+        fill(CGRect(x: x - 2.6, y: ground - 10.8, width: 5.2, height: 0.8), hat)
+        fill(CGRect(x: x - 1.6, y: ground - 13, width: 3.2, height: 2.4), hat)
         circle(x - 0.8, ground - 8.8, 0.35, dark)
         circle(x + 0.9, ground - 8.8, 0.35, dark)
         polygon([(x + 0.1, ground - 8.4), (x + 2.2, ground - 7.9), (x + 0.1, ground - 7.6)], color(0xF28C28))
@@ -187,8 +206,11 @@ struct SeasonArtist {
 
     private func spring() {
         let water = color(isDark ? 0x8CC8F5 : 0x3E8FCB)
+        guard kind == .tabs else {
+            plants()
+            return
+        }
         for x in places(from: 2, every: 4) { ellipse(x, ground - 0.4, 9, 1.3, water.copy(alpha: 0.45)!) }
-        for index in 0..<tabs * 2 { plant(index, x: standFrom + (CGFloat(index) + 0.25 + 0.5 * SeasonScene.random(index, 50)) * PanelMetrics.iconWidth / 2) }
         let width = Int(size.width / PanelMetrics.iconWidth)
         for drop in scene.rain(count: width + 2, ground: ground, at: time) {
             switch drop {
@@ -200,6 +222,10 @@ struct SeasonArtist {
                 context.strokeEllipse(in: CGRect(x: x - 1 - 3.5 * progress, y: ground - 0.8 - 0.8 * progress, width: 2 + 7 * progress, height: 0.8 + 1.6 * progress))
             }
         }
+    }
+
+    private func plants() {
+        for index in 0..<tabs * 2 { plant(index, x: standFrom + (CGFloat(index) + 0.25 + 0.5 * SeasonScene.random(index, 50)) * PanelMetrics.iconWidth / 2) }
     }
 
     private func plant(_ index: Int, x: CGFloat) {
@@ -226,7 +252,7 @@ struct SeasonArtist {
     // MARK: Summer
 
     private func summer() {
-        if kind == .tabs { if isEvening { fireflies() } else { sun() } }
+        guard kind == .floor else { return isEvening ? fireflies() : sun() }
         if let ball = scene.roll(radius: 5...5, at: time) {
             rolling(ball) { radius in
                 circle(0, 0, radius, color(0xFFFFFF), edge: color(0x7F93A8, 0.6))
@@ -242,6 +268,10 @@ struct SeasonArtist {
             }
         }
         // In front, so that the ball rolls through it.
+        grass()
+    }
+
+    private func grass() {
         for index in 0..<Int((size.width - standFrom) / 3) {
             let x = standFrom + (CGFloat(index) + 0.5) * 3, height = 2.5 + 3 * SeasonScene.random(index, 60)
             let lean = sin(time * 0.8 + x / 18) * 0.9 + (SeasonScene.random(index, 61) - 0.5) * 2
@@ -277,11 +307,14 @@ struct SeasonArtist {
 
     private func fall() {
         for (index, x) in places(from: 0, every: 3).enumerated() { pile(index, x) }
-        for x in places(from: 1, every: 4) { pumpkin(x + PanelMetrics.iconWidth / 2) }
-        for piece in scene.falling(count: kind == .tabs ? Int(size.width / PanelMetrics.iconWidth) + 2 : 0, duration: 7...12, sway: 7, at: time) {
-            let shade = Self.leafColors[Int(piece.variety * 4) % 4]
-            leaf(piece.x, piece.y, length: 4.5, angle: piece.angle, color(shade, piece.opacity * fading(piece.x, piece.y)))
+        guard kind == .floor else {
+            for piece in scene.falling(count: Int(size.width / PanelMetrics.iconWidth) + 2, duration: 7...12, sway: 7, at: time) {
+                let shade = Self.leafColors[Int(piece.variety * 4) % 4]
+                leaf(piece.x, piece.y, length: 4.5, angle: piece.angle, color(shade, piece.opacity * fading(piece.x, piece.y)))
+            }
+            return
         }
+        for x in places(from: 1, every: 4) { pumpkin(x + PanelMetrics.iconWidth / 2) }
         if let acorn = scene.roll(radius: 3...3, at: time) {
             rolling(acorn) { radius in
                 ellipse(0, 0.6, radius * 0.8, radius, color(0xB9793A))

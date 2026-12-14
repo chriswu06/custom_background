@@ -7,15 +7,13 @@ public struct SpotifyOutside {
     /// Opens an address such as `spotify:album:…` in the Spotify app and brings it into view.
     let openInSpotify: (String) -> Void
     /// Starts the Spotify app behind the panel.
-    let launchSpotify: () -> Void
     let openSettings: () -> Void
     /// Opens a web page, or a page of System Settings.
     let openPage: (URL) -> Void
 
-    public init(openInSpotify: @escaping (String) -> Void, launchSpotify: @escaping () -> Void, openSettings: @escaping () -> Void,
+    public init(openInSpotify: @escaping (String) -> Void, openSettings: @escaping () -> Void,
                 openPage: @escaping (URL) -> Void) {
         self.openInSpotify = openInSpotify
-        self.launchSpotify = launchSpotify
         self.openSettings = openSettings
         self.openPage = openPage
     }
@@ -529,7 +527,6 @@ public final class SpotifyModel {
     }
 
     public func openInSpotify() { outside.openInSpotify(screen.address(searching: search.text)) }
-    public func launchSpotify() { outside.launchSpotify() }
     public func openSettings() { outside.openSettings() }
     /// Where the user lets Underlay control Spotify.
     public func openPermissions() { outside.openPage(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }

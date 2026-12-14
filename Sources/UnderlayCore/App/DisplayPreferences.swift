@@ -4,6 +4,13 @@ public enum Theme: String, CaseIterable, Sendable {
     case system, light, dark
 }
 
+/// What Translucent shows after Front.
+public enum BackgroundContent: String, CaseIterable, Sendable {
+    case calendar
+    /// The tab used last, if it is a calm one.
+    case lastTab
+}
+
 public enum ClockStyle: String, CaseIterable, Sendable {
     case system, twelveHour, twentyFourHour
 }

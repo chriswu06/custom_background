@@ -6,6 +6,7 @@ import UnderlayCore
 struct ClickWheel: View {
     let model: SpotifyModel
     let diameter: CGFloat
+    let season: Season?
     @Environment(\.colorScheme) private var scheme
     @State private var pressed: WheelPart?
 
@@ -14,15 +15,20 @@ struct ClickWheel: View {
     var body: some View {
         let middle = (geometry.centerDiameter + geometry.ringWidth) / 2 - 3
         ZStack {
-            Circle().fill(scheme == .dark ? Color(white: 0.11) : Color(white: 0.98))
-            Circle().strokeBorder(.primary.opacity(0.12))
-            WheelTicks(fraction: model.wheelFraction)
+            Circle().fill(LinearGradient(colors: scheme == .dark ? [.black.opacity(0.5), .black.opacity(0.26)] : [.white, .white.opacity(0.6)],
+                                         startPoint: .top, endPoint: .bottom))
+                .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.12), radius: 8, y: 3)
+            Circle().strokeBorder(LinearGradient(colors: scheme == .dark ? [.white.opacity(0.12), .white.opacity(0.28)] : [.white, .black.opacity(0.16)],
+                                                 startPoint: .top, endPoint: .bottom))
+            WheelTicks(fraction: model.wheelFraction, colors: season?.ticks(isDark: scheme == .dark).map { Color(rgb: $0) } ?? [.primary.opacity(0.85)])
             label(.menu) { Text("MENU").font(.system(size: 11, weight: .bold)).tracking(0.5) }.offset(y: -middle)
             label(.next) { Image(systemName: "forward.end.fill") }.offset(x: middle)
             label(.playPause) { Image(systemName: "playpause.fill") }.offset(y: middle)
             label(.previous) { Image(systemName: "backward.end.fill") }.offset(x: -middle)
-            Circle().fill(scheme == .dark ? Color(white: pressed == .center ? 0.34 : 0.24) : Color(white: pressed == .center ? 0.78 : 0.89))
-                .overlay { Circle().strokeBorder(.primary.opacity(0.1)) }
+            Circle().fill(LinearGradient(colors: scheme == .dark ? [.white.opacity(0.22), .white.opacity(0.1)] : [Color(white: 0.96), Color(white: 0.86)],
+                                         startPoint: .top, endPoint: .bottom))
+                .overlay { Circle().fill(.primary.opacity(pressed == .center ? 0.14 : 0)) }
+                .overlay { Circle().strokeBorder(.primary.opacity(0.12)) }
                 .frame(width: geometry.centerDiameter, height: geometry.centerDiameter)
             WheelInput(model: model, geometry: geometry, pressed: $pressed)
         }
@@ -35,9 +41,10 @@ struct ClickWheel: View {
     }
 }
 
-/// Marks around the edge, lit as far as the wheel is turned: the volume, or the place in the list.
+/// Marks around the edge, lit as far as the wheel is turned, in the colors of the season: the volume, or the place in the list.
 private struct WheelTicks: View {
     let fraction: Double?
+    let colors: [Color]
     private static let count = 48
 
     var body: some View {
@@ -49,7 +56,8 @@ private struct WheelTicks: View {
                 var tick = Path()
                 tick.move(to: CGPoint(x: size.width / 2 + sin(angle) * radius, y: size.height / 2 - cos(angle) * radius))
                 tick.addLine(to: CGPoint(x: size.width / 2 + sin(angle) * (radius - 4), y: size.height / 2 - cos(angle) * (radius - 4)))
-                context.stroke(tick, with: .color(.primary.opacity(index < lit ? 0.85 : 0.16)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                context.stroke(tick, with: .color(index < lit ? colors[index % colors.count] : .primary.opacity(0.16)),
+                               style: StrokeStyle(lineWidth: index < lit ? 2.2 : 1.5, lineCap: .round))
             }
         }
         .accessibilityHidden(true)

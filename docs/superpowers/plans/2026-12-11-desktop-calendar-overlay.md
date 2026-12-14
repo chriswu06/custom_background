@@ -892,7 +892,7 @@ After the merge, in this order. Parts 8 and 9 are built in parallel, one agent a
 - [x] Fixes after first use: clicks and typing in all panels, decorations across the screen, a firmer Front
 - [x] Part 9c: Clipboard panel (history of what was copied) — `2026-12-13-clipboard.md`
 - [x] Part 10a: Messages panel: reading, sending and notifications — `2026-12-13-messages.md`
-- [ ] Part 10b: the trial of reactions and edits with the user at the Mac, its report, then the controls that it proves
+- [x] Part 10b: the trial of reactions and edits with the user at the Mac, its report, then the controls that it proves
 - [x] Part 11: Calls panel, with missed-call notifications — `2026-12-13-calls.md`. Still open: what macOS asks before it dials, with the user at the Mac
 - [x] Part 12a: in-app updates, release script and setup guide — `2026-12-13-updates.md`
 
@@ -902,6 +902,16 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [ ] Part 14 (built; open: the user signs in, which shows whether Google allows it, and the unread number with real mail): Gmail panel: the real Gmail web app in the tab, with an unread badge. First a test whether Google allows signing in there; if
   not, a panel on the Gmail API (read, search, reply, compose, archive, labels, attachments; nothing is sent before Send is pressed)
 - [ ] Part 14b (built; open: the same check with a real workspace): Slack panel, the same way: the Slack web app in the tab, with an unread badge
+- [x] Part 14c: the Settings window in Front's look (section Settings in the additions design). Before the switcher, which uses the same surface,
+  and before the many new panels, whose settings then have it from the start. With it, from the user's first try: Front is frosted again, and the
+  decorations stay inside Underlay's window
+- [x] Part 14d: "Background shows": the calendar, or the last tab if it is a calm one. Here, because Notes and Spotify can use it at once;
+  Weather and the focus timer (Part 16) are marked calm when they are built
+- [x] Part 14e: a more stylish Spotify panel that joins in with the season, without Spotify's logo and the "Open Spotify" button. If no other device plays, the
+  Mac's Spotify app is started hidden. The panel's glass body and
+  season ledge are parts of their own, for the Weather panel (Part 16)
+- [x] Part 14f: repeat with its three steps and shuffle beside the wheel of the Spotify panel, and pinned conversations in Messages
+- [ ] Part 14g: Calls: the app that makes the call goes out of sight once the call is placed; its state, hanging up and muting if macOS allows it
 - [ ] Part 15: browser panel with back, forward and an address bar
 - [ ] Part 15b: tab switcher: a wheel with 8 favorites, and a search palette. Before the many new panels, because the row of
   icons gets too long with them. Gmail and Slack are tabs like any other there. Design approved 2026-12-13: section Tab switcher in `../specs/2026-12-12-underlay-additions-design.md`
@@ -912,6 +922,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [ ] Part 17: Claude Duet's web version inside the Claude panel, with a switch
 - [ ] Part 18: Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
 - [ ] Part 19: a detailed security check, as a skill that can be run again before each release
+- [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one
 - [ ] Part 12b: with the user: the first release (MIT license and update key are done)
 
 Later, only after the first public release:

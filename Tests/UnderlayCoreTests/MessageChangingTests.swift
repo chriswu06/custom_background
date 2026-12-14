@@ -1,0 +1,192 @@
+import Foundation
+import Testing
+@testable import UnderlayCore
+
+private let sam = "+15550100001"
+
+/// Changes the made-up database as Messages would, unless it is told to fail.
+private actor FakeChanger: MessageChanging {
+    private(set) var reactions: [(kind: MessageReaction.Kind, id: String)] = []
+    private(set) var edits: [(id: String, text: String)] = []
+    private var error: MessageChangeError?
+    private var onChange: (@Sendable () -> Void)?
+
+    func prepare(_ error: MessageChangeError? = nil, _ onChange: (@Sendable () -> Void)? = nil) {
+        self.error = error
+        self.onChange = onChange
+    }
+
+    func react(_ kind: MessageReaction.Kind, to place: MessagePlace) async throws(MessageChangeError) {
+        reactions.append((kind, place.id))
+        if let error { throw error }
+        onChange?()
+    }
+
+    func edit(_ place: MessagePlace, to text: String) async throws(MessageChangeError) {
+        edits.append((place.id, text))
+        if let error { throw error }
+        onChange?()
+    }
+}
+
+@MainActor @Suite struct MessageChangingTests {
+    private let lab = FakeMessages()
+    private let changer = FakeChanger()
+    private let model: MessagesModel
+
+    init() async {
+        let demo = DemoMessages(now: .now)
+        model = MessagesModel(source: lab.source(), sender: demo, changer: changer, pause: .milliseconds(10), patience: .milliseconds(80))
+        lab.chat(1, [sam])
+        let now = Int(Date.now.timeIntervalSinceReferenceDate) * 1_000_000_000
+        lab.message(1, "hello", from: sam)
+        lab.message(1, "on my way", ["date": now])
+        await model.look()
+        model.open("person/\(sam)")
+        while model.messages == nil { await Task.yield() }
+    }
+
+    private func message(_ id: String) -> ChatMessage { model.messages!.first { $0.id == id }! }
+
+    @Test func reactsAndTakesBack() async {
+        await changer.prepare { [lab] in lab.react(1, to: 1, 2000) }
+        await model.change(to: .love, "M1")
+        #expect(message("M1").myReaction == .love && model.changeProblem == nil && model.changing == nil)
+        await changer.prepare { [lab] in lab.react(1, to: 1, 3000) }
+        await model.change(to: .love, "M1")
+        #expect(message("M1").myReaction == nil && model.changeProblem == nil)
+        #expect(await changer.reactions.map(\.id) == ["M1", "M1"])
+    }
+
+    @Test func replacesAReaction() async {
+        lab.react(1, to: 1, 2000)
+        await model.look()
+        await changer.prepare { [lab] in lab.react(1, to: 1, 2001) }
+        await model.change(to: .like, "M1")
+        #expect(message("M1").myReaction == .like && model.changeProblem == nil)
+    }
+
+    @Test func saysWhenItFailed() async {
+        await changer.prepare(.notFound)
+        await model.change(to: .like, "M1")
+        #expect(model.changeProblem == .notFound && model.changing == nil)
+        // Messages took it, but it never shows up.
+        await changer.prepare()
+        await model.change(to: .like, "M1")
+        #expect(model.changeProblem == .unconfirmed && model.changing == nil)
+        model.dismissProblem()
+        #expect(model.changeProblem == nil)
+    }
+
+    @Test func edits() async {
+        model.edit("M2")
+        #expect(model.editing == "M2" && model.editedText == "on my way")
+        model.editedText = " on my way! "
+        await changer.prepare { [lab] in lab.file.run("update message set text = 'on my way!', date_edited = 5 where ROWID = 2") }
+        await model.sendEdit()
+        #expect(await changer.edits.map(\.text) == ["on my way!"])
+        #expect(message("M2").text == "on my way!" && message("M2").isEdited && model.editing == nil)
+    }
+
+    @Test func aFailedEditStaysOpen() async {
+        model.edit("M2")
+        model.editedText = "later"
+        await changer.prepare(.failed)
+        await model.sendEdit()
+        #expect(model.editing == "M2" && model.editedText == "later" && model.changeProblem == .failed)
+    }
+
+    @Test func editsWithoutAChangeOrTextAreNotSent() async {
+        model.edit("M2")
+        await model.sendEdit()
+        #expect(model.editing == nil)
+        model.edit("M2")
+        model.editedText = "  "
+        await model.sendEdit()
+        #expect(await changer.edits.isEmpty)
+    }
+
+    @Test func whatCanBeChanged() async {
+        #expect(model.canReact(to: message("M1")) && model.canReact(to: message("M2")))
+        // Only one's own, and only for a quarter of an hour, as in Messages.
+        #expect(!model.canEdit(message("M1")) && model.canEdit(message("M2")))
+        #expect(!model.canEdit(message("M2"), now: .now.addingTimeInterval(15 * 60 + 2)))
+        // A reaction to an SMS would go out as a text.
+        lab.message(1, "by SMS", ["service": "SMS"])
+        lab.message(1, nil, ["date_retracted": 5])
+        await model.look()
+        #expect(model.messages!.filter(model.canReact).map(\.id) == ["M1", "M2"])
+        let without = MessagesModel(source: lab.source(), sender: DemoMessages(now: .now))
+        #expect(!without.canReact(to: message("M1")))
+    }
+}
+
+@Suite struct MessagePlaceTests {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    /// 19:17 and then a minute later each.
+    private func place(_ index: Int, _ texts: [(String, mine: Bool)]) -> MessagePlace {
+        let start = Date(timeIntervalSince1970: 19 * 3600 + 17 * 60)
+        let messages = texts.enumerated().map { number, text in
+            ChatMessage(id: "\(number)", row: number, content: .text, text: text.0, sender: text.mine ? nil : sam, date: start.addingTimeInterval(60 * Double(number)),
+                        isIMessage: true, state: .sent, isEdited: false)
+        }
+        return MessagePlace("\(index)", in: messages)!
+    }
+
+    private func seen(_ text: String, mine: Bool = true, _ time: String = "19:17") -> MessagePlace.Seen {
+        .init(text: text, label: "\(mine ? "Your iMessage" : "Sam"), \(text), \(time)")
+    }
+
+    @Test func findsIt() {
+        let place = place(1, [("hi", false), ("ok", true), ("bye", true)])
+        #expect(place.find(in: [seen("hi", mine: false), seen("ok", "19:18"), seen("bye", "19:19")], calendar: calendar) == 1)
+        #expect(place.find(in: [seen("ok", "7:18\u{202F}PM"), seen("bye", "7:19\u{202F}PM")], calendar: calendar) == 0)
+    }
+
+    @Test func neverTheWrongOne() {
+        let place = place(1, [("hi", false), ("ok", true), ("bye", true)])
+        // Another sender, another time, other neighbors, or two that fit.
+        #expect(place.find(in: [seen("hi", mine: false), seen("ok", mine: false, "19:18")], calendar: calendar) == nil)
+        #expect(place.find(in: [seen("hi", mine: false), seen("ok", "19:20")], calendar: calendar) == nil)
+        #expect(place.find(in: [seen("what", mine: false), seen("ok", "19:18"), seen("no", "19:19")], calendar: calendar) == nil)
+        #expect(place.find(in: [seen("ok", "19:18"), seen("bye"), seen("hi", mine: false), seen("ok", "19:18")], calendar: calendar) == nil)
+        #expect(place.find(in: [], calendar: calendar) == nil)
+    }
+
+    @Test func theOnlyTextThereIs() {
+        #expect(place(0, [("hi", true)]).find(in: [seen("hi")], calendar: calendar) == 0)
+    }
+}
+
+@MainActor @Suite struct PinnedConversationTests {
+    private let lab = FakeMessages()
+    private let list = FileManager.default.temporaryDirectory.appending(path: "underlay-pins-\(UUID().uuidString).plist")
+
+    private func pin(_ ids: [String]) throws {
+        try PropertyListSerialization.data(fromPropertyList: ["pD": ["pP": ids, "pV": 2]], format: .binary, options: 0).write(to: list)
+    }
+
+    @Test func pinnedOnesAreFirstInTheirOrder() async throws {
+        defer { try? FileManager.default.removeItem(at: list) }
+        lab.chat(1, [sam]); lab.chat(2, [sam, "+15550100002"], group: "chat9", name: "Boat"); lab.chat(3, ["+15550100003"]); lab.chat(4, ["+15550100004"])
+        for chat in 1...4 { lab.message(chat, "text \(chat)") }
+        let model = MessagesModel(source: MessagesFile(path: lab.file.path, mutedList: list, pinnedList: list), sender: DemoMessages(now: .now))
+        await model.look()
+        #expect(model.pinned.isEmpty && model.unpinned.count == 4)
+        try pin(["chat9", sam, "gone"])
+        // Noticed although no text arrived.
+        await model.look()
+        #expect(model.pinned.map(\.id) == ["group/G-chat9", "person/\(sam)"])
+        #expect(model.unpinned.map(\.id) == ["person/+15550100004", "person/+15550100003"])
+        // The keys follow what is on screen.
+        model.move(1)
+        #expect(model.openID == "group/G-chat9")
+        model.move(2)
+        #expect(model.openID == "person/+15550100004")
+    }
+}

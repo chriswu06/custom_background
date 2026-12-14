@@ -18,10 +18,13 @@ struct NotesView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            searchField
-                .frame(maxWidth: Self.columnWidth)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+            // On the desktop it can't be used, but says why some notes are missing.
+            if overlay.isInteractive || !store.search.isEmpty {
+                searchField
+                    .frame(maxWidth: Self.columnWidth)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
             ForEach(store.issues(state.list)) { issue in
                 NotesMessageBar(symbol: "exclamationmark.triangle.fill", text: issue.message)
                     .help(issue.path)

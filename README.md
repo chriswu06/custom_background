@@ -25,14 +25,14 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 | Mode | What you see |
 |---|---|
 | Invisible | Nothing |
-| Translucent | The calendar just above the wallpaper. Clicks go through it. |
+| Translucent | The calendar just above the wallpaper, or the last tab if it is a calm one, such as Notes (Settings → Appearance → Background shows). Clicks go through it. |
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
 In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them.
 
-In Front, scenes of the season sit on the panel icons and along the edges of the screen, and never take a click. Settings → Appearance
-changes them, keeps them to the icons, or removes them.
+In Front, scenes of the season rest on the panel icons and stand along the bottom edge of the window. They never cover anything or take a click.
+Settings → Appearance changes or removes them.
 
 ## Panels
 
@@ -42,7 +42,7 @@ changes them, keeps them to the icons, or removes them.
 | Apps | Opens the apps on this Mac | – |
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
-| Messages | Reads your conversations and sends texts through the Messages app | Full Disk Access; Contacts, for names; and control of Messages, asked for with the first text you send |
+| Messages | Reads your conversations, sends texts, reacts and edits through the Messages app | Full Disk Access; Contacts, for names; control of Messages, asked for with the first text you send; and Accessibility for reactions and edits |
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
