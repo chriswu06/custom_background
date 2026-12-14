@@ -118,6 +118,10 @@ where they are. Both look see-through, like Front.
 - **Settings → Panels** shows the wheel: drag to swap, click to pin or let go.
 - With Reduce Motion it appears without the short zoom. VoiceOver gets the palette's list.
 
+**Settled while building it:** while Front is open, the palette starts with the tab on screen and has the one before it chosen, so that Return goes
+back and forth. A press shorter than a quarter of a second is a tap. A click beside the wheel or the palette only closes it and doesn't reach the app
+below. A tab that is on the wheel without a pin has "Keep on Wheel" in its menu.
+
 To watch when building it: saved shortcuts are read as a whole, so adding two must not reset the ones a user changed; the
 global shortcut code handles one key and no release yet.
 

@@ -31,6 +31,10 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 In Front, ← and → switch panels while you aren't typing; ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them.
 
+**Switching tabs from any app:** hold ⌥⇥, move the pointer toward a tab on the wheel and let go. Or tap ⌥⇥, then click a tab or press 1 to 8. ⌥⇥
+twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has the 8 tabs you use most, chosen once a day; right-click a tab's icon, or use
+Settings → Panels → Tab Wheel, to pin, swap or remove them.
+
 In Front, scenes of the season rest on the panel icons and stand along the bottom edge of the window. They never cover anything or take a click.
 Settings → Appearance changes or removes them.
 
@@ -74,6 +78,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 ## Your data
 
+- For the tab wheel Underlay counts how often you use each tab: two numbers per tab, only on this Mac.
 - Underlay has no server. It talks to Google, Spotify and LRCLIB directly, and only for the panels you use. It asks GitHub for a newer
   version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
