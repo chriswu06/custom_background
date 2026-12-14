@@ -42,6 +42,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var showCode: (String?) -> Void = { _ in }
         var showPage: (URL) -> Void = { _ in }
         var notify: (Notice) -> Void = { _ in }
+        var focusChanged: () -> Void = {}
         var openTarget: (Notice.Target) -> Void = { _ in }
         let state = OverlayState()
         let calendarView = NSHostingView(rootView: calendar(state))
@@ -50,7 +51,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, stepBack: { stepBack() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
                                                showCode: { showCode($0) }, showPage: { showPage($0) },
-                                               notify: { notify($0) }, setQuiet: { notices.setQuiet($0) }),
+                                               notify: { notify($0) }, setQuiet: { isQuiet in
+                                                   state.isFocusing = isQuiet
+                                                   focusChanged()
+                                                   return notices.setQuiet(isQuiet)
+                                               }),
                          calendar: calendarView,
                          notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications, nil) }),
                          select: { select($0) })
@@ -67,6 +72,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             self?.open(.calendar)
         }
         showCode = { [weak self] in self?.openCode($0) }
+        focusChanged = { [weak self] in self?.host.updateRow() }
         showPage = { [weak self] in self?.openPage($0) }
         notify = { [weak self] notice in
             if self?.host.isShowing(notice.target) != true { notices.post(notice) }
@@ -293,6 +299,8 @@ final class OverlayState {
     var panels: [PanelID] = [.calendar]
     /// Those of them that have an icon in a window this wide.
     var row = TabRow(shown: [.calendar], more: [])
+    /// During a work round of the focus timer, when news is out of sight.
+    var isFocusing = false
     /// What the tabs say about things not read yet.
     var badges: [PanelID: TabBadge] = [:]
     /// The room the panel bar takes at the right of every panel's header.

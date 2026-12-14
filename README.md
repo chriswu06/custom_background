@@ -61,6 +61,7 @@ Settings → Appearance changes or removes them.
 | GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues | GitHub's command line tool: `brew install gh`, then `gh auth login` |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
 | Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | A city, which you look up in the tab |
+| News | A few headlines from up to six sources, looked up every four hours; a click opens the story in the Browser tab. Hidden during the work rounds of Focus | The sources, which you choose in the tab |
 | Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
@@ -89,7 +90,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 ## Your data
 
 - For the tab wheel Underlay counts how often you use each tab: two numbers per tab, only on this Mac.
-- Underlay has no server. It talks to Google, Spotify, LRCLIB and Open-Meteo directly, and only for the panels you use. Open-Meteo
+- Underlay has no server. It talks to Google, Spotify, LRCLIB, Open-Meteo and the news sources you choose directly, and only for the panels you use. Open-Meteo
   gets the city you look up and no location from your Mac. The GitHub panel asks GitHub through its own tool, whose sign-in Underlay doesn't see. It asks GitHub for a newer
   version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.

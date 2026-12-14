@@ -219,6 +219,9 @@ final class PanelHost {
         PanelList(order: settings.panelOrder, disabled: settings.disabledPanels, built: PanelRegistry.built)
     }
 
+    /// The tabs with an icon, which the arrow keys go through.
+    private var reachable: PanelList { state.isFocusing ? list.hiding([.news], except: state.panel) : list }
+
     /// Follows a change in Settings. A panel that was turned off ends.
     func reload() {
         list = Self.list(settings)
@@ -246,8 +249,9 @@ final class PanelHost {
     }
 
     /// Gives the window's tabs as much of its width as the panel's title and controls leave.
-    private func updateRow() {
+    func updateRow() {
         let others = PanelMetrics.headerRoom + PanelMetrics.besideIcons + PanelMetrics.iconWidth // the last for the tab wheel's button
+        let list = reachable
         let row = list.row(slots: Int((view.bounds.width - others) / PanelMetrics.iconWidth), current: state.panel)
         if state.row != row { state.row = row }
         let icons = list.ids.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
@@ -308,7 +312,7 @@ final class PanelHost {
                                     isTyping: isTyping || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
                                     shortcuts: settings.shortcuts)
         if case .switchBy(let offset) = action {
-            showFront(list.id(offset, from: state.panel))
+            showFront(reachable.id(offset, from: state.panel))
             return true
         }
         if !early.isEmpty {

@@ -17,7 +17,7 @@ import Testing
 
     @Test func theDefaultOrderStartsWithTheCalendar() {
         let list = PanelList(order: [], disabled: [], built: all)
-        #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .drive, .browser, .github, .files, .weather, .focus, .habits, .screenTime, .photos, .clipboard, .vscode, .claude, .spotify])
+        #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .drive, .browser, .github, .files, .weather, .news, .focus, .habits, .screenTime, .photos, .clipboard, .vscode, .claude, .spotify])
     }
 
     @Test func panelsMissingFromASavedOrderComeLast() {
@@ -75,7 +75,7 @@ import Testing
         #expect(everyPanel.background(after: nil, shows: .lastTab) == .calendar)
     }
 
-    @Test(arguments: [PanelID.gmail, .slack, .drive, .github, .habits, .screenTime, .browser, .terminal, .messages, .calls, .files, .clipboard, .vscode, .claude, .photos, .journal, .apps, .calculator])
+    @Test(arguments: [PanelID.gmail, .slack, .drive, .news, .github, .habits, .screenTime, .browser, .terminal, .messages, .calls, .files, .clipboard, .vscode, .claude, .photos, .journal, .apps, .calculator])
     func busyAndPrivateTabsFallBackToTheCalendar(_ id: PanelID) {
         #expect(everyPanel.background(after: id, shows: .lastTab) == .calendar)
     }

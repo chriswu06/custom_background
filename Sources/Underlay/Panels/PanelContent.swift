@@ -116,6 +116,7 @@ enum PanelRegistry {
         .github: GitHubPanel.self,
         .files: FilesPanel.self,
         .weather: WeatherPanel.self,
+        .news: NewsPanel.self,
         .focus: FocusPanel.self,
         .habits: HabitsPanel.self,
         .screenTime: ScreenTimePanel.self,

@@ -553,6 +553,20 @@ Asked for 2026-12-13: time per app today. What is marked † is the builder's ch
 - **Data:** `~/Library/Application Support/Underlay/screen-time.json`: only today and yesterday †, only the apps and their seconds, no window titles, only on this Mac. "Stop"
   ends the counting and deletes it. Turning the tab off in Settings pauses it.
 
+### News
+
+Asked for 2026-12-13: a small, short list of top headlines from sources the user picks, refreshed a few times a day, without endless scrolling. A click opens the
+story in the Browser tab. It is hidden during the work rounds of the focus timer. What is marked † is the builder's choice.
+
+- **Sources** are news feeds (RSS, RDF or Atom). Twelve known ones are offered †, and any other can be added by its address, or by the address of a web page that
+  names its feed †. At most six at a time †. Until the user picks one, nothing is loaded.
+- **The list:** at most 15 headlines altogether †, in each source's own order, grouped by source: fewer per source, the more sources there are. Titles and times only, no pictures.
+- **Fresh:** every four hours †, only while the tab is on screen, or with the reload button. If a source doesn't answer, its last headlines stay, with the reason.
+- **Opening:** in the Browser tab; a right-click offers the user's own browser.
+- **During a work round** its icon leaves the row and the arrow keys skip it. Where it is still chosen, such as on the wheel, it says that it is back in the break, and it
+  loads nothing. The wheel keeps its place.
+- **Data:** the chosen sources are in Underlay's settings. Each source's server sees a request from this Mac, as from any feed reader.
+
 ### Focus Timer
 
 Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.
@@ -562,7 +576,7 @@ Asked for 2026-12-13: work and break rounds, and a separate **Focus** state duri
   rounds and minutes of today; nothing older is kept †.
 - **Going on by itself:** a break starts when the work ends, but the next round waits for a click †. Both can be changed. If the Mac slept past
   the end, nothing starts by itself †.
-- **Focus state:** while a work round runs, the badges on the tabs and the bell are hidden, no Mac alert appears, and later News is hidden too. Notices
+- **Focus state:** while a work round runs, the badges on the tabs and the bell are hidden, no Mac alert appears, and News is hidden too. Notices
   are still listed under the bell. Everything is back in the breaks, at the end, and while the round is paused †. The alert at the end of the
   round says how many alerts were held back †, so that a missed call doesn't go unnoticed.
 - **The end** of a round or a break is a Mac alert with a sound, also while the tab is on screen †. It isn't listed under the bell †.

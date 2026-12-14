@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, browser, github, files, weather, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify
+    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, browser, github, files, weather, news, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify
 
     public var id: Self { self }
 
@@ -21,6 +21,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .github: "GitHub"
         case .files: "Files"
         case .weather: "Weather"
+        case .news: "News"
         case .focus: "Focus"
         case .habits: "Habits"
         case .screenTime: "Screen Time"
@@ -53,6 +54,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .github: "arrow.triangle.pull"
         case .files: "folder"
         case .weather: "cloud.sun"
+        case .news: "newspaper"
         case .focus: "timer"
         case .habits: "checkmark.circle"
         case .screenTime: "hourglass"
@@ -73,6 +75,11 @@ public struct PanelList: Equatable, Sendable {
     public init(order: [PanelID], disabled: Set<PanelID>, built: Set<PanelID>) {
         ids = Self.completed(order).filter { $0 == .calendar || (built.contains($0) && !disabled.contains($0)) }
     }
+
+    /// Without some panels, unless one of them is on screen.
+    public func hiding(_ hidden: Set<PanelID>, except current: PanelID) -> PanelList { PanelList(ids: ids.filter { $0 == current || !hidden.contains($0) }) }
+
+    private init(ids: [PanelID]) { self.ids = ids }
 
     /// `order` without repeats, followed by every panel it lacks.
     public static func completed(_ order: [PanelID]) -> [PanelID] {
