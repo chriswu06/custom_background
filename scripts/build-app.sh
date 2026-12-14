@@ -1,5 +1,7 @@
 #!/bin/bash
 # Builds build/Underlay.app for this Mac, or with --universal for Macs with Apple silicon and Intel.
+# A build for this Mac is signed with the certificate "Underlay Local Signing" if the Keychain has it, so that macOS
+# keeps the permissions given to the build before. Nobody else's Mac knows that certificate, so --universal leaves it out.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,7 +29,15 @@ rm -rf "$SPARKLE/XPCServices" "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/Header
     "$SPARKLE/Versions/B/Headers" "$SPARKLE/Versions/B/PrivateHeaders" "$SPARKLE/Versions/B/Modules"
 install_name_tool -add_rpath @executable_path/../Frameworks "$CONTENTS/MacOS/Underlay" 2>/dev/null
 
+IDENTITY=-
+if [ "${1:-}" != "--universal" ]; then
+    # By its hash: it isn't a trusted certificate, and its name could be given twice.
+    LOCAL=$(security find-identity -p codesigning | awk '/"Underlay Local Signing"/ && !found { print $2; found = 1 }')
+    IDENTITY=${LOCAL:--}
+fi
 # From the inside out.
-for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP"; do codesign --force --sign - "$part" 2>/dev/null; done
+for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP"; do
+    OUTPUT=$(codesign --force --timestamp=none --sign "$IDENTITY" "$part" 2>&1) || { echo "$OUTPUT" >&2; exit 1; }
+done
 codesign --verify --deep --strict "$APP"
 echo "$PWD/$APP"
