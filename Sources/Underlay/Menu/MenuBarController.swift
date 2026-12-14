@@ -11,14 +11,17 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let onSettings: () -> Void
     private let accountItem = NSMenuItem(title: "Sign In…", action: #selector(showSignIn), keyEquivalent: "")
     /// When macOS refused its keys the menu does not show them.
-    private let hotKey: HotKey
+    private let hotKeys: [PanelShortcuts.Role: HotKey]
+    private let openWheel: () -> Void
+    private let wheelItem = NSMenuItem(title: "Tab Wheel", action: #selector(showWheel), keyEquivalent: "")
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
 
-    init(controller: OverlayController, hotKey: HotKey, account: AccountSession?,
+    init(controller: OverlayController, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?, openWheel: @escaping () -> Void,
          onSignIn: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.controller = controller
-        self.hotKey = hotKey
+        self.hotKeys = hotKeys
+        self.openWheel = openWheel
         self.account = account
         self.onSignIn = onSignIn
         self.onSettings = onSettings
@@ -31,6 +34,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(item("Open Calendar", #selector(openCalendar)))
+        wheelItem.target = self
+        menu.addItem(wheelItem)
         menu.addItem(.separator())
         for state in OverlayVisibility.allCases {
             let item = NSMenuItem(title: state.title, action: #selector(selectVisibility(_:)), keyEquivalent: "")
@@ -69,12 +74,17 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         let current = controller.visibility
         for (state, item) in visibilityItems {
             item.state = state == current ? .on : .off
-            if state == current.next, hotKey.isRegistered, let key = hotKey.shortcut.menuKey {
-                item.keyEquivalent = key
-                item.keyEquivalentModifierMask = hotKey.shortcut.modifiers.eventFlags
-            } else {
-                item.keyEquivalent = ""
-            }
+            showKeys(of: state == current.next ? .cycle : nil, on: item)
+        }
+        showKeys(of: .wheel, on: wheelItem)
+    }
+
+    private func showKeys(of role: PanelShortcuts.Role?, on item: NSMenuItem) {
+        if let hotKey = role.flatMap({ hotKeys[$0] }), hotKey.isRegistered, let key = hotKey.shortcut.menuKey {
+            item.keyEquivalent = key
+            item.keyEquivalentModifierMask = hotKey.shortcut.modifiers.eventFlags
+        } else {
+            item.keyEquivalent = ""
         }
     }
 
@@ -98,6 +108,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     @objc private func openCalendar() { controller.open(.calendar) }
 
+    @objc private func showWheel() { openWheel() }
+
     @objc private func resetPosition() { controller.resetPosition() }
 
     @objc private func showSignIn() { onSignIn() }
@@ -114,6 +126,7 @@ private extension Shortcut {
                        "↓": NSDownArrowFunctionKey]
         if let code = special[keyLabel] { return UnicodeScalar(code).map { String($0) } }
         if keyLabel == "Space" { return " " }
+        if keyLabel == "⇥" { return "\t" }
         if keyLabel.hasPrefix("F"), let number = Int(keyLabel.dropFirst()) {
             return UnicodeScalar(NSF1FunctionKey + number - 1).map { String($0) }
         }

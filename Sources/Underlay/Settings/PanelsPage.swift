@@ -8,6 +8,7 @@ struct PanelsPage: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
+                wheelRow.padding(.horizontal, 10).padding(.top, 10)
                 List(selection: $model.panel) {
                     ForEach(model.panels) { id in
                         HStack {
@@ -19,6 +20,7 @@ struct PanelsPage: View {
                                 .controlSize(.mini)
                                 .disabled(id == .calendar)
                         }
+                        .contextMenu { if model.isOn(id) { WheelMenuItems(id: id, favorites: favorites) } }
                     }
                     .onMove(perform: model.movePanels)
                 }
@@ -30,8 +32,27 @@ struct PanelsPage: View {
         }
     }
 
+    private var favorites: TabFavorites { model.controller.host.favorites }
+
+    private var wheelRow: some View {
+        let isSelected = model.panel == nil
+        return Button { model.panel = nil } label: {
+            Label("Tab Wheel", systemImage: "circle.grid.cross")
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .background(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 7))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     @ViewBuilder private var detail: some View {
-        let id = model.panel ?? .calendar
+        if let id = model.panel { panelDetail(id) } else { TabWheelSettings(favorites: favorites, tabs: model.panels.filter(model.isOn)) }
+    }
+
+    @ViewBuilder private func panelDetail(_ id: PanelID) -> some View {
         if id == .calendar {
             note("The calendar is always on, and is what Translucent shows. Its calendars and task lists are on the Account page.")
         } else if !model.isOn(id) {

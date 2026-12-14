@@ -69,11 +69,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let sources = NoticeSources(settings: settings, center: notices, context: controller.host.context)
         self.sources = sources
         if demo { NoticeSources.examples(now: .now).forEach(notices.post) }
-        let hotKey = HotKey(settings.shortcuts[.cycle]) { [weak controller] in controller?.cycle() }
+        let switcher = TabSwitcher(favorites: controller.host.favorites, shortcuts: { [settings] in settings.shortcuts },
+                                   current: { [weak controller] in
+                                       controller.flatMap { $0.visibility == .front ? $0.host.context.overlay.panel : nil }
+                                   },
+                                   open: { [weak controller] id in
+                                       controller?.open(id)
+                                       // Front may already be open, with the keyboard in another app.
+                                       controller?.host.view.window?.makeKeyAndOrderFront(nil)
+                                       NSApp.activate()
+                                       controller?.host.select(id)
+                                   })
+        controller.host.setOpenWheel { switcher.openWheel() }
+        let shortcuts = settings.shortcuts
+        let hotKeys: [PanelShortcuts.Role: HotKey] = [
+            .cycle: HotKey(shortcuts[.cycle]) { [weak controller] in controller?.cycle() },
+            .wheel: HotKey(shortcuts[.wheel], onRelease: { switcher.releaseWheel() }) { switcher.pressWheel() },
+            .palette: HotKey(shortcuts[.palette]) { switcher.pressPalette() },
+        ]
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
-                                      sources: sources, hotKey: hotKey,
+                                      sources: sources, hotKeys: hotKeys,
                                       onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
-        menuBar = MenuBarController(controller: controller, hotKey: hotKey, account: account,
+        menuBar = MenuBarController(controller: controller, hotKeys: hotKeys, account: account, openWheel: { switcher.openWheel() },
                                     onSignIn: { [weak self] in self?.showSignIn() },
                                     onSettings: { [weak self] in self?.showSettings() })
         controller.visibility = settings.visibility

@@ -23,8 +23,13 @@ public struct TabWheelLayout: Equatable, Sendable {
     }
 
     /// The middle of a slice. The first is at the top and the others follow clockwise.
-    public func center(of index: Int) -> CGPoint {
-        let angle = Double(index) * width * .pi / 180, distance = (Self.diameter + Self.middle) / 4
+    public func center(of index: Int) -> CGPoint { point(index, at: (Self.diameter + Self.middle) / 4) }
+
+    /// Near the rim, where a slice's number is.
+    public func rim(of index: Int) -> CGPoint { point(index, at: Self.diameter / 2 - 16) }
+
+    private func point(_ index: Int, at distance: CGFloat) -> CGPoint {
+        let angle = Double(index) * width * .pi / 180
         return CGPoint(x: distance * sin(angle), y: -distance * cos(angle))
     }
 }

@@ -59,17 +59,28 @@ struct PanelNoticeRow: View {
     }
 }
 
-/// The panel icons, the bell and the handle that moves the window. The host draws it over every panel, in Front only.
+/// The button for the tab wheel, the panel icons, the bell and the handle that moves the window. The host draws it over every panel, in Front only.
 struct PanelBar: View {
     let overlay: OverlayState
     let notices: NoticeFeed
+    let favorites: TabFavorites
     let select: (PanelID) -> Void
+    var openWheel: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 0) {
             if overlay.panels.count > 1 {
+                Button(action: openWheel) {
+                    Image(systemName: "circle.grid.cross")
+                        .foregroundStyle(.secondary)
+                        .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Tab wheel")
+                .accessibilityLabel("Tab wheel")
                 HStack(spacing: 0) {
-                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: overlay.badges[$0] ?? .none, select: select) }
+                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: overlay.badges[$0] ?? .none, favorites: favorites, select: select) }
                 }
                 .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
@@ -89,6 +100,7 @@ private struct PanelTab: View {
     let id: PanelID
     let isSelected: Bool
     let badge: TabBadge
+    let favorites: TabFavorites
     let select: (PanelID) -> Void
     @State private var isPointedAt = false
 
@@ -105,6 +117,7 @@ private struct PanelTab: View {
         }
         .buttonStyle(.plain)
         .onHover { isPointedAt = $0 }
+        .contextMenu { WheelMenuItems(id: id, favorites: favorites) }
         .help(id.title)
         .accessibilityLabel(badge.text.map { "\(id.title), \($0.isEmpty ? "something" : $0) unread" } ?? id.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

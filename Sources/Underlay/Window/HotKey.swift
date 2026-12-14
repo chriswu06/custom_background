@@ -1,37 +1,45 @@
 import Carbon.HIToolbox
 import UnderlayCore
 
-/// The global shortcut that changes the mode, via Carbon `RegisterEventHotKey`. Carbon delivers
+/// A global shortcut, via Carbon `RegisterEventHotKey`. Carbon delivers
 /// hot-key events on the main thread. Lives as long as the app.
 @MainActor
 final class HotKey {
     private static let signature = OSType(0x554E4452) // 'UNDR'
-    private static let keyID: UInt32 = 1
+    private static var lastID: UInt32 = 0
 
     private var key: EventHotKeyRef?
+    private let keyID: UInt32
     private let handler: () -> Void
+    private let onRelease: () -> Void
     private(set) var shortcut: Shortcut
     /// False while paused, and when macOS refused the key (for example because another app owns it).
     var isRegistered: Bool { key != nil }
 
-    init(_ shortcut: Shortcut, handler: @escaping () -> Void) {
+    /// `onRelease` is called when the key goes up.
+    init(_ shortcut: Shortcut, onRelease: @escaping () -> Void = {}, handler: @escaping () -> Void) {
         self.shortcut = shortcut
         self.handler = handler
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        self.onRelease = onRelease
+        Self.lastID += 1
+        keyID = Self.lastID
+        let specs = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
         let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, userData in
             guard let event, let userData else { return OSStatus(eventNotHandledErr) }
             var id = EventHotKeyID()
             let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                            EventParamType(typeEventHotKeyID), nil,
                                            MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard status == noErr, id.signature == HotKey.signature, id.id == HotKey.keyID else {
-                return OSStatus(eventNotHandledErr)
+            guard status == noErr, id.signature == HotKey.signature else { return OSStatus(eventNotHandledErr) }
+            let isPress = GetEventKind(event) == UInt32(kEventHotKeyPressed), pressed = id.id
+            return MainActor.assumeIsolated {
+                let key = Unmanaged<HotKey>.fromOpaque(userData).takeUnretainedValue()
+                // Every shortcut has a handler of its own, and macOS asks the next one.
+                guard key.keyID == pressed else { return OSStatus(eventNotHandledErr) }
+                if isPress { key.handler() } else { key.onRelease() }
+                return noErr
             }
-            MainActor.assumeIsolated {
-                Unmanaged<HotKey>.fromOpaque(userData).takeUnretainedValue().handler()
-            }
-            return noErr
-        }, 1, &spec, Unmanaged.passRetained(self).toOpaque(), nil)
+        }, specs.count, specs, Unmanaged.passRetained(self).toOpaque(), nil)
         guard status == noErr else {
             NSLog("Underlay: InstallEventHandler failed (OSStatus %d)", status)
             return
@@ -53,7 +61,7 @@ final class HotKey {
 
     func resume() {
         guard key == nil else { return }
-        let id = EventHotKeyID(signature: Self.signature, id: Self.keyID)
+        let id = EventHotKeyID(signature: Self.signature, id: keyID)
         let status = RegisterEventHotKey(UInt32(shortcut.keyCode), shortcut.modifiers.carbonFlags, id,
                                          GetApplicationEventTarget(), 0, &key)
         if status != noErr {

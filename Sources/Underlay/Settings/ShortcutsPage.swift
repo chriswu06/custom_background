@@ -8,12 +8,14 @@ struct ShortcutsPage: View {
         Form {
             Section {
                 row(.cycle)
-                if model.isHotKeyTaken, model.recording == nil {
-                    Text("Another app uses \(model.shortcuts[.cycle].title), so it does nothing here. Choose other keys.")
-                        .foregroundStyle(.red)
-                }
             } footer: {
                 SettingsNote("Works everywhere: Invisible, Translucent, Front.")
+            }
+            Section {
+                row(.wheel)
+                row(.palette)
+            } footer: {
+                SettingsNote("In every app. Hold the keys of the wheel, move toward a tab and let go, or tap them and then click or press 1 to 8. Pressed twice, they search all tabs.")
             }
             Section {
                 row(.previous)
@@ -44,6 +46,10 @@ struct ShortcutsPage: View {
         }
         if let refusal = model.refusal, refusal.role == role {
             Text(refusal.reason).foregroundStyle(.red)
+        }
+        if model.takenKeys.contains(role), model.recording == nil {
+            Text("Another app uses \(model.shortcuts[role].title), so it does nothing here. Choose other keys.")
+                .foregroundStyle(.red)
         }
     }
 }

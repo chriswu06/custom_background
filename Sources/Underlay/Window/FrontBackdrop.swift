@@ -36,6 +36,7 @@ final class FrontBackdrop: NSView {
 
     override func layout() {
         super.layout()
+        line.isHidden = bandHeight == 0
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         band.frame = CGRect(x: 0, y: bounds.height - bandHeight, width: bounds.width, height: bandHeight)
@@ -47,10 +48,10 @@ final class FrontBackdrop: NSView {
 /// The overlay's outline, over everything in it.
 @MainActor
 final class FrontEdge: NSView {
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    init(radius: CGFloat = FrontBackdrop.radius) {
+        super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = FrontBackdrop.radius
+        layer?.cornerRadius = radius
         layer?.borderWidth = 1
     }
 

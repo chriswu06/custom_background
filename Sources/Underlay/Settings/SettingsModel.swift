@@ -24,7 +24,7 @@ final class SettingsModel {
     }
 
     var page = Page.account
-    /// The one whose settings the Panels page shows.
+    /// The one whose settings the Panels page shows; nil for the tab wheel.
     var panel: PanelID? = .calendar
 
     @ObservationIgnored let settings: AppSettings
@@ -33,18 +33,18 @@ final class SettingsModel {
     @ObservationIgnored let controller: OverlayController
     @ObservationIgnored let alerts: MacAlerts
     @ObservationIgnored let sources: NoticeSources
-    @ObservationIgnored private let hotKey: HotKey
+    @ObservationIgnored private let hotKeys: [PanelShortcuts.Role: HotKey]
     /// Called when weeks, dates or times should look different.
     @ObservationIgnored private let onCalendarChange: () -> Void
 
     init(settings: AppSettings, account: AccountSession?, controller: OverlayController, alerts: MacAlerts, sources: NoticeSources,
-         hotKey: HotKey, onCalendarChange: @escaping () -> Void) {
+         hotKeys: [PanelShortcuts.Role: HotKey], onCalendarChange: @escaping () -> Void) {
         self.settings = settings
         self.account = account
         self.controller = controller
         self.alerts = alerts
         self.sources = sources
-        self.hotKey = hotKey
+        self.hotKeys = hotKeys
         self.onCalendarChange = onCalendarChange
         theme = settings.theme
         opacity = settings.opacity
@@ -57,7 +57,7 @@ final class SettingsModel {
         disabledPanels = settings.disabledPanels
         notices = Dictionary(uniqueKeysWithValues: NoticeKind.allCases.map { ($0, settings.noticePreferences($0)) })
         eventLead = settings.eventLead
-        isHotKeyTaken = !hotKey.isRegistered
+        takenKeys = Self.taken(hotKeys)
         applyTheme()
     }
 
@@ -85,15 +85,15 @@ final class SettingsModel {
     private(set) var recording: PanelShortcuts.Role?
     /// Why the last keys pressed were not taken.
     private(set) var refusal: (role: PanelShortcuts.Role, reason: String)?
-    /// Whether another app already has the keys for changing the mode.
-    private(set) var isHotKeyTaken: Bool
+    /// The global shortcuts whose keys another app already has.
+    private(set) var takenKeys: Set<PanelShortcuts.Role>
     @ObservationIgnored private var keyMonitor: Any?
 
     func record(_ role: PanelShortcuts.Role) {
         stopRecording()
         refusal = nil
         recording = role
-        hotKey.pause()
+        hotKeys.values.forEach { $0.pause() }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             MainActor.assumeIsolated { self?.take(event) }
             return nil
@@ -105,8 +105,18 @@ final class SettingsModel {
         recording = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
-        hotKey.use(shortcuts[.cycle])
-        isHotKeyTaken = !hotKey.isRegistered
+        registerKeys()
+    }
+
+    private func registerKeys() {
+        // All are let go first, as two may have swapped their keys.
+        hotKeys.values.forEach { $0.pause() }
+        for (role, key) in hotKeys { key.use(shortcuts[role]) }
+        takenKeys = Self.taken(hotKeys)
+    }
+
+    private static func taken(_ keys: [PanelShortcuts.Role: HotKey]) -> Set<PanelShortcuts.Role> {
+        Set(keys.filter { !$0.value.isRegistered }.keys)
     }
 
     private func take(_ event: NSEvent) {
@@ -132,8 +142,7 @@ final class SettingsModel {
         refusal = nil
         shortcuts = .standard
         settings.shortcuts = shortcuts
-        hotKey.use(shortcuts[.cycle])
-        isHotKeyTaken = !hotKey.isRegistered
+        registerKeys()
     }
 
     // MARK: Panels

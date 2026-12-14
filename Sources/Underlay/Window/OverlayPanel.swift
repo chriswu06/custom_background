@@ -12,7 +12,8 @@ final class OverlayPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = false
         isReleasedWhenClosed = false
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        // The last one is for Front over an app in full screen.
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         minSize = CGSize(width: 700, height: 400)
     }
 

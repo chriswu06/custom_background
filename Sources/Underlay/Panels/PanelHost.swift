@@ -8,6 +8,7 @@ final class PanelHost {
     /// The overlay's whole content.
     let view: NSView = PanelStack()
     let context: PanelContext
+    let favorites: TabFavorites
 
     private let settings: AppSettings
     private let calendar: NSView
@@ -39,7 +40,8 @@ final class PanelHost {
         self.context = context
         self.calendar = calendar
         list = Self.list(settings)
-        bar = NSHostingView(rootView: PanelBar(overlay: context.overlay, notices: notices, select: select))
+        favorites = TabFavorites(settings: settings, row: list.ids)
+        bar = NSHostingView(rootView: PanelBar(overlay: context.overlay, notices: notices, favorites: favorites, select: select))
         bar.sizingOptions = []
         bar.isHidden = true
         bar.translatesAutoresizingMaskIntoConstraints = false
@@ -74,6 +76,9 @@ final class PanelHost {
         follow()
     }
 
+    /// What the button beside the panel icons does.
+    func setOpenWheel(_ action: @escaping () -> Void) { bar.rootView.openWheel = action }
+
     // MARK: Showing
 
     /// Front: the panel with its icons. Nothing has the keyboard yet.
@@ -83,15 +88,31 @@ final class PanelHost {
         bar.isHidden = false
         updateDecoration()
         settings.lastPanel = id
+        beginVisit(id)
         view.window?.makeFirstResponder(nil)
     }
 
     /// The other modes: the calendar, or a calm tab if the user wants that. `isVisible` is false when nothing is on screen.
     func showBackground(isVisible: Bool) {
+        beginVisit(nil)
         closePopovers()
         show(isVisible ? list.background(after: settings.lastPanel, shows: settings.backgroundShows) : .calendar)
         bar.isHidden = true
         updateDecoration()
+    }
+
+    /// The tab on screen in Front, until it counts as used. Passing by another one on the way doesn't.
+    private var visit: (id: PanelID, counting: Task<Void, Never>)?
+
+    private func beginVisit(_ id: PanelID?) {
+        guard id != visit?.id else { return }
+        visit?.counting.cancel()
+        visit = id.map { id in
+            (id, Task { [favorites] in
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { favorites.visit(id) }
+            })
+        }
     }
 
     private func show(_ id: PanelID) {
@@ -212,7 +233,9 @@ final class PanelHost {
 
     private func updateState() {
         state.panels = list.ids
-        let icons = list.ids.count > 1 ? list.ids.count : 0
+        favorites.use(row: list.ids)
+        // One more for the tab wheel's button.
+        let icons = list.ids.count > 1 ? list.ids.count + 1 : 0
         state.barWidth = CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
         decoration.standWidth = state.barWidth - Self.cornerRoom
         barWidth.constant = state.barWidth
