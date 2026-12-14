@@ -45,6 +45,12 @@ final class SlackPanel: SitePanel {
     override class func model(isDemo: Bool) -> SiteModel { isDemo ? .slackDemo : .slack }
 }
 
+/// Recent documents, sheets, slides and other files, which open in the tab.
+final class DrivePanel: SitePanel {
+    override class func model(isDemo: Bool) -> SiteModel { isDemo ? .driveDemo : .drive }
+    override var isForWriting: Bool { false }
+}
+
 private struct SiteView: View {
     let model: SiteModel
     let overlay: OverlayState
@@ -121,25 +127,27 @@ struct WebPageView: NSViewRepresentable {
     }
 }
 
-/// Settings → Panels → Gmail or Slack.
+/// Settings → Panels → Gmail, Slack or Drive.
 private struct SiteSettingsView: View {
     @Bindable var model: SiteModel
     @State private var asksToForget = false
 
     var body: some View {
         Group {
-            Section {
-                Toggle("Count unread from the start", isOn: $model.countsFromStart)
-            } footer: {
-                SettingsNote("Loads \(model.site.name) in the background when Underlay starts, once you have signed in. Off saves memory; the number on the tab then appears after you open it.")
-                    .multilineTextAlignment(.leading)
+            if model.hasUnread {
+                Section {
+                    Toggle("Count unread from the start", isOn: $model.countsFromStart)
+                } footer: {
+                    SettingsNote("Loads \(model.site.name) in the background when Underlay starts, once you have signed in. Off saves memory; the number on the tab then appears after you open it.")
+                        .multilineTextAlignment(.leading)
+                }
             }
             Section {
                 Button("Sign Out and Delete Data…", role: .destructive) { asksToForget = true }.disabled(model.isForgetting)
             } footer: {
-                SettingsNote(model.panel == .gmail
-                    ? "This is Google’s own web page. What you type there, your password included, goes to Google and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac."
-                    : "This is Slack’s own web page. What you type there, your password included, goes to Slack and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac.")
+                let owner = model.panel == .slack ? "Slack" : "Google"
+                SettingsNote("This is \(owner)’s own web page. What you type there, your password included, goes to \(owner) and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac."
+                    + (owner == "Google" ? " Gmail and Drive share it." : ""))
                     .multilineTextAlignment(.leading)
             }
         }
@@ -148,7 +156,7 @@ private struct SiteSettingsView: View {
             Button("Sign Out", role: .destructive) { model.forget() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("What the page stored on this Mac is deleted. Your mail and messages stay as they are.")
+            Text("What the page stored on this Mac is deleted. Your \(model.panel == .drive ? "files" : "mail and messages") stay as they are.\(model.panel == .slack ? "" : " This signs you out of Gmail and Drive, which share the sign-in.")")
         }
     }
 }

@@ -21,12 +21,18 @@ public struct WebSite: Equatable, Sendable {
     /// Opens the site's own Mac app, which is not wanted here.
     private let appScheme: String?
     private let refusal: String?
+    /// Whether pages of the app that ask for a new window take the place of the one that is open.
+    public let staysInPlace: Bool
 
     public static let gmail = WebSite(name: "Gmail", start: URL(string: "https://mail.google.com/mail/")!, app: ["mail.google.com/"],
-                                      signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected")
+                                      signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: false)
+    /// With the documents it opens.
+    public static let drive = WebSite(name: "Drive", start: URL(string: "https://drive.google.com/drive/recent")!,
+                                      app: ["drive.google.com/", "docs.google.com/", "drive.usercontent.google.com/"],
+                                      signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: true)
     public static let slack = WebSite(name: "Slack", start: URL(string: "https://app.slack.com/client")!, app: ["app.slack.com/client/"],
                                       signIn: ["app.slack.com/workspace-signin/", "slack.com/signin/", "slack.com/workspace-signin/", "slack.com/get-started/"],
-                                      appScheme: "slack", refusal: nil)
+                                      appScheme: "slack", refusal: nil, staysInPlace: false)
 
     /// Whether this is the app itself, rather than the way there.
     public func isApp(_ url: URL) -> Bool { matches(url, app) }
@@ -51,7 +57,8 @@ public struct WebSite: Equatable, Sendable {
             let maker = URL(string: String(url.absoluteString.dropFirst("blob:".count)))
             return maker?.host() == page?.host() && maker?.scheme == "https" ? here : .refuse("blob")
         case "https", "http":
-            if matches(url, app) || matches(url, signIn) { return here }
+            if matches(url, app) { return staysInPlace ? .load : here }
+            if matches(url, signIn) { return here }
             if let page, isApp(page) { return .openOutside(url) }
             return scheme == "https" ? here : .refuse(nil)
         case "mailto": return .openOutside(url)

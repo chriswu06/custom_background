@@ -53,6 +53,7 @@ Settings → Appearance changes or removes them.
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
+| Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail and Drive share the sign-in |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Habits | A few daily things to tick, with the days before and streaks | – |
 | Screen Time | How long each app was in front today | Choose "Start"; until then nothing is counted |
@@ -89,7 +90,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 - For the tab wheel Underlay counts how often you use each tab: two numbers per tab, only on this Mac.
 - Underlay has no server. It talks to Google, Spotify, LRCLIB and Open-Meteo directly, and only for the panels you use. Open-Meteo
-  gets the city you look up and no location from your Mac. It asks GitHub for a newer
+  gets the city you look up and no location from your Mac. The GitHub panel asks GitHub through its own tool, whose sign-in Underlay doesn't see. It asks GitHub for a newer
   version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.

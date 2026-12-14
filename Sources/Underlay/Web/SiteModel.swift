@@ -31,20 +31,25 @@ final class SiteModel {
     @ObservationIgnored weak var demoView: WKWebView?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let dataStore: () -> WKWebsiteDataStore
-    @ObservationIgnored private let countUnread: @MainActor (WKWebView) async -> TabBadge?
+    /// Nil for a site with nothing to count.
+    @ObservationIgnored private let countUnread: (@MainActor (WKWebView) async -> TabBadge?)?
+    @ObservationIgnored private let store: UUID
     @ObservationIgnored private var counting: Task<Void, Never>?
     @ObservationIgnored private var starting: Task<Void, Never>?
 
     /// `store` names where cookies and the like are kept. Sites with the same one share their sign-in.
-    init(_ site: WebSite, panel: PanelID, store: UUID, isDemo: Bool, countUnread: @escaping @MainActor (WKWebView) async -> TabBadge?) {
+    init(_ site: WebSite, panel: PanelID, store: UUID, isDemo: Bool, countUnread: (@MainActor (WKWebView) async -> TabBadge?)?) {
         self.site = site
         self.panel = panel
         self.isDemo = isDemo
         self.countUnread = countUnread
+        self.store = store
         defaults = isDemo ? UserDefaults() : .standard
         dataStore = { isDemo ? .nonPersistent() : WKWebsiteDataStore(forIdentifier: store) }
         countsFromStart = isDemo || defaults.object(forKey: "\(panel.rawValue).countsFromStart") as? Bool ?? true
     }
+
+    var hasUnread: Bool { countUnread != nil }
 
     private func key(_ name: String) -> String { "\(panel.rawValue).\(name)" }
 
@@ -60,10 +65,10 @@ final class SiteModel {
     func follow(isOn: Bool, context: PanelContext) {
         self.context = context
         guard isOn, !isDemo else {
-            if isDemo, isOn { context.overlay.badges[panel] = panel == .gmail ? TabBadge.count(3) : .dot }
+            if isDemo, isOn, hasUnread { context.overlay.badges[panel] = panel == .gmail ? TabBadge.count(3) : .dot }
             return
         }
-        guard countsFromStart, isSignedIn, page == nil, starting == nil else { return }
+        guard hasUnread, countsFromStart, isSignedIn, page == nil, starting == nil else { return }
         starting = Task { [weak self] in
             // After everything the user waits for.
             try? await Task.sleep(for: .seconds(8))
@@ -83,6 +88,7 @@ final class SiteModel {
         self.page = page
         phase = .shown
         page.open()
+        guard hasUnread else { return }
         counting = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
@@ -137,7 +143,7 @@ final class SiteModel {
     }
 
     private func count() async {
-        guard let page, host == nil, page.address != nil, let badge = await countUnread(page.webView), self.page === page, host == nil else { return }
+        guard let countUnread, let page, host == nil, page.address != nil, let badge = await countUnread(page.webView), self.page === page, host == nil else { return }
         if context?.overlay.badges[panel] != badge { context?.overlay.badges[panel] = badge }
     }
 
@@ -151,12 +157,15 @@ final class SiteModel {
     /// Signs out and deletes everything the site stored here.
     func forget() {
         guard !isDemo, !isForgetting else { return }
-        isForgetting = true
-        shutDown()
-        isSignedIn = false
+        let models = [Self.gmail, .slack, .drive].filter { $0.store == store }
+        for model in models {
+            model.isForgetting = true
+            model.shutDown()
+            model.isSignedIn = false
+        }
         Task {
             await dataStore().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
-            isForgetting = false
+            models.forEach { $0.isForgetting = false }
         }
     }
 }
@@ -170,11 +179,14 @@ extension SiteModel {
 
     static let gmail = make(.gmail, isDemo: false), gmailDemo = make(.gmail, isDemo: true)
     static let slack = make(.slack, isDemo: false), slackDemo = make(.slack, isDemo: true)
+    static let drive = make(.drive, isDemo: false), driveDemo = make(.drive, isDemo: true)
 
     private static func make(_ id: PanelID, isDemo: Bool) -> SiteModel {
-        id == .gmail
-            ? SiteModel(.gmail, panel: id, store: google, isDemo: isDemo, countUnread: unreadMail)
-            : SiteModel(.slack, panel: id, store: slackStore, isDemo: isDemo) { slackUnread(title: $0.title ?? "") }
+        switch id {
+        case .slack: SiteModel(.slack, panel: id, store: slackStore, isDemo: isDemo) { slackUnread(title: $0.title ?? "") }
+        case .drive: SiteModel(.drive, panel: id, store: google, isDemo: isDemo, countUnread: nil)
+        default: SiteModel(.gmail, panel: id, store: google, isDemo: isDemo, countUnread: unreadMail)
+        }
     }
 
     /// From the feed of the account on screen, which counts the inbox whatever folder is open.

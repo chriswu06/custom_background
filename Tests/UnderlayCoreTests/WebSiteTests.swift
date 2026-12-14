@@ -52,6 +52,25 @@ import Testing
         #expect(decide(.gmail, "https://mail.google.com/mail/", from: nil) == .load)
     }
 
+    @Test func documentsOpenInTheDriveTab() {
+        let recent = "https://drive.google.com/drive/recent"
+        for file in ["https://docs.google.com/document/d/1/edit", "https://docs.google.com/spreadsheets/d/1/edit", "https://docs.google.com/presentation/d/1/edit",
+                     "https://drive.google.com/file/d/1/view", "https://drive.google.com/drive/folders/1"] {
+            // Also when Drive asks for a new window.
+            #expect(decide(.drive, file, from: recent, newWindow: true) == .load, "\(file)")
+            #expect(decide(.drive, file, from: recent) == .load, "\(file)")
+            #expect(WebSite.drive.isApp(URL(string: file)!))
+        }
+        // Filled by the page afterwards.
+        #expect(decide(.drive, "about:blank", from: recent, newWindow: true) == .openWindow)
+        // Choosing an account, which the page waits for.
+        #expect(decide(.drive, "https://accounts.google.com/AccountChooser", from: recent, newWindow: true) == .openWindow)
+        for link in ["https://example.com/", "https://www.google.com/url?q=https://example.com", "https://docs.google.com.example.com/document"] {
+            #expect(decide(.drive, link, from: "https://docs.google.com/document/d/1/edit", newWindow: true) == outside(link), "\(link)")
+        }
+        #expect(decide(.drive, recent, from: "https://accounts.google.com/v3/signin/identifier") == .load)
+    }
+
     @Test func otherKindsOfLink() {
         #expect(decide(.gmail, "file:///etc/passwd", from: inbox) == .refuse("file"))
         #expect(decide(.gmail, "javascript:alert(1)", from: inbox, newWindow: true) == .refuse("javascript"))

@@ -213,6 +213,16 @@ Asked for 2026-12-13: the real web apps inside a tab, with an unread badge. What
   and delete it.
 - **Not here †:** the camera and microphone (Slack's huddles), and the sites' own alerts.
 
+### Drive
+
+Asked for 2026-12-13 as "Google Workspace": recent Docs, Sheets, Slides and Drive files, opened in a tab. What is marked † is the builder's choice.
+
+- **Google Drive's own page** †, as with Gmail, starting at its list of recent files. A list made by Underlay would need the Drive API: another permission, and another
+  step in everyone's Google Cloud project.
+- **Files open in the tab**, also when Drive asks for a new window; Back returns to the list. Links in documents to other places open in the browser.
+- **Sign-in** is shared with Gmail, and so is signing out in Settings. If Google refuses the sign-in, the panel says so and offers the browser.
+- There is no badge, and nothing loads before the tab is opened.
+
 ### Browser
 
 Asked for 2026-12-13: a tab with back, forward and an address bar. What is marked † is the builder's choice.

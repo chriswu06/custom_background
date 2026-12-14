@@ -77,6 +77,9 @@ final class SitePage: WebHost {
         switch site.decide(address, from: origin, isMainFrame: true, opensWindow: true) {
         case .openOutside(let url): onLeave(url); return nil
         case .refuse(let kind): refuse(kind); return nil
+        case .load where site.staysInPlace:
+            opener.load(action.request)
+            return nil
         case .load, .openWindow: break
         }
         let size = CGSize(width: features.width?.doubleValue ?? 900, height: features.height?.doubleValue ?? 700)
@@ -137,6 +140,11 @@ extension SitePage: WKNavigationDelegate {
         if action.shouldPerformDownload, url.scheme == "https" || url.scheme == "blob" { return decisionHandler(.download) }
         let id = ObjectIdentifier(webView), place = places[id] ?? Place()
         switch site.decide(url, from: place.next ?? place.shown, isMainFrame: frame.isMainFrame, opensWindow: false) {
+        case .load where site.staysInPlace && webView !== self.webView && place.shown == nil && site.isApp(url):
+            // A blank window that was only made to open a document.
+            decisionHandler(.cancel)
+            closeWindow(webView)
+            self.webView.load(action.request)
         case .load, .openWindow:
             if frame.isMainFrame, url.scheme != "about", url.scheme != "blob" { places[id, default: Place()].next = url }
             decisionHandler(.allow)

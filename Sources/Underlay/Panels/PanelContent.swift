@@ -111,6 +111,7 @@ enum PanelRegistry {
         .calls: CallsPanel.self,
         .gmail: GmailPanel.self,
         .slack: SlackPanel.self,
+        .drive: DrivePanel.self,
         .browser: BrowserPanel.self,
         .github: GitHubPanel.self,
         .files: FilesPanel.self,

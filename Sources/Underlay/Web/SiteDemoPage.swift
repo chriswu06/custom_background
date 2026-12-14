@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// What the demo shows in place of the real site: made-up mail or messages, without a connection.
+/// What the demo shows in place of the real site: made-up mail, messages or files, without a connection.
 struct SiteDemoPage: NSViewRepresentable {
     let model: SiteModel
 
@@ -10,7 +10,7 @@ struct SiteDemoPage: NSViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.setAccessibilityLabel(model.site.name)
-        view.loadHTMLString(Self.style + (model.panel == .gmail ? Self.mail : Self.chat), baseURL: nil)
+        view.loadHTMLString(Self.style + (model.panel == .gmail ? Self.mail : model.panel == .drive ? Self.files : Self.chat), baseURL: nil)
         model.demoView = view
         return view
     }
@@ -40,6 +40,16 @@ struct SiteDemoPage: NSViewRepresentable {
         <div class="row new"><div>Lena Vogt</div><div>Photos from the cabin <i>Two attachments</i></div><span>11:15</span></div>
         <div class="row"><div>City Library</div><div>Two books are due <i>Renew them until Friday</i></div><span>Dec 12</span></div>
         <div class="row"><div>Ola Berg</div><div>Re: Saturday <i>Sounds good, see you there</i></div><span>Dec 11</span></div></main>
+        """
+
+    private static let files = """
+        <nav><b>Demo drive</b><div>Home</div><div>My Drive</div><div>Shared with me</div><div class="on">Recent</div><div>Starred</div></nav>
+        <main><input placeholder="Search in Drive"><div class="top">Recent</div>
+        <div class="row"><div>Document</div><div>Harbor walks, draft two <i>Edited by you</i></div><span>16:20</span></div>
+        <div class="row"><div>Spreadsheet</div><div>Garden plan 2027 <i>Edited by Lena Vogt</i></div><span>11:48</span></div>
+        <div class="row"><div>Presentation</div><div>Ferry board, first look <i>Opened by you</i></div><span>Dec 12</span></div>
+        <div class="row"><div>PDF</div><div>Timetable winter.pdf <i>Uploaded by Sam Reed</i></div><span>Dec 11</span></div>
+        <div class="row"><div>Form</div><div>Who brings what on Saturday? <i>Edited by you</i></div><span>Dec 9</span></div></main>
         """
 
     private static let chat = """
