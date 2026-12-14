@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UnderlayCore
 
-/// A chat with Claude and the Claude Code sessions on this Mac, both through the user's own `claude` command.
+/// A chat with Claude and the Claude Code sessions on this Mac, both through the user's own `claude` command, and Claude Duet on the web.
 final class ClaudePanel: PanelContent {
     static let isBuilt = true
 
@@ -24,4 +24,6 @@ final class ClaudePanel: PanelContent {
     func isShowing(_ item: String) -> Bool { model.isShowing(session: item) }
     var runningWork: String? { model.runningWork }
     func shutDown() { model.shutDown() }
+
+    static func settingsView(context: PanelContext) -> AnyView? { AnyView(SiteSettingsView(model: context.isDemo ? .duetDemo : .duet)) }
 }

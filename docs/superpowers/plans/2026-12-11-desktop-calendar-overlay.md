@@ -923,7 +923,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
   (a short list from chosen sources, a few times a day, opens in the browser panel). With the focus timer comes a separate **Focus**
   state (decided 2026-12-13): during its work rounds News, the badges on the tabs and the bell, and all alerts are hidden; they are back in
   the breaks and at the end. Front itself stays as it is
-- [ ] Part 17: Claude Duet's web version inside the Claude panel, with a switch
+- [x] Part 17 (done 2026-12-14; signing in still to be tried by the user): Claude Duet's web version inside the Claude panel, with a switch
 - [ ] Part 18: Google Maps panel, and leave-by notes on events that have a place (travel times from MapKit, opens the route in Google Maps)
 - [ ] Part 19: a detailed security check, as a skill that can be run again before each release
 - [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one

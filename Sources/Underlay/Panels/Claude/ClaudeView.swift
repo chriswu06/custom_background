@@ -7,14 +7,18 @@ struct ClaudeView: View {
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(title: "Claude", overlay: model.overlay) {
-                if !model.isMissing { controls }
+                if model.part == .duet { SiteControls(model: model.duet) }
+                controls
             }
-            if model.isMissing {
+            if model.part == .duet {
+                SiteContent(model: model.duet)
+            } else if model.isMissing {
                 MissingClaudeView(openLink: model.openLink)
             } else {
                 switch model.part {
                 case .chat: ChatView(chat: model.chat, model: model)
                 case .sessions: SessionsView(model: model)
+                case .duet: EmptyView()
                 }
             }
         }
@@ -22,7 +26,7 @@ struct ClaudeView: View {
     }
 
     @ViewBuilder private var controls: some View {
-        if model.part == .chat {
+        if model.part == .chat, !model.isMissing {
             Picker("Model", selection: Bindable(model.chat).model) {
                 ForEach(ChatModel.allCases) { Text($0.title).tag($0) }
             }

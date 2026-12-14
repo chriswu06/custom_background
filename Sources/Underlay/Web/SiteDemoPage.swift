@@ -10,9 +10,18 @@ struct SiteDemoPage: NSViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.setAccessibilityLabel(model.site.name)
-        view.loadHTMLString(Self.style + (model.panel == .gmail ? Self.mail : model.panel == .drive ? Self.files : Self.chat), baseURL: nil)
+        view.loadHTMLString(Self.style + page, baseURL: nil)
         model.demoView = view
         return view
+    }
+
+    private var page: String {
+        switch model.panel {
+        case .gmail: Self.mail
+        case .drive: Self.files
+        case .claude: Self.duet
+        default: Self.chat
+        }
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {}
@@ -50,6 +59,15 @@ struct SiteDemoPage: NSViewRepresentable {
         <div class="row"><div>Presentation</div><div>Ferry board, first look <i>Opened by you</i></div><span>Dec 12</span></div>
         <div class="row"><div>PDF</div><div>Timetable winter.pdf <i>Uploaded by Sam Reed</i></div><span>Dec 11</span></div>
         <div class="row"><div>Form</div><div>Who brings what on Saturday? <i>Edited by you</i></div><span>Dec 9</span></div></main>
+        """
+
+    private static let duet = """
+        <nav><b>Demo Duet</b><div class="on">Messages</div><div>Garden plan</div><div>Ferry times</div></nav>
+        <main><div class="top">Messages</div>
+        <div class="say"><b>You</b><span>9:02</span><br>Keep an eye on the ferry timetable this week.</div>
+        <div class="say"><b>Claude</b><span>9:02</span><br>I will. The 9:40 on Saturday was moved to 9:55, so I noted the new time in your plan.</div>
+        <div class="say"><b>Claude</b><span>14:20</span><br>The harbor office added a late boat on Friday at 22:10. Shall I put it in the plan too?</div>
+        <div class="fill"></div><input placeholder="Message Claude"></main>
         """
 
     private static let chat = """

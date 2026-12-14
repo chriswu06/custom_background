@@ -157,7 +157,7 @@ final class SiteModel {
     /// Signs out and deletes everything the site stored here.
     func forget() {
         guard !isDemo, !isForgetting else { return }
-        let models = [Self.gmail, .slack, .drive].filter { $0.store == store }
+        let models = [Self.gmail, .slack, .drive, .duet].filter { $0.store == store }
         for model in models {
             model.isForgetting = true
             model.shutDown()
@@ -176,14 +176,17 @@ extension SiteModel {
     /// Google's sites share a sign-in.
     private static let google = UUID(uuidString: "B0D6A1F2-8C34-4E57-9A0B-5F21C7E3D846")!
     private static let slackStore = UUID(uuidString: "3F9C27D5-61BE-4A08-B7D3-E84A0C159F62")!
+    private static let claudeStore = UUID(uuidString: "5AE0D94B-17C6-4F2E-8B39-6C1D72F0A45E")!
 
     static let gmail = make(.gmail, isDemo: false), gmailDemo = make(.gmail, isDemo: true)
     static let slack = make(.slack, isDemo: false), slackDemo = make(.slack, isDemo: true)
+    static let duet = make(.claude, isDemo: false), duetDemo = make(.claude, isDemo: true)
     static let drive = make(.drive, isDemo: false), driveDemo = make(.drive, isDemo: true)
 
     private static func make(_ id: PanelID, isDemo: Bool) -> SiteModel {
         switch id {
         case .slack: SiteModel(.slack, panel: id, store: slackStore, isDemo: isDemo) { slackUnread(title: $0.title ?? "") }
+        case .claude: SiteModel(.duet, panel: id, store: claudeStore, isDemo: isDemo, countUnread: nil)
         case .drive: SiteModel(.drive, panel: id, store: google, isDemo: isDemo, countUnread: nil)
         default: SiteModel(.gmail, panel: id, store: google, isDemo: isDemo, countUnread: unreadMail)
         }

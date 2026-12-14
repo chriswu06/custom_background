@@ -71,6 +71,23 @@ import Testing
         #expect(decide(.drive, recent, from: "https://accounts.google.com/v3/signin/identifier") == .load)
     }
 
+    @Test func signingInToClaudeStaysInTheTab() {
+        let login = "https://claude.ai/login?returnTo=%2Fmessages", duet = "https://claude.ai/messages"
+        #expect(WebSite.duet.isApp(URL(string: duet)!))
+        #expect(WebSite.duet.isApp(URL(string: "https://claude.ai/chat/1")!))
+        #expect(!WebSite.duet.isApp(URL(string: login)!))
+        #expect(!WebSite.duet.isApp(URL(string: "https://claude.ai/magic-link#x")!))
+        #expect(decide(.duet, login, from: duet) == .load)
+        #expect(decide(.duet, "https://accounts.google.com/o/oauth2/v2/auth", from: login, newWindow: true) == .openWindow)
+        #expect(decide(.duet, "https://appleid.apple.com/auth/authorize", from: login, newWindow: true) == .openWindow)
+        // A company's own sign-in page.
+        #expect(decide(.duet, "https://login.example.com/saml", from: login) == .load)
+        #expect(decide(.duet, duet, from: "https://login.example.com/saml") == .load)
+        for link in ["https://example.com/", "https://claude.ai.example.com/messages", "https://support.claude.com/en"] {
+            #expect(decide(.duet, link, from: duet, newWindow: true) == outside(link), "\(link)")
+        }
+    }
+
     @Test func otherKindsOfLink() {
         #expect(decide(.gmail, "file:///etc/passwd", from: inbox) == .refuse("file"))
         #expect(decide(.gmail, "javascript:alert(1)", from: inbox, newWindow: true) == .refuse("javascript"))

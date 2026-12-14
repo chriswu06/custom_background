@@ -312,6 +312,10 @@ browser may not finish, because the browser does not have the editor's cookie.
 - Needs Claude Code 2.1.259 or later. Underlay itself keeps only the last chat's ID, the chosen model and the folders of recent
   sessions.
 - Sessions are closed with Underlay or their tab, after a question; Claude Code keeps their conversation. Background sessions go on.
+- **Duet** (asked for 2026-12-13): the third part of the switch is Claude Duet's own web page, `claude.ai/messages`, built like the Gmail and Slack tabs: signing in
+  stays in the tab, links to other places open in the browser, and Settings can sign out and delete the data. It has its own sign-in, as a web page can't use
+  Claude Code's. It works without Claude Code, is loaded only when it is chosen, and the panel opens on it again if it was shown last †.
+  Tried without an account 2026-12-14: the sign-in page opens. Signing in has not been tried.
 
 ### Spotify
 

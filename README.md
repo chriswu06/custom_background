@@ -67,7 +67,7 @@ Settings → Appearance changes or removes them.
 | Calculator | Calculations, graphs, variables with sliders | – |
 | Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size. `code .` opens the folder in the VS Code panel, `code --vscode .` in VS Code itself | – |
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
-| Claude | Chat, and the list of your Claude Code sessions | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in |
+| Claude | Chat, and the list of your Claude Code sessions. "Duet" shows Claude Duet's own web page | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in. For Duet, your Claude account, signed in there |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
 
 ## Notifications

@@ -7,6 +7,7 @@ public final class ClaudeMemory {
         static let lastChat = "claude.lastChat"
         static let model = "claude.model"
         static let folders = "claude.recentFolders"
+        static let duet = "claude.showsDuet"
     }
 
     private static let folderLimit = 8
@@ -15,6 +16,8 @@ public final class ClaudeMemory {
     /// The session ID of the last chat.
     public var lastChat: String? { didSet { defaults?.set(lastChat, forKey: Key.lastChat) } }
     public var model: ChatModel { didSet { defaults?.set(model.rawValue, forKey: Key.model) } }
+    /// Whether the panel was on Claude Duet the last time.
+    public var showsDuet: Bool { didSet { defaults?.set(showsDuet, forKey: Key.duet) } }
     /// Where sessions were started, the latest first.
     public private(set) var folders: [URL] {
         didSet { defaults?.set(folders.map { $0.path(percentEncoded: false) }, forKey: Key.folders) }
@@ -25,6 +28,7 @@ public final class ClaudeMemory {
         self.defaults = defaults
         lastChat = defaults?.string(forKey: Key.lastChat).flatMap(sessionID)
         model = defaults?.string(forKey: Key.model).flatMap(ChatModel.init) ?? .standard
+        showsDuet = defaults?.bool(forKey: Key.duet) ?? false
         folders = (defaults?.stringArray(forKey: Key.folders) ?? []).map { URL(filePath: $0, directoryHint: .isDirectory) }
     }
 

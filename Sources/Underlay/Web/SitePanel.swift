@@ -57,21 +57,42 @@ private struct SiteView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: model.site.name, overlay: overlay) {
-                if let host = model.host {
-                    Label(host, systemImage: "lock.fill").font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                        .help("This page is from \(host)")
-                }
-                Button { model.goBack() } label: { Image(systemName: "chevron.left") }
-                    .help("Back")
-                    .accessibilityLabel("Back")
-                Button { model.reload() } label: { Image(systemName: "arrow.clockwise") }
-                    .help("Reload")
-                    .accessibilityLabel("Reload")
-                Button { model.openOutside(model.site.start) } label: { Image(systemName: "safari") }
-                    .help("Open in Browser")
-                    .accessibilityLabel("Open in Browser")
+            PanelHeader(title: model.site.name, overlay: overlay) { SiteControls(model: model) }
+            SiteContent(model: model)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// What a site has in the panel's header.
+struct SiteControls: View {
+    let model: SiteModel
+
+    var body: some View {
+        Group {
+            if let host = model.host {
+                Label(host, systemImage: "lock.fill").font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    .help("This page is from \(host)")
             }
+            Button { model.goBack() } label: { Image(systemName: "chevron.left") }
+                .help("Back")
+                .accessibilityLabel("Back")
+            Button { model.reload() } label: { Image(systemName: "arrow.clockwise") }
+                .help("Reload")
+                .accessibilityLabel("Reload")
+            Button { model.openOutside(model.site.start) } label: { Image(systemName: "safari") }
+                .help("Open in Browser")
+                .accessibilityLabel("Open in Browser")
+        }
+    }
+}
+
+/// The page, or why there is none.
+struct SiteContent: View {
+    let model: SiteModel
+
+    var body: some View {
+        VStack(spacing: 0) {
             if let notice = model.notice { PanelNoticeRow(text: notice) { model.notice = nil } }
             if model.isDemo { SiteDemoPage(model: model) } else { content }
         }
@@ -91,7 +112,7 @@ private struct SiteView: View {
                 Button("Try Again") { model.reload() }.buttonStyle(.borderedProminent)
             }
         case .refused:
-            message("\(model.site.name) doesn’t let you sign in here", "Google sometimes refuses sign-ins inside other apps. Your account is fine, and it still works in your browser.") {
+            message("\(model.site.name) doesn’t let you sign in here", "Google sometimes refuses sign-ins inside other apps. Your account is fine, and it still works in your browser." + (model.panel == .claude ? " You can also sign in with your email address here." : "")) {
                 HStack(spacing: 10) {
                     Button("Open in Browser") { model.openOutside(model.site.start) }
                     Button("Try Again") { model.shutDown(); model.load() }.buttonStyle(.borderedProminent)
@@ -127,8 +148,8 @@ struct WebPageView: NSViewRepresentable {
     }
 }
 
-/// Settings → Panels → Gmail, Slack or Drive.
-private struct SiteSettingsView: View {
+/// Settings → Panels → Gmail, Slack, Drive or Claude.
+struct SiteSettingsView: View {
     @Bindable var model: SiteModel
     @State private var asksToForget = false
 
@@ -145,8 +166,12 @@ private struct SiteSettingsView: View {
             Section {
                 Button("Sign Out and Delete Data…", role: .destructive) { asksToForget = true }.disabled(model.isForgetting)
             } footer: {
-                let owner = model.panel == .slack ? "Slack" : "Google"
-                SettingsNote("This is \(owner)’s own web page. What you type there, your password included, goes to \(owner) and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac."
+                let owner = switch model.panel {
+                case .slack: "Slack"
+                case .claude: "Anthropic"
+                default: "Google"
+                }
+                SettingsNote("\(model.site.name) is \(owner)’s own web page. What you type there, your password included, goes to \(owner) and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac."
                     + (owner == "Google" ? " Gmail and Drive share it." : ""))
                     .multilineTextAlignment(.leading)
             }
@@ -156,7 +181,7 @@ private struct SiteSettingsView: View {
             Button("Sign Out", role: .destructive) { model.forget() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("What the page stored on this Mac is deleted. Your \(model.panel == .drive ? "files" : "mail and messages") stay as they are.\(model.panel == .slack ? "" : " This signs you out of Gmail and Drive, which share the sign-in.")")
+            Text("What the page stored on this Mac is deleted. What is in your account stays as it is.\([.gmail, .drive].contains(model.panel) ? " This signs you out of Gmail and Drive, which share the sign-in." : "")")
         }
     }
 }

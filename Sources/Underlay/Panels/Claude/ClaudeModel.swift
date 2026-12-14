@@ -5,14 +5,22 @@ import UnderlayCore
 @MainActor @Observable
 final class ClaudeModel {
     enum Part: String, CaseIterable, Identifiable {
-        case chat = "Chat", sessions = "Sessions"
+        case chat = "Chat", sessions = "Sessions", duet = "Duet"
         var id: Self { self }
     }
 
     let overlay: OverlayState
     let chat: ClaudeChat
     let list: ClaudeSessionList
-    var part = Part.chat { didSet { updatePolling() } }
+    /// Claude Duet, which is a web page with a sign-in of its own.
+    let duet: SiteModel
+    var part: Part {
+        didSet {
+            memory.showsDuet = part == .duet
+            updatePolling()
+            if part == .duet, isOnScreen { duet.load() }
+        }
+    }
     /// Nil while Claude Code isn't installed.
     private(set) var command: ClaudeCommand?
     /// Nothing can be done here. Sessions that are still open stay within reach.
@@ -43,6 +51,8 @@ final class ClaudeModel {
     init(context: PanelContext) {
         self.context = context
         overlay = context.overlay
+        duet = context.isDemo ? .duetDemo : .duet
+        duet.context = context
         let folder: URL
         if context.isDemo {
             folder = FileManager.default.temporaryDirectory.appending(path: "Underlay-demo-claude", directoryHint: .isDirectory)
@@ -52,6 +62,7 @@ final class ClaudeModel {
             folder = ClientConfigStore.defaultDirectory
             (memory, find) = (ClaudeMemory(.standard), ClaudeCommand.find)
         }
+        part = memory.showsDuet ? .duet : .chat
         let chatFolder = Self.chatFolder(in: folder)
         let box = Box<ClaudeCommand>()
         chosenCommand = box
@@ -79,6 +90,7 @@ final class ClaudeModel {
         let preferences = TerminalPreferences()
         terminals.forEach { $0.terminal.preferences = preferences }
         updatePolling()
+        if part == .duet { duet.load() }
     }
 
     func didHide() {
@@ -90,6 +102,7 @@ final class ClaudeModel {
         switch part {
         case .chat: if let input { input.window?.makeFirstResponder(input) }
         case .sessions: terminal(shownTerminal)?.terminal.focus()
+        case .duet: if let page = duet.page?.webView ?? duet.demoView { page.window?.makeFirstResponder(page) }
         }
     }
 
@@ -107,6 +120,7 @@ final class ClaudeModel {
         isOnScreen = false
         updatePolling()
         chat.shutDown()
+        duet.shutDown()
         TerminalSession.endAll(terminals.map(\.terminal))
         terminals = []
     }

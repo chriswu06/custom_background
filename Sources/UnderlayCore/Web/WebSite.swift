@@ -30,12 +30,17 @@ public struct WebSite: Equatable, Sendable {
     public static let drive = WebSite(name: "Drive", start: URL(string: "https://drive.google.com/drive/recent")!,
                                       app: ["drive.google.com/", "docs.google.com/", "drive.usercontent.google.com/"],
                                       signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: true)
+    /// A part of the Claude panel.
+    public static let duet = WebSite(name: "Claude Duet", start: URL(string: "https://claude.ai/messages")!, app: ["claude.ai/"],
+                                     signIn: ["claude.ai/login/", "claude.ai/magic-link/", "claude.ai/sso/", "claude.ai/logout/", "accounts.google.com/",
+                                              "appleid.apple.com/"],
+                                     appScheme: "claude", refusal: "/signin/rejected", staysInPlace: false)
     public static let slack = WebSite(name: "Slack", start: URL(string: "https://app.slack.com/client")!, app: ["app.slack.com/client/"],
                                       signIn: ["app.slack.com/workspace-signin/", "slack.com/signin/", "slack.com/workspace-signin/", "slack.com/get-started/"],
                                       appScheme: "slack", refusal: nil, staysInPlace: false)
 
     /// Whether this is the app itself, rather than the way there.
-    public func isApp(_ url: URL) -> Bool { matches(url, app) }
+    public func isApp(_ url: URL) -> Bool { matches(url, app) && !matches(url, signIn) }
 
     /// Whether the site says here that it doesn't let this kind of browser in.
     public func isRefusal(_ url: URL) -> Bool { refusal.map { matches(url, signIn) && url.path().contains($0) } ?? false }

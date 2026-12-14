@@ -10,7 +10,7 @@ enum PanelMetrics {
     static let tabHeight: CGFloat = 26
     static let handleWidth: CGFloat = 32
     /// What a panel's title and controls need at the left of the bar.
-    static let headerRoom: CGFloat = 300
+    static let headerRoom: CGFloat = 390
     /// What is at the right of the panel icons: the bell, the gear, the handle and the edge.
     static let besideIcons = iconWidth * 2 + handleWidth + sidePadding - 4
 }

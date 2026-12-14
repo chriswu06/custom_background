@@ -33,7 +33,10 @@ import Testing
         memory.model = .opus
         for index in 0..<10 { memory.remember(folder: URL(filePath: "/f\(index)", directoryHint: .isDirectory)) }
         memory.remember(folder: URL(filePath: "/f5"))
+        #expect(!memory.showsDuet)
+        memory.showsDuet = true
         let again = ClaudeMemory(defaults)
+        #expect(again.showsDuet)
         #expect(again.lastChat == "s1" && again.model == .opus)
         #expect(again.folders.map(\.lastPathComponent) == ["f5", "f9", "f8", "f7", "f6", "f4", "f3", "f2"])
         defaults.set("--bad", forKey: "claude.lastChat")
