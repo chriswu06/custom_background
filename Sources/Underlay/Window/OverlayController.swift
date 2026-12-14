@@ -41,6 +41,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var showCalendar: (Date) -> Void = { _ in }
         var showCode: (String?) -> Void = { _ in }
         var showPage: (URL) -> Void = { _ in }
+        var showMap: (URL) -> Void = { _ in }
         var notify: (Notice) -> Void = { _ in }
         var focusChanged: () -> Void = {}
         var openTarget: (Notice.Target) -> Void = { _ in }
@@ -50,7 +51,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, stepBack: { stepBack() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
-                                               showCode: { showCode($0) }, showPage: { showPage($0) },
+                                               showCode: { showCode($0) }, showPage: { showPage($0) }, showMap: { showMap($0) },
                                                notify: { notify($0) }, setQuiet: { isQuiet in
                                                    state.isFocusing = isQuiet
                                                    focusChanged()
@@ -74,6 +75,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         showCode = { [weak self] in self?.openCode($0) }
         focusChanged = { [weak self] in self?.host.updateRow() }
         showPage = { [weak self] in self?.openPage($0) }
+        showMap = { [weak self] in self?.openMap($0) }
         notify = { [weak self] notice in
             if self?.host.isShowing(notice.target) != true { notices.post(notice) }
         }
@@ -172,13 +174,20 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     /// In the Browser panel, or in the user's browser if the panel is turned off.
     private func openPage(_ url: URL) {
-        guard host.has(.browser) else {
-            if !host.context.isDemo { NSWorkspace.shared.open(url) }
-            host.context.showTranslucent()
-            return
-        }
+        guard host.has(.browser) else { return openOutside(url) }
         open(.browser)
         (host.context.isDemo ? BrowserModel.demo : .shared).open(url)
+    }
+
+    private func openMap(_ url: URL) {
+        guard host.has(.maps) else { return openOutside(url) }
+        open(.maps)
+        (host.context.isDemo ? SiteModel.mapsDemo : .maps).show(url)
+    }
+
+    private func openOutside(_ url: URL) {
+        if !host.context.isDemo { NSWorkspace.shared.open(url) }
+        host.context.showTranslucent()
     }
 
     func setOpacity(_ value: Double) {

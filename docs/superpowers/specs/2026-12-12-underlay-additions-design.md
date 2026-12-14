@@ -223,6 +223,24 @@ Asked for 2026-12-13 as "Google Workspace": recent Docs, Sheets, Slides and Driv
 - **Sign-in** is shared with Gmail, and so is signing out in Settings. If Google refuses the sign-in, the panel says so and offers the browser.
 - There is no badge, and nothing loads before the tab is opened.
 
+### Maps and when to leave
+
+Asked for 2026-12-13: the Google Maps website in a tab, signed in so that saved places show, and leave-by notes on events that have a place. What is
+marked † is the builder's choice.
+
+- **Maps** is Google's own page, built like Drive. It shares the Google sign-in with Gmail and Drive. Pages outside Google Maps open in the browser.
+- **The note** stands under the time of an event: "Leave by 2:15 PM · 18 min drive". In a narrow column it is shortened, down to the time alone; on an
+  event of one line it shows only if it fits. From that time on it says "Leave now" in bold, until the event starts †. The event's details show the same with both
+  addresses, so that a mistaken place is seen.
+- **A click** on the note opens the route in the Maps tab, or in the browser if that tab is off. A click elsewhere on the event opens its details as before.
+- **Off until an address is chosen** † in Settings → Panels → Calendar, which is also where to choose driving, walking or transit. The ways always start
+  at that address. So Underlay needs no location permission, and no place goes to Apple before the user agrees. The details of an event with a place lead there.
+- **Which events** †: those on screen that start in the next 24 hours, have a time and a place, and weren't declined. Web addresses and names of video calls
+  aren't places. Apple Maps finds something for almost any text, so what it finds must share more than half of its words with the event's place. Ways under a
+  minute or over 4 hours get no note.
+- **Traffic**: Apple Maps is asked for the way that arrives when the event starts, every 30 minutes †, and every 5 † from two hours before leaving. After a failure
+  the last note stays, and Underlay asks again after 2 minutes.
+
 ### Browser
 
 Asked for 2026-12-13: a tab with back, forward and an address bar. What is marked † is the builder's choice.

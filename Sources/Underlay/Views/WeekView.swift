@@ -29,12 +29,14 @@ enum WeekMetrics {
     static let hourLineInset: CGFloat = 8
     /// Below this height a timed block shows its title and time on one line.
     static let twoLineBlockHeight: CGFloat = 34
+    static let fourLineBlockHeight: CGFloat = 60
 }
 
 struct WeekView: View {
     @Bindable var store: CalendarStore
     var actions: WeekActions = .none
     let overlay: OverlayState
+    @Environment(LeaveByModel.self) private var leaveBy: LeaveByModel?
 
     private var geometry: WeekGeometry { store.geometry }
     /// False in the click-through background: no controls, no popovers.
@@ -67,6 +69,19 @@ struct WeekView: View {
         }
         .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task(id: LeaveByTrigger(events: events, start: leaveBy?.start, mode: leaveBy?.mode)) {
+            while let leaveBy, !Task.isCancelled {
+                await leaveBy.refresh(store.visibleEvents)
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+
+    /// What asks for new leave-by notes at once, rather than within a minute.
+    private struct LeaveByTrigger: Equatable {
+        let events: [CalendarEvent]
+        let start: TravelPlace?
+        let mode: TravelMode?
     }
 
     private func header(days: [Date]) -> some View {

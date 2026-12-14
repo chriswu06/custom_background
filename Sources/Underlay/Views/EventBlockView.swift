@@ -12,6 +12,7 @@ struct EventBlockView: View {
     let style: Style
     /// The preview of a drag always shows the whole time range.
     var isGhost = false
+    @Environment(LeaveByModel.self) private var leaveBy: LeaveByModel?
 
     var body: some View {
         let color = Color(hex: store.colorHex(for: event))
@@ -64,13 +65,46 @@ struct EventBlockView: View {
                     .layoutPriority(isGhost ? 0 : 1)
                 Text(isGhost ? timeRange : startTime).font(.caption2).opacity(0.85).lineLimit(1)
                     .layoutPriority(isGhost ? 1 : 0)
+                if let note {
+                    ViewThatFits(in: .horizontal) {
+                        noteLabel(note, note.time(in: store.geometry))
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                }
             }
         case .timed:
             VStack(alignment: .leading, spacing: 0) {
-                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(2)
+                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(note != nil && !hasRoom ? 1 : 2)
                 Text(timeRange).font(.caption2).opacity(0.85).lineLimit(1)
+                if let note {
+                    let time = note.time(in: store.geometry)
+                    // In a narrow column the time to leave is what has to stay.
+                    ViewThatFits(in: .horizontal) {
+                        noteLabel(note, "\(time) · \(note.way)")
+                        noteLabel(note, time)
+                        noteLabel(note, note.isDue ? "Now" : note.leave.formatted(store.geometry.dateStyle.hour().minute()))
+                    }
+                }
             }
         }
+    }
+
+    private var note: LeaveByModel.Note? { isGhost ? nil : leaveBy?.note(for: event) }
+
+    private func noteLabel(_ note: LeaveByModel.Note, _ text: String) -> some View {
+        Text("\(Image(systemName: leaveBy?.mode.symbolName ?? "car.fill")) \(text)")
+            .font(.caption2.weight(note.isDue ? .bold : .medium)).lineLimit(1)
+            .contentShape(.rect)
+            .onTapGesture { if let route = leaveBy?.route(to: event) { leaveBy?.openRoute(route) } }
+            .help("Show the route in Google Maps")
+            .accessibilityLabel("\(note.time(in: store.geometry)), \(note.way)")
+            .accessibilityAddTraits(.isLink)
+    }
+
+    /// Whether a title of two lines leaves enough for the two lines below it.
+    private var hasRoom: Bool {
+        if case .timed(let height) = style { return height >= WeekMetrics.fourLineBlockHeight }
+        return false
     }
 
     /// The calendar's own text color; white if it has none. A dashed event has no fill, so it uses

@@ -16,11 +16,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarController?
     private var settingsModel: SettingsModel?
     private var capture: QuickCapture?
+    private let leaveBy: LeaveByModel
     private var editorHasEdits = false
 
     init(demo: Bool, snapshotPath: String? = nil) {
         self.demo = demo
         self.snapshotPath = snapshotPath
+        leaveBy = LeaveByModel(service: demo ? DemoTravel() as any TravelService : AppleMaps(), defaults: demo ? nil : .standard, hoursAhead: demo ? 7 * 24 : 24)
+        if demo { leaveBy.start = DemoTravel.home }
         notices = NoticeCenter { [settings] in settings.offeredNotices($0) }
         super.init()
     }
@@ -36,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             startOverlay { overlay in
-                AnyView(DemoView(store: store, overlay: overlay, actions: actions(for: store)))
+                AnyView(DemoView(store: store, overlay: overlay, actions: actions(for: store)).environment(leaveBy))
             }
             use(store)
         } else {
@@ -49,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startOverlay { overlay in
                 AnyView(AccountView(account: account, overlay: overlay) { [weak self] store in
                     self?.actions(for: store) ?? .none
-                })
+                }.environment(leaveBy))
             }
             Task {
                 await account.start()
@@ -64,6 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                            openSettings: { [weak self] in self?.showSettings(page: $0, panel: $1) },
                                            calendar: content)
         self.controller = controller
+        leaveBy.openRoute = controller.host.context.showMap
+        leaveBy.openSettings = { [weak self] in self?.showSettings(page: .panels, panel: .calendar) }
         let alerts = MacAlerts(isDemo: demo) { [weak controller] in controller?.open($0) }
         self.alerts = alerts
         notices.alert = { alerts.show($0) }
@@ -95,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .capture: HotKey(shortcuts[.capture]) { capture.toggle() },
         ]
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
-                                      sources: sources, hotKeys: hotKeys,
+                                      sources: sources, leaveBy: leaveBy, hotKeys: hotKeys,
                                       onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
         menuBar = MenuBarController(controller: controller, hotKeys: hotKeys, account: account, openWheel: { switcher.openWheel() },
                                     openCapture: { capture.open() },

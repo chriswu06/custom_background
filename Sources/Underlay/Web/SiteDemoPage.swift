@@ -20,6 +20,7 @@ struct SiteDemoPage: NSViewRepresentable {
         case .gmail: Self.mail
         case .drive: Self.files
         case .claude: Self.duet
+        case .maps: Self.map
         default: Self.chat
         }
     }
@@ -59,6 +60,14 @@ struct SiteDemoPage: NSViewRepresentable {
         <div class="row"><div>Presentation</div><div>Ferry board, first look <i>Opened by you</i></div><span>Dec 12</span></div>
         <div class="row"><div>PDF</div><div>Timetable winter.pdf <i>Uploaded by Sam Reed</i></div><span>Dec 11</span></div>
         <div class="row"><div>Form</div><div>Who brings what on Saturday? <i>Edited by you</i></div><span>Dec 9</span></div></main>
+        """
+
+    private static let map = """
+        <nav><b>Demo map</b><div class="on">Saved places</div><div>Harbor ferry</div><div>City library</div><div>Garden</div></nav>
+        <main style="padding:0"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" style="flex:1; min-height:0; width:100%; background:light-dark(#eef1ea,#22252a)">
+        <path d="M0 380 Q200 320 420 400 T800 340 V500 H0Z" fill="light-dark(#b9d6ee,#27435c)"/><g stroke="light-dark(#fff,#3a3f47)" stroke-width="12" fill="none">
+        <path d="M0 120 H800 M160 0 V370 M430 0 V390 M640 0 V350 M0 250 L800 210"/></g><path d="M160 120 H430 V232" stroke="#3b82f6" stroke-width="6" fill="none"/>
+        <circle cx="160" cy="120" r="9" fill="#3b82f6"/><circle cx="430" cy="232" r="10" fill="#e5484d"/></svg></main>
         """
 
     private static let duet = """

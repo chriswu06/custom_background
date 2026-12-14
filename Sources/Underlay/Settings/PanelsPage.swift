@@ -54,7 +54,12 @@ struct PanelsPage: View {
 
     @ViewBuilder private func panelDetail(_ id: PanelID) -> some View {
         if id == .calendar {
-            note("The calendar is always on, and is what Translucent shows. Its calendars and task lists are on the Account page.")
+            Form {
+                LeaveBySettings(model: model.leaveBy)
+                Section {} footer: {
+                    SettingsNote("The calendar is always on, and is what Translucent shows. Its calendars and task lists are on the Account page.")
+                }
+            }
         } else if !model.isOn(id) {
             note("\(id.title) is off.")
         } else if let settings = PanelRegistry.types[id]?.settingsView(context: model.controller.host.context) {

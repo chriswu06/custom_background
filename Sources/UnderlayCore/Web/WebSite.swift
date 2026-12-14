@@ -30,6 +30,9 @@ public struct WebSite: Equatable, Sendable {
     public static let drive = WebSite(name: "Drive", start: URL(string: "https://drive.google.com/drive/recent")!,
                                       app: ["drive.google.com/", "docs.google.com/", "drive.usercontent.google.com/"],
                                       signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: true)
+    public static let maps = WebSite(name: "Maps", start: URL(string: "https://www.google.com/maps")!, app: ["www.google.com/maps/", "maps.google.com/"],
+                                     signIn: ["accounts.google.com/", "consent.google.com/"], appScheme: "comgooglemaps", refusal: "/signin/rejected",
+                                     staysInPlace: true)
     /// A part of the Claude panel.
     public static let duet = WebSite(name: "Claude Duet", start: URL(string: "https://claude.ai/messages")!, app: ["claude.ai/"],
                                      signIn: ["claude.ai/login/", "claude.ai/magic-link/", "claude.ai/sso/", "claude.ai/logout/", "accounts.google.com/",

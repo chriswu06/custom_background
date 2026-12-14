@@ -93,6 +93,8 @@ struct PanelContext {
     let showCode: (String?) -> Void
     /// Opens a web page in the Browser panel, or in the user's browser if the panel is turned off.
     let showPage: (URL) -> Void
+    /// Opens a page of Google Maps in the Maps panel, or in the user's browser if the panel is turned off.
+    let showMap: (URL) -> Void
     /// Announces something, unless the user is looking at it.
     let notify: (Notice) -> Void
     /// Holds alerts and badges back, or shows them again and returns how many alerts there were.
@@ -112,6 +114,7 @@ enum PanelRegistry {
         .gmail: GmailPanel.self,
         .slack: SlackPanel.self,
         .drive: DrivePanel.self,
+        .maps: MapsPanel.self,
         .browser: BrowserPanel.self,
         .github: GitHubPanel.self,
         .files: FilesPanel.self,

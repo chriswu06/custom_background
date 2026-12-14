@@ -7,6 +7,7 @@ struct EventDetailView: View {
     let store: CalendarStore
     let onEdit: (CalendarEvent) -> Void
     let close: () -> Void
+    @Environment(LeaveByModel.self) private var leaveBy: LeaveByModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -22,6 +23,7 @@ struct EventDetailView: View {
             }
             if let location = event.location, !location.isEmpty {
                 Label { Text(linkified(location)) } icon: { Image(systemName: "mappin.and.ellipse") }
+                if let leaveBy { LeaveByRow(event: event, model: leaveBy, geometry: store.geometry, close: close) }
             }
             if let url = event.meetURL {
                 Button { NSWorkspace.shared.open(url) } label: {

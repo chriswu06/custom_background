@@ -150,6 +150,7 @@ private struct DemoFixtures {
         let overlapA = timed("demo-overlap-a", "Design review", "demo-work", at(1, 10), at(1, 11, 30))
         var overlapB = timed("demo-overlap-b", "Coffee with Sam", "demo-personal", at(1, 10, 30), at(1, 11, 30))
         overlapB.colorId = "5"
+        overlapB.location = "Café Pier, 4 Main Street, Harbor Town"
         let lateNight = timed("demo-late-night", "Release night", "demo-work", at(2, 22), at(3, 1))
 
         var meetEvent = timed("demo-meet", "Planning sync", "demo-work", at(2, 14), at(2, 15))
@@ -174,7 +175,8 @@ private struct DemoFixtures {
         standupMaster = master
 
         // Starts before the hour the grid opens at, so its top is out of sight.
-        let early = timed("demo-early", "Early shift", "demo-personal", at(5, 6, 30), at(5, 9))
+        var early = timed("demo-early", "Early shift", "demo-personal", at(5, 6, 30), at(5, 9))
+        early.location = "City Library, 12 Garden Road, Harbor Town"
 
         events = [
             early, overlapA, overlapB, lateNight, meetEvent, declined, standup,

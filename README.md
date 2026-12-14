@@ -45,7 +45,7 @@ Settings → Appearance changes or removes them.
 
 | Panel | What it does | What it needs |
 |---|---|---|
-| Calendar | Google Calendar and Google Tasks, with editing | Your own Google client file, see below |
+| Calendar | Google Calendar and Google Tasks, with editing. Events with a place can show when to leave, with a click to the route | Your own Google client file, see below. For when to leave, an address in Settings → Panels → Calendar |
 | Apps | Opens the apps on this Mac | – |
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
@@ -53,7 +53,8 @@ Settings → Appearance changes or removes them.
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
-| Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail and Drive share the sign-in |
+| Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail, Drive and Maps share the sign-in |
+| Maps | Google Maps' own web page, with the places you saved | Your Google account for saved places, signed in there |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Habits | A few daily things to tick, with the days before and streaks | – |
 | Screen Time | How long each app was in front today | Choose "Start"; until then nothing is counted |
@@ -93,6 +94,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - Underlay has no server. It talks to Google, Spotify, LRCLIB, Open-Meteo and the news sources you choose directly, and only for the panels you use. Open-Meteo
   gets the city you look up and no location from your Mac. The GitHub panel asks GitHub through its own tool, whose sign-in Underlay doesn't see. It asks GitHub for a newer
   version only when you click Check for Updates….
+- When to leave for an event is off until you choose an address in Settings. Then Apple Maps gets that address and the places of your events in the next
+  24 hours, and Google Maps gets both addresses when you click a note.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.
 - Screen Time counts only after you choose "Start", and only while Underlay runs. It keeps the apps and their times of today and yesterday in

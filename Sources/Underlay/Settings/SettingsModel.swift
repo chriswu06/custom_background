@@ -33,17 +33,19 @@ final class SettingsModel {
     @ObservationIgnored let controller: OverlayController
     @ObservationIgnored let alerts: MacAlerts
     @ObservationIgnored let sources: NoticeSources
+    @ObservationIgnored let leaveBy: LeaveByModel
     @ObservationIgnored private let hotKeys: [PanelShortcuts.Role: HotKey]
     /// Called when weeks, dates or times should look different.
     @ObservationIgnored private let onCalendarChange: () -> Void
 
     init(settings: AppSettings, account: AccountSession?, controller: OverlayController, alerts: MacAlerts, sources: NoticeSources,
-         hotKeys: [PanelShortcuts.Role: HotKey], onCalendarChange: @escaping () -> Void) {
+         leaveBy: LeaveByModel, hotKeys: [PanelShortcuts.Role: HotKey], onCalendarChange: @escaping () -> Void) {
         self.settings = settings
         self.account = account
         self.controller = controller
         self.alerts = alerts
         self.sources = sources
+        self.leaveBy = leaveBy
         self.hotKeys = hotKeys
         self.onCalendarChange = onCalendarChange
         theme = settings.theme

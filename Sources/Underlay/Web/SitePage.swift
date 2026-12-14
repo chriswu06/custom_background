@@ -46,7 +46,8 @@ final class SitePage: WebHost {
         ]
     }
 
-    func open() { webView.load(URLRequest(url: site.start)) }
+    /// The site's first page, or another one of its pages.
+    func open(_ url: URL? = nil) { webView.load(URLRequest(url: url ?? site.start)) }
 
     /// Also after a first try that failed.
     func reload() { if address == nil { open() } else { webView.reload() } }

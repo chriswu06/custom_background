@@ -88,6 +88,22 @@ import Testing
         }
     }
 
+    @Test func mapsKeepsItsOwnPagesOnly() {
+        let map = "https://www.google.com/maps/@52.5,13.4,12z"
+        for url in [map, "https://www.google.com/maps", "https://www.google.com/maps/dir/?api=1&destination=Pier+4", "https://maps.google.com/?q=pier"] {
+            #expect(WebSite.maps.isApp(URL(string: url)!), "\(url)")
+            #expect(decide(.maps, url, from: map, newWindow: true) == .load)
+        }
+        #expect(decide(.maps, "https://accounts.google.com/ServiceLogin", from: map) == .load)
+        #expect(decide(.maps, "https://consent.google.com/m?continue=x", from: nil) == .load)
+        for link in ["https://www.google.com/search?q=pier", "https://example.com/", "https://www.google.com/mapsx"] {
+            #expect(decide(.maps, link, from: map, newWindow: true) == outside(link), "\(link)")
+        }
+        let route = googleMapsRoute(from: "Pier 4, Harbor Town", to: "Café & Bar, 1 Main St +2", by: .walking)
+        #expect(route.absoluteString == "https://www.google.com/maps/dir/?api=1&origin=Pier%204,%20Harbor%20Town&destination=Caf%C3%A9%20%26%20Bar,%201%20Main%20St%20%2B2&travelmode=walking")
+        #expect(WebSite.maps.isApp(route))
+    }
+
     @Test func otherKindsOfLink() {
         #expect(decide(.gmail, "file:///etc/passwd", from: inbox) == .refuse("file"))
         #expect(decide(.gmail, "javascript:alert(1)", from: inbox, newWindow: true) == .refuse("javascript"))
