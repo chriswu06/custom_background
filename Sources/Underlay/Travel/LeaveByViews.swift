@@ -90,7 +90,7 @@ struct LeaveBySettings: View {
         } header: {
             Text("When to leave")
         } footer: {
-            SettingsNote("Events in the next 24 hours that have a place show when to leave for them, with the traffic Apple Maps expects. Apple gets this address and the places of those events, and nothing else about them. A click on the note opens the route in Google Maps, which then gets both addresses. It is off until you choose an address.")
+            SettingsNote("Events in the next 24 hours that have a place show when to leave for them, with the traffic Apple Maps expects. Apple gets this address and the places of those events, and nothing else about them. A click on the note opens the route: a drive in Waze, a walk or public transit in Apple Maps, which then gets both addresses. It is off until you choose an address.")
         }
     }
 

@@ -945,8 +945,9 @@ Asked for on 2026-12-13, in this order, all before the first release:
   - [x] Habits: days that can be told apart (Tu and Th, Sa and Su), a long history, and a look over the design
   - [x] "Support Ending for Intel-based Apps": the app has no Intel-only part; local builds leave the Intel half of Sparkle out as well
   - [x] A pass over the look of all tabs, together, so that they match
-- [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one
-- [ ] Part 21 (asked for 2026-12-13): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
+- [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one.
+  Three drafts since 2026-12-14 in `.superpowers/sdd/panel-batch/icon/sheet.png`, with the program that draws them; the choice is open
+- [x] Part 21 (written 2026-12-14, asked for 2026-12-13; read it once more right before the first release): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
   all customizations and settings, every permission and what it is for, and one full list of every hotkey, including the ⌥⇥ tab wheel and the
   ⇧⌥⇥ search palette. Written from the code, not from memory: each shortcut, setting and menu item is looked up there. Right before the first release, so that it ships with it
 - [ ] Part 12b: with the user: the first release (MIT license and update key are done)

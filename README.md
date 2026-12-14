@@ -3,6 +3,8 @@
 A Mac menu bar app that puts your Google Calendar week on the desktop, behind your icons and windows. One shortcut brings
 it to the front, with more panels beside it.
 
+**Contents:** [Three modes](#three-modes) · [Panels](#panels) · [How to use each](#how-to-use-each-panel) · [Shortcuts](#every-shortcut) · [Settings](#every-setting) · [Permissions](#every-permission) · [Google](#connecting-google) · [Your data](#your-data)
+
 **Still being built.** There is no download yet, and the app isn't signed by Apple. The [setup guide](docs/setup-guide.md) is ready for
 the first one. Planned parts are in [the design](docs/superpowers/specs/2026-12-12-underlay-additions-design.md).
 
@@ -70,6 +72,151 @@ Settings → Appearance changes or removes them.
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
 | Claude | Chat, and the list of your Claude Code sessions. "Duet" shows Claude Duet's own web page | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in. For Duet, your Claude account, signed in there |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
+
+## How to use each panel
+
+A right-click on a panel's icon pins it to the tab wheel, swaps it there or removes it. In most lists a right-click shows what else you can do.
+
+**Calendar.** ‹ Today › moves by a week. Click an empty time, or +, for a new event or task. Click an event for its details: guests, your answer, the Meet link, Edit and Delete. Drag
+an event to move it, also to another day, or its bottom edge to change its end; both go in steps of 15 minutes. Events that repeat or have guests ask first which ones you
+mean and whether to send updates. Which calendars and task lists are shown is in Settings → Account.
+
+**When to leave.** After you choose an address in Settings → Panels → Calendar, events of the next 24 hours that have a place say "Leave by". A click opens the route: a drive in the
+Maps panel, a walk or public transit in Apple Maps.
+
+**Apps.** Type to search, Return opens. A right-click shows the app in Finder.
+
+**Notes.** General notes and Coding notes are the two parts of the switch. ⌘N starts one, ⌘↩ adds or saves it, the circle completes it. A coding note belongs to a line in a file, and a click
+opens that line in VS Code. Project folders are added in Settings → Panels → Notes.
+
+**Journal.** One page per day. ‹ Today › moves by a day, and the date opens a month to choose from. It saves by itself. ⌘F searches the page.
+
+**Messages.** ↑ and ↓ go through the conversations. Return sends, ⇧Return starts a new line. The paperclip, dropping or pasting attaches files. A right-click on a text, or the smiley beside it,
+reacts to it or edits it. New conversations, and marking texts as read, are done in the Messages app, which the button at the top opens.
+
+**Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field.
+
+**Gmail, Slack, Drive, Maps.** These are the services' own pages, and you sign in there. Links to other places open in your browser. The compass button opens the page itself in your browser.
+Settings → Panels signs out and deletes their data. Maps is Waze.
+
+**Browser.** ⌘L goes to the address field, which also searches.
+
+**GitHub.** "Overview" lists reviews, your pull requests, builds and issues. "GitHub" is the whole website, with its own sign-in. A click in the overview opens the page there.
+
+**Files.** Type to search by name, Return opens. Drop a file or folder to pin it. A right-click unpins, shows it in Finder, copies its path, or opens a folder in VS Code.
+
+**Weather.** "Use My Location", or look up a city. The pin at the top changes the place.
+
+**News.** "Topics & Sources" is where you choose, up to twelve together. A topic mixes several sources. You can add any site that has a news feed by its address. "More", or a name at the top, shows all of one topic or
+source. A story opens in the tab; "‹ Headlines", ⌘[ or Esc goes back.
+
+**Focus.** Choose how long a round is and press the round button, or Space. Skip goes on to the break or the next round, End starts over. The bars show the rounds until the long break. Badges and alerts
+are held back during a round.
+
+**Habits.** Tick the circle, or press 1 to 8. The squares are the days before; click one you forgot. The arrow at the end of a row shows a whole year, with the longest streak.
+
+**Screen Time.** "Start" begins the counting, "Stop…" ends it and deletes what was counted.
+
+**Photos.** Return opens the chosen photo, ← and → go on, Space plays a video or Live Photo, Esc goes back. ⌘C copies.
+
+**Clipboard.** Double-click something, or choose it and press Return, to copy it again. ⇧↑ and ⇧↓ choose several, ⌫ deletes them. The buttons at the top pause and clear.
+
+**Calculator.** Just start typing. `y = x^2 - 3` draws a graph, and a letter such as `a = 1` becomes a slider. In the graph, scroll with ⌥ for x only or ⇧ for y only.
+
+**Terminal.** Your own shell. `code .` opens the folder in the VS Code panel, `code --vscode .` in the app.
+
+**VS Code.** Starts after you agree to Microsoft's terms. Its extensions and settings are its own, apart from the VS Code app's.
+
+**Claude.** "Chat" answers without tools, so it can't see your files. "Sessions" lists your Claude Code sessions and starts new ones in a folder. "Duet" is Claude Duet's web page.
+
+**Spotify.** Turn the wheel with the pointer or ↑ and ↓. Return chooses, Esc goes back, Space plays and pauses. Typing searches. While a song is shown, ↑ and ↓ change the volume.
+
+## Every shortcut
+
+In every app (Settings → Shortcuts changes them):
+
+| Keys | What they do |
+|---|---|
+| ⌥⌘K | Next mode: Invisible, Translucent, Front |
+| ⌥⇥ held | Tab wheel: point at a tab and let go |
+| ⌥⇥ tapped | The wheel stays: click a tab, or press 1 to 8 |
+| ⌥⇥ twice, or ⇧⌥⇥ | Search all tabs: type, ↑ ↓, Return |
+| ⌃⌥N | Quick capture: ⇥ changes between note and task, Return saves, Esc closes and keeps the text |
+
+In Front (Settings → Shortcuts changes the first two):
+
+| Keys | What they do |
+|---|---|
+| ← → | Panel before or after, while you aren't typing. In Photos they go through the photos while one is open |
+| ⌃⌥← ⌃⌥→ | The same, also while typing |
+| Return | Starts typing in the panel |
+| Esc | Stops typing, or goes back |
+
+In a panel:
+
+| Panel | Keys |
+|---|---|
+| Editors of events and tasks | ⌘S saves, Esc cancels |
+| Notes | ⌘N new, ⌘↩ adds or saves |
+| Journal | ⌘F finds, ⌘G next, ⇧⌘G the one before |
+| Apps, Files | Letters search, ↑ ↓, Return opens |
+| Messages | ↑ ↓ conversations, Return sends, ⇧Return new line |
+| Browser | ⌘L address |
+| News | ⌘[ or Esc back to the headlines |
+| Focus | Space starts and pauses |
+| Habits | 1 to 8 tick a habit for today |
+| Photos | Return opens, ← → , Space plays, Esc back, ⌘C copies, ⌘+ ⌘− ⌘0 size |
+| Clipboard | ↑ ↓, with ⇧ for several, ⌘A all, Return or ⌘C copies, ⌫ deletes |
+| Calculator | ⌘Z brings back a deleted line |
+| Terminal | ⌘T new tab, ⌘W closes it, ⇧⌘[ ⇧⌘] tab before and after, ⌘1 to ⌘9 that tab, ⌘K clears, ⌘+ ⌘− ⌘0 text size |
+| Claude chat | Return sends, ⇧Return new line |
+| Spotify | ↑ ↓, Return, Esc, Space, letters search |
+
+## Every setting
+
+The gear next to the bell, or Settings… in the menu bar menu.
+
+| Page | What is there |
+|---|---|
+| General | Launch at login, the version, Check for Updates… |
+| Appearance | Light or dark; what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
+| Account | Google sign-in, the calendars and task lists that are shown |
+| Panels | Which panels there are and in which order, the tab wheel, and the settings of each: |
+| – Calendar | Your address and how you travel, for "Leave by" |
+| – Notes | Project folders with coding notes |
+| – Journal | Shows its folder in Finder |
+| – Calls | FaceTime video in the tab |
+| – Gmail, Slack, Drive, Maps, GitHub | Sign out and delete the data. Gmail and Slack can count what is unread from the start |
+| – Browser | Which site searches; delete cookies and data |
+| – Focus | Lengths of rounds and breaks, after how many rounds the long break comes, and what starts by itself |
+| – Clipboard | Recording, how much is kept, Clear All… |
+| – Calculator | Angles and decimals |
+| – Terminal | Text size, Option as Meta, how far you can scroll back |
+| – VS Code | The folder at the start; forget the agreement and all data |
+| – Spotify | Your Client ID, sign-in, lyrics |
+| Notifications | For each kind: listed under the bell, shown as a Mac alert; how early events remind you |
+| Shortcuts | The shortcuts in the first two tables above |
+| Permissions | What macOS allows Underlay, with a button to each place in System Settings |
+
+The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, the three modes, Reset Position, which brings the window back to its first place, and Refresh.
+
+## Every permission
+
+None is needed to start. Each is asked for when you use what needs it. Settings → Permissions shows which are on, except for control of Messages and notifications, which are only in System Settings.
+
+| Permission | What it is for | Without it |
+|---|---|---|
+| Full Disk Access | Reading Messages and the call history | Those two panels stay empty; calling still works |
+| Contacts | Names in Messages and Calls | Numbers and addresses instead of names |
+| Control of Messages | Sending texts and files | You can only read |
+| Accessibility | Reacting to and editing texts; muting, hanging up and FaceTime's picture in the Calls panel | Those don't work |
+| Screen Recording | FaceTime's picture in the Calls tab, which is off at first | The video stays in FaceTime |
+| Location | Weather where you are, and your place in Maps. Waze asks for it by name | You look up a city |
+| Photos | The Photos panel | It stays empty |
+| Notifications | Mac alerts | Notices are only under the bell |
+| Pasting from other apps | The Clipboard panel's history, if macOS asks for it | Nothing is recorded |
+
+What you run in the Terminal, Claude and VS Code panels doesn't get these permissions. macOS asks for those programs by their own name.
 
 ## Notifications
 

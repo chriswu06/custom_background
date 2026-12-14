@@ -96,7 +96,7 @@ struct EventBlockView: View {
             .font(.caption2.weight(note.isDue ? .bold : .medium)).lineLimit(1)
             .contentShape(.rect)
             .onTapGesture { if let route = leaveBy?.route(to: event) { leaveBy?.openRoute(route) } }
-            .help("Show the route in Google Maps")
+            .help("Show the route")
             .accessibilityLabel("\(note.time(in: store.geometry)), \(note.way)")
             .accessibilityAddTraits(.isLink)
     }
