@@ -35,6 +35,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
         // Filled in below: they need the finished controller.
         var showTranslucent: () -> Void = {}
+        var show: (PanelID) -> Void = { _ in }
         var select: (PanelID) -> Void = { _ in }
         var showCalendar: (Date) -> Void = { _ in }
         var showCode: (String?) -> Void = { _ in }
@@ -44,7 +45,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         let calendarView = NSHostingView(rootView: calendar(state))
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
-                         context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() },
+                         context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
                                                showCode: { showCode($0) },
                                                notify: { notify($0) }),
@@ -56,6 +57,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             guard let self, visibility == .front else { return }
             visibility = .translucent
         }
+        show = { [weak self] in self?.open($0) }
         select = { [weak self] in self?.host.select($0) }
         showCalendar = { [weak self] date in
             self?.store?.show(weekOf: date)

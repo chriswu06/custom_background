@@ -43,7 +43,7 @@ Settings → Appearance changes or removes them.
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
 | Messages | Reads your conversations, sends texts, reacts and edits through the Messages app | Full Disk Access; Contacts, for names; control of Messages, asked for with the first text you send; and Accessibility for reactions and edits |
-| Calls | Recent and missed calls, and starting one through Phone or FaceTime | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
+| Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
@@ -83,7 +83,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   is kept like any other text. Pause and Clear All are in the panel.
 - The Messages panel reads what the Messages app keeps on this Mac. It changes nothing there and keeps no copy, so a text you read in
   Underlay stays unread in Messages. Names from your contacts are only held in memory.
-- The Calls panel reads the call history of this Mac in the same way. Underlay doesn't make, hear or record calls itself.
+- The Calls panel reads the call history of this Mac in the same way. Underlay doesn't make, hear or record calls itself. For the state of a
+  call you started, it looks at whether FaceTime or Phone uses the sound, not at what is said.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 

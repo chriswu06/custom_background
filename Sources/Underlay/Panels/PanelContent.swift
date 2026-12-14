@@ -81,6 +81,8 @@ struct PanelContext {
     let isDemo: Bool
     /// Leaves Front, so that an app the panel just opened is in view.
     let showTranslucent: () -> Void
+    /// Goes to Front on this panel.
+    let show: (PanelID) -> Void
     /// Opens this panel's own settings.
     let openSettings: (PanelID) -> Void
     /// Goes to the calendar, on the week of this day.

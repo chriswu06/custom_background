@@ -427,7 +427,16 @@ Recent and missed calls, and starting one.
 - **Starting a call:** one click on a call, or on a person or number typed in the search field †. Underlay hands a
   `facetime:`, `facetime-audio:` or `tel:` link to macOS, which opens FaceTime, or on macOS 26 the Phone app for audio and phone
   calls. Phone calls go through the user's iPhone and need "Calls on Other Devices" to be on there. macOS may ask for
-  confirmation before it dials; that is not up to Underlay and is checked in the trial.
+  confirmation before it dials; that is not up to Underlay. FaceTime does ask (macOS 26.6).
+- **The window of the call** (asked for 2026-12-13): FaceTime or Phone is in view only until the user has confirmed. Once the call is placed
+  it is hidden and Underlay is back in front. FaceTime shows itself again when someone answers, so it is hidden again until 5 seconds after
+  that. "Show Window" brings it back, for the picture.
+- **State:** calling, connected with its length, ended. macOS tells Mac apps nothing about calls, so this is judged by which of Apple's
+  programs use the sound: FaceTime itself while it rings, `avconferenced` while people talk. Only that is asked for, never the sound. It needs
+  macOS 14.2. One real FaceTime video call was measured; phone and audio calls are not checked yet. Only calls started here are followed.
+- **Mute and hang up** press FaceTime's own buttons or menu commands through Accessibility, and are offered only while they are found. Its
+  window removes the buttons after a few seconds, so hanging up is mostly possible only in the window or in macOS's call banner. Whether the
+  menu command for muting works while the window is hidden is not checked yet. It is found by its English name.
 - Underlay doesn't answer, carry, record or delete calls.
 - **Missed calls** are a notification kind of their own.
 

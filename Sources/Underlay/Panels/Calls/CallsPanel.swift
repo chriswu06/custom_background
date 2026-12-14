@@ -14,11 +14,13 @@ final class CallsPanel: PanelContent {
     init(context: PanelContext) {
         contacts = ContactsBook.shared(isDemo: context.isDemo)
         let source: any CallsSource = context.isDemo ? DemoCalls(now: .now) : CallsFile()
-        model = CallsModel(source: source) { url in
+        model = CallsModel(source: source) { url, title, kind in
             // The demo calls nobody.
             guard !context.isDemo else { return true }
             guard NSWorkspace.shared.open(url) else { return false }
+            // FaceTime may ask before it calls, so it has to be in view until then.
             context.showTranslucent()
+            CallMonitor.shared.follow(title, kind) { context.show(.calls) }
             return true
         }
         let hosting = NSHostingView(rootView: CallsView(model: model, contacts: contacts, search: search, context: context))

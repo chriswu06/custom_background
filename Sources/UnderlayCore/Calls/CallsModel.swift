@@ -24,7 +24,7 @@ public final class CallsModel {
     public private(set) var problem: String?
 
     @ObservationIgnored private let source: any CallsSource
-    @ObservationIgnored private let dial: (URL) -> Bool
+    @ObservationIgnored private let dial: (URL, String, Call.Kind) -> Bool
     @ObservationIgnored private let pause: Duration
     @ObservationIgnored private var version: Int?
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -33,7 +33,7 @@ public final class CallsModel {
     private static let peopleLimit = 8
 
     /// `dial` hands a link to macOS and says whether an app took it.
-    public init(source: any CallsSource, pause: Duration = .seconds(1), dial: @escaping (URL) -> Bool) {
+    public init(source: any CallsSource, pause: Duration = .seconds(1), dial: @escaping (URL, _ title: String, Call.Kind) -> Bool) {
         self.source = source
         self.pause = pause
         self.dial = dial
@@ -102,7 +102,7 @@ public final class CallsModel {
 
     public func call(_ address: String, _ kind: Call.Kind) {
         guard let url = CallLink.url(kind, address) else { return }
-        problem = dial(url) ? nil : "No app on this Mac can start this call."
+        problem = dial(url, names.title(for: address), kind) ? nil : "No app on this Mac can start this call."
     }
 
     public func dismissProblem() { problem = nil }

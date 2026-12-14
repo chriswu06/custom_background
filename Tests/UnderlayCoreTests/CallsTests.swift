@@ -32,7 +32,7 @@ private final class FakeCalls: @unchecked Sendable {
 @MainActor @Suite struct CallsTests {
     private let lab = FakeCalls()
 
-    private func model(_ dial: @escaping (URL) -> Bool = { _ in Issue.record("dialed"); return false }) async -> CallsModel {
+    private func model(_ dial: @escaping (URL, String, Call.Kind) -> Bool = { _, _, _ in Issue.record("dialed"); return false }) async -> CallsModel {
         let model = CallsModel(source: lab.source, dial: dial)
         await model.look()
         return model
@@ -112,14 +112,16 @@ private final class FakeCalls: @unchecked Sendable {
     func faceTimeLinks(address: String, link: String?) { #expect(CallLink.url(.faceTimeVideo, address)?.absoluteString == link) }
 
     @Test func calling() async {
-        var dialed: [String] = []
-        let model = await model { dialed.append($0.absoluteString); return dialed.count == 1 }
+        var dialed: [String] = [], told: [String] = []
+        let model = await model { dialed.append($0.absoluteString); told.append("\($1) \($2)"); return dialed.count == 1 }
+        model.names = ContactNames([.init(name: "Sam Reed", addresses: [sam])])
         model.call(sam, .phone)
         #expect(dialed == ["tel:\(sam)"] && model.problem == nil)
         model.call(lena, .phone) // can't be
         #expect(dialed.count == 1)
         model.call(lena, .faceTimeAudio)
         #expect(dialed.last == "facetime-audio:\(lena)" && model.problem != nil)
+        #expect(told == ["Sam Reed phone", "\(lena) faceTimeAudio"])
         #expect(CallsModel.kinds(sam).count == 3 && CallsModel.kinds(lena) == [.faceTimeAudio, .faceTimeVideo] && CallsModel.kinds("sam").isEmpty)
     }
 }
