@@ -59,6 +59,7 @@ struct CallsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
+        .inColumn()
     }
 
     @ViewBuilder private var state: some View {
@@ -107,6 +108,7 @@ struct CallsView: View {
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 12)
+            .inColumn()
         }
         .overlay {
             if groups.isEmpty, people.isEmpty {

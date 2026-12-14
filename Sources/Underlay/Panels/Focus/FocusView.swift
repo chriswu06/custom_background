@@ -9,7 +9,7 @@ struct FocusView: View {
 
     private var timer: FocusTimer { model.timer }
     private var isWork: Bool { timer.phase == .work }
-    private var color: Color { isWork ? .accentColor : .green }
+    private var color: Color { isWork ? .accentColor : .mint }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,51 +19,63 @@ struct FocusView: View {
                     .accessibilityLabel("Focus timer settings")
             }
             GeometryReader { space in
-                let side = min(max(min(space.size.height - 190, space.size.width * 0.6), 120), 380)
-                VStack(spacing: 18) {
-                    clock(side: side)
-                    dots
-                    // They keep their room, so that the ring stays where it is in the background.
-                    buttons.opacity(overlay.isInteractive ? 1 : 0)
-                    Text(note).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2)
-                        .frame(height: 36, alignment: .top)
+                let side = min(max(min(space.size.height - 250, space.size.width * 0.55), 130), 340)
+                TimelineView(schedule) { context in
+                    let left = timer.left(at: context.date, model.plan)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        ring(left: left, side: side)
+                        rounds(left: left).padding(.top, side * 0.1)
+                        // They keep their room, so that the ring stays where it is in the background.
+                        buttons.padding(.top, side * 0.1).opacity(overlay.isInteractive ? 1 : 0)
+                        Group { if timer == FocusTimer() { lengths } else { Text(note) } }
+                            .font(.callout).foregroundStyle(.secondary).frame(height: 30).padding(.top, 14)
+                            .opacity(overlay.isInteractive || timer != FocusTimer() ? 1 : 0)
+                        Spacer(minLength: 0)
+                        today.padding(.bottom, 18)
+                    }
+                    .frame(width: space.size.width, height: space.size.height)
                 }
-                .padding(.horizontal, PanelMetrics.sidePadding)
-                .frame(width: space.size.width, height: space.size.height)
             }
         }
+        .animation(.smooth(duration: 0.35), value: timer.phase)
+    }
+
+    /// On the second, so that the numbers change evenly, and only while there is something to see.
+    private var schedule: PeriodicTimelineSchedule {
+        guard case .running(let until) = timer.run, state.isShown else { return .periodic(from: .now, by: 3600) }
+        return .periodic(from: until.addingTimeInterval(-timer.left(at: .now, model.plan).rounded(.up)), by: 1)
     }
 
     // MARK: The ring
 
-    @ViewBuilder private func clock(side: CGFloat) -> some View {
-        if case .running(let until) = timer.run, state.isShown {
-            // On the second, so that the numbers change evenly.
-            TimelineView(.periodic(from: until.addingTimeInterval(-timer.left(at: .now, model.plan).rounded(.up)), by: 1)) { context in
-                ring(left: timer.left(at: context.date, model.plan), side: side)
-            }
-        } else {
-            ring(left: timer.left(at: .now, model.plan), side: side)
-        }
+    private func progress(_ left: TimeInterval) -> Double {
+        let length = timer.length(model.plan)
+        return length > 0 ? min(max(1 - left / length, 0), 1) : 0
     }
 
     private func ring(left: TimeInterval, side: CGFloat) -> some View {
-        let width = side * 0.045, length = timer.length(model.plan)
+        let width = side * 0.06, done = progress(left)
         return ZStack {
-            Circle().stroke(.primary.opacity(0.1), lineWidth: width)
-            Circle().trim(from: 0, to: length > 0 ? min(left / length, 1) : 0)
+            Circle().fill(RadialGradient(colors: [color.opacity(timer.isRunning ? 0.22 : 0.08), .clear], center: .center, startRadius: side * 0.1, endRadius: side * 0.62))
+                .padding(-side * 0.12)
+            Circle().stroke(.primary.opacity(0.09), lineWidth: width)
+            // What is left, so that the ring empties.
+            Circle().trim(from: done, to: 1)
                 .stroke(color.gradient, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .opacity(timer.isRunning ? 1 : 0.5)
-            VStack(spacing: side * 0.02) {
-                Text(Self.time(left)).font(.system(size: side * 0.24, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(title).font(.system(size: max(side * 0.055, 12), weight: .medium)).foregroundStyle(.secondary)
+                .opacity(timer.isRunning || timer.run == .waiting ? 1 : 0.45)
+            VStack(spacing: side * 0.015) {
+                Label(phase.title, systemImage: phase.symbol).font(.system(size: max(side * 0.052, 12), weight: .semibold)).foregroundStyle(color)
+                Text(Self.time(left)).font(.system(size: side * 0.25, weight: .medium, design: .rounded)).monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                Text(detail).font(.system(size: max(side * 0.05, 11))).foregroundStyle(.secondary)
             }
         }
         .padding(width / 2)
         .frame(width: side, height: side)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
+        .accessibilityLabel("\(phase.title), \(detail)")
         .accessibilityValue(Duration.seconds(left.rounded(.up)).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)) + " left")
     }
 
@@ -72,45 +84,76 @@ struct FocusView: View {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
-    private var title: String {
-        if case .paused = timer.run { return "Paused" }
-        return switch timer.phase {
-        case .work: "Round \(timer.rounds + 1) of \(max(model.plan.cycle, timer.rounds + 1))"
-        case .shortBreak: "Break"
-        case .longBreak: "Long break"
+    private var phase: (title: String, symbol: String) {
+        switch timer.phase {
+        case .work: ("Focus", "scope")
+        case .shortBreak: ("Break", "cup.and.saucer.fill")
+        case .longBreak: ("Long break", "figure.walk")
         }
     }
 
-    private var dots: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<max(model.plan.cycle, timer.rounds), id: \.self) { index in
-                let isDone = index < timer.rounds
-                Circle().fill(isDone ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.12)))
-                    .overlay { if index == timer.rounds, isWork { Circle().strokeBorder(Color.accentColor, lineWidth: 1.5) } }
-                    .frame(width: 9, height: 9)
-            }
+    private var detail: String {
+        switch timer.run {
+        case .paused: "Paused"
+        case .running(let until): "until \(until.formatted(AppSettings().geometry.dateStyle.hour().minute()))"
+        case .waiting: isWork ? "Ready" : "Time for a break"
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(timer.rounds) of \(model.plan.cycle) rounds done")
+    }
+
+    // MARK: The rounds
+
+    /// One bar for each round until the long break. The one that runs fills up.
+    private func rounds(left: TimeInterval) -> some View {
+        let count = max(model.plan.cycle, timer.rounds), current = min(timer.rounds + 1, count)
+        return VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(0..<count, id: \.self) { index in
+                    let part = index < timer.rounds ? 1 : index == timer.rounds && isWork ? progress(left) : 0
+                    Capsule().fill(.primary.opacity(0.12))
+                        .overlay(alignment: .leading) { GeometryReader { Capsule().fill(Color.accentColor).frame(width: $0.size.width * part) } }
+                        .clipShape(.capsule)
+                        .frame(width: 46, height: 6)
+                }
+            }
+            Text(isWork ? "Round \(current) of \(count)" : timer.phase == .longBreak ? "All \(count) rounds done" : "\(timer.rounds) of \(count) rounds done")
+                .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Controls
 
     private var buttons: some View {
-        HStack(spacing: 10) {
-            Button("End") { model.end() }
-                .disabled(timer == FocusTimer())
-                .help("Back to the first round")
+        HStack(spacing: 26) {
+            side("stop.fill", "End", "Back to the first round", action: model.end).disabled(timer == FocusTimer())
             Button(action: model.toggle) {
-                Label(main.title, systemImage: main.symbol).frame(minWidth: 84)
+                Image(systemName: main.symbol).font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 68, height: 68)
+                    .background(color.gradient, in: .circle)
+                    .shadow(color: color.opacity(0.35), radius: 10, y: 4)
+                    .contentShape(.circle)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(color)
+            .buttonStyle(.plain)
             .help("\(main.title) (Space)")
-            Button("Skip") { model.skip() }
-                .help(isWork ? "Go to the break" : "Go to the next round")
+            .accessibilityLabel(main.title)
+            side("forward.end.fill", "Skip", isWork ? "Go to the break" : "Go to the next round", action: model.skip)
         }
-        .controlSize(.large)
+    }
+
+    private func side(_ symbol: String, _ title: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 44, height: 44).background(.primary.opacity(0.08), in: .circle)
+                Text(title).font(.caption).foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(title)
+        // The round buttons are on one line.
+        .padding(.top, 18)
     }
 
     private var main: (title: String, symbol: String) {
@@ -121,10 +164,35 @@ struct FocusView: View {
         }
     }
 
-    private var note: String {
+    /// How long a round is, before the first one starts.
+    private var lengths: some View {
+        HStack(spacing: 6) {
+            ForEach([15, 25, 45, 60], id: \.self) { minutes in
+                let isOn = model.plan.work == minutes
+                Button { model.plan.work = minutes } label: {
+                    Text("\(minutes) min").monospacedDigit().fontWeight(isOn ? .semibold : .regular).foregroundStyle(isOn ? .primary : .secondary)
+                        .padding(.horizontal, 11).padding(.vertical, 5)
+                        .background(.primary.opacity(isOn ? 0.14 : 0.05), in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+    }
+
+    private var note: String { isWork && timer.isRunning ? "Badges and alerts are hidden until the break" : "" }
+
+    private var today: some View {
         let today = model.today
-        let done = today.rounds == 0 ? "No rounds finished today yet"
-            : "Today: \(today.rounds == 1 ? "1 round" : "\(today.rounds) rounds"), \(FocusModel.minutes(today.minutes))"
-        return isWork && timer.isRunning ? done + "\nBadges and alerts are hidden until the break" : done
+        return HStack(spacing: 18) {
+            Text("Today").foregroundStyle(.secondary)
+            Label(today.rounds == 1 ? "1 round" : "\(today.rounds) rounds", systemImage: "checkmark.circle")
+            Label("\(today.minutes) min", systemImage: "clock")
+        }
+        .font(.callout)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.primary.opacity(0.05), in: .capsule)
+        .accessibilityElement(children: .combine)
     }
 }

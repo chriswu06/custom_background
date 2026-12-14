@@ -228,11 +228,13 @@ Asked for 2026-12-13 as "Google Workspace": recent Docs, Sheets, Slides and Driv
 Asked for 2026-12-13: the Google Maps website in a tab, signed in so that saved places show, and leave-by notes on events that have a place. What is
 marked † is the builder's choice.
 
-- **Maps** is Google's own page, built like Drive. It shares the Google sign-in with Gmail and Drive. Pages outside Google Maps open in the browser.
+- **Maps** is Waze's own page since 2026-12-14, as asked for, with its own cookies †. It was Google Maps before. Pages outside Waze's map open in the browser.
+- **Location:** macOS gives web pages inside other apps no location, so Underlay asks macOS itself and answers the page †: only the main page of www.waze.com, and only once
+  the user has allowed it.
 - **The note** stands under the time of an event: "Leave by 2:15 PM · 18 min drive". In a narrow column it is shortened, down to the time alone; on an
   event of one line it shows only if it fits. From that time on it says "Leave now" in bold, until the event starts †. The event's details show the same with both
   addresses, so that a mistaken place is seen.
-- **A click** on the note opens the route in the Maps tab, or in the browser if that tab is off. A click elsewhere on the event opens its details as before.
+- **A click** on the note opens the route: a drive in the Maps tab, or in the browser if that tab is off. Waze only knows driving, so a walk or public transit opens in Apple Maps †. A click elsewhere on the event opens its details as before.
 - **Off until an address is chosen** † in Settings → Panels → Calendar, which is also where to choose driving, walking or transit. The ways always start
   at that address. So Underlay needs no location permission, and no place goes to Apple before the user agrees. The details of an event with a place lead there.
 - **Which events** †: those on screen that start in the next 24 hours, have a time and a place, and weren't declined. Web addresses and names of video calls
@@ -529,8 +531,10 @@ Asked for 2026-12-13: today and the next few days at a glance. What is marked �
 
 - **Source:** [Open-Meteo](https://open-meteo.com) †. It needs no account or key and is free for apps without ads or subscriptions (checked 2026-12-13: at most
   10,000 requests a day per address, and a visible link to it). Apple's own weather service needs a paid developer signature.
-- **Place:** a city the user looks up †, so macOS has no location permission to ask for. Open-Meteo gets the typed name, then the city's position to two
-  decimals, and, as with every request, the Mac's internet address. Its server logs, which can hold positions, are deleted after 90 days. Nothing is sent before the user looks up a city.
+- **Place:** where the Mac is, asked for 2026-12-14, after one click on "Use My Location" †, or a city the user looks up. Apple looks up the name of the place. Open-Meteo gets the typed
+  name or the position to two decimals, about a kilometer, and, as with every request, the Mac's internet address; no more than that is saved either. Its server logs, which can hold
+  positions, are deleted after 90 days. Nothing is sent before the user chooses one of the two.
+- **The credit stays:** Open-Meteo's licence (CC BY 4.0) says "You must include a link next to any location Open-Meteo data are displayed" (checked 2026-12-14).
 - **The tab:** now (temperature, what it feels like, wind, humidity), the next 24 hours, and seven days with their lowest and highest temperatures and the
   chance of rain. Times are the place's own. Units follow System Settings → Language & Region †.
 - **Fresh:** every 30 minutes while it is on screen †. If that fails, the last forecast stays with its time and the reason.
@@ -546,8 +550,9 @@ Asked for 2026-12-13: my pull requests, issues and build checks. What is marked 
   their checks pass), builds †, and open issues the user opened or is assigned to. Builds are the latest commit on the main branch of the repositories pushed to last,
   if it has checks; failed ones come first.
 - **Only reading:** Underlay changes nothing on GitHub.
-- **A click** opens the page in the user's browser †, which is signed in for private repositories; a right-click offers the Browser tab.
-- **Fresh:** every two minutes while it is on screen †, with one request. If that fails, the last answer stays, with the reason.
+- **The whole website** is the second part of the tab, asked for 2026-12-14, like Claude Duet. It has its own sign-in, apart from `gh` †.
+- **A click** in the overview opens the page in that second part †; a right-click offers the user's browser.
+- **Fresh:** every two minutes while it is on screen †, with one request. One that fails is asked again after 15 seconds †; then the last answer stays, with the reason.
 
 ### Quick Capture
 
@@ -567,11 +572,13 @@ Asked for 2026-12-13: a shortcut to jot down a note or a task from anywhere. Wha
 Asked for 2026-12-13: a few daily ones, with ticks and streaks. What is marked † is the builder's choice.
 
 - **A row per habit:** a circle to tick for today, the name, the days before †, and the streak. A day that was forgotten can be ticked later in its row †. In a wide window
-  there are 14 days, else 7.
+  there are 14 days, else 7. The weekdays have two letters, and each day its date.
+- **History**, asked for 2026-12-14: the arrow of a row opens a year, with a column for each week †, and how many days it was done, the longest streak, and the share of all days since the
+  first one †. The years before can be leafed through.
 - **Streak:** the days in a row up to today. Until today is ticked, it counts up to yesterday, so that it doesn't look lost in the morning †.
 - **Keys:** 1 to 8 tick a habit for today †. Return starts a new one.
 - **Changing:** a right-click renames, moves or deletes. Deleting can be undone until the tab is left †.
-- **No reminders** and no statistics beyond the streak and the longest one †. It isn't a calm tab: habits can be private.
+- **No reminders** †. It isn't a calm tab: habits can be private.
 - **Data:** `~/Library/Application Support/Underlay/habits.json`, only on this Mac. If that file can't be read, it is left alone, and nothing can be ticked until it is repaired or gone.
 
 ### Screen Time
@@ -588,13 +595,15 @@ Asked for 2026-12-13: time per app today. What is marked † is the builder's ch
 ### News
 
 Asked for 2026-12-13: a small, short list of top headlines from sources the user picks, refreshed a few times a day, without endless scrolling. A click opens the
-story in the Browser tab. It is hidden during the work rounds of the focus timer. What is marked † is the builder's choice.
+story. It is hidden during the work rounds of the focus timer. Changed 2026-12-14, as asked for: topics, a longer list, and stories that open in the tab. What is marked † is the
+builder's choice.
 
 - **Sources** are news feeds (RSS, RDF or Atom). Twelve known ones are offered †, and any other can be added by its address, or by the address of a web page that
-  names its feed †. At most six at a time †. Until the user picks one, nothing is loaded.
-- **The list:** at most 15 headlines altogether †, in each source's own order, grouped by source: fewer per source, the more sources there are. Titles and times only, no pictures.
+  names its feed †. Until the user picks something, nothing is loaded.
+- **Topics:** ten †, such as World, Technology and Science, each with two to four sources whose stories are mixed. Up to twelve topics and sources together †.
+- **The list:** "All" shows a few headlines of each topic and source, fewer the more there are †; "More", or its name at the top, shows all of one. Titles, sources and times only, no pictures.
 - **Fresh:** every four hours †, only while the tab is on screen, or with the reload button. If a source doesn't answer, its last headlines stay, with the reason.
-- **Opening:** in the Browser tab; a right-click offers the user's own browser.
+- **Opening:** in the News tab itself, with "Headlines" to go back; also ⌘[ and Esc †. A right-click offers the user's own browser.
 - **During a work round** its icon leaves the row and the arrow keys skip it. Where it is still chosen, such as on the wheel, it says that it is back in the break, and it
   loads nothing. The wheel keeps its place.
 - **Data:** the chosen sources are in Underlay's settings. Each source's server sees a request from this Mac, as from any feed reader.
@@ -605,7 +614,8 @@ Asked for 2026-12-13: work and break rounds, and a separate **Focus** state duri
 
 - **Rounds:** 25 minutes of work, 5 of break, and 15 after every fourth round †. All four numbers can be changed in Settings → Panels.
 - **The tab** shows a ring with the time left, the round, and buttons to start, pause, skip and end. Space starts and pauses †. Below it, the
-  rounds and minutes of today; nothing older is kept †.
+  rounds and minutes of today; nothing older is kept †. One bar for each round fills up †, and before the first one its length can be chosen there †.
+- **Skip** counts the round, so that it goes on to the next one.
 - **Going on by itself:** a break starts when the work ends, but the next round waits for a click †. Both can be changed. If the Mac slept past
   the end, nothing starts by itself †.
 - **Focus state:** while a work round runs, the badges on the tabs and the bell are hidden, no Mac alert appears, and News is hidden too. Notices

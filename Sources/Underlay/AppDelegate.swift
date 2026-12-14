@@ -35,7 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry,
                                       tasks: tasks)
             if let snapshotPath {
-                Task { await Snapshot.write(store: store, to: snapshotPath) }
+                let arguments = CommandLine.arguments
+                let panel = arguments.firstIndex(of: "--panel").flatMap { arguments.dropFirst($0 + 1).first }.flatMap(PanelID.init)
+                Task { if let panel { await Snapshot.write(panel, to: snapshotPath) } else { await Snapshot.write(store: store, to: snapshotPath) } }
                 return
             }
             startOverlay { overlay in

@@ -25,6 +25,7 @@ Nothing is asked until you use the part that needs it. **Settings → Permission
 | Gmail, Slack | Signing in on their own page in the tab | Settings → Panels signs out again |
 | Photos | Photos | Choose "Show My Photos…" |
 | Clipboard | Usually nothing | Choose "Start" |
+| Weather where you are, and Maps | Location | Choose "Use My Location" in Weather, or the location button in Maps |
 | Alerts | Notifications | macOS asks with the first one |
 | Spotify | Your own Client ID, and Premium | Settings → Panels → Spotify lists the steps |
 | Claude, VS Code | The tools themselves | [README](../README.md#panels) |

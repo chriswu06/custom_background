@@ -88,20 +88,46 @@ import Testing
         }
     }
 
-    @Test func mapsKeepsItsOwnPagesOnly() {
-        let map = "https://www.google.com/maps/@52.5,13.4,12z"
-        for url in [map, "https://www.google.com/maps", "https://www.google.com/maps/dir/?api=1&destination=Pier+4", "https://maps.google.com/?q=pier"] {
+    @Test func mapsIsWazeAndKeepsItsOwnPagesOnly() {
+        let map = "https://www.waze.com/live-map"
+        for url in [map, "https://www.waze.com/live-map/directions?to=ll.52.5%2C13.4", "https://www.waze.com/en/live-map", "https://www.waze.com/de/live-map/directions", "https://www.waze.com/ul?ll=1%2C2"] {
             #expect(WebSite.maps.isApp(URL(string: url)!), "\(url)")
             #expect(decide(.maps, url, from: map, newWindow: true) == .load)
         }
-        #expect(decide(.maps, "https://accounts.google.com/ServiceLogin", from: map) == .load)
-        #expect(decide(.maps, "https://consent.google.com/m?continue=x", from: nil) == .load)
-        for link in ["https://www.google.com/search?q=pier", "https://example.com/", "https://www.google.com/mapsx"] {
+        for link in ["https://www.waze.com/about", "https://example.com/", "https://www.waze.com.example.com/live-map", "http://www.waze.com/live-map"] {
             #expect(decide(.maps, link, from: map, newWindow: true) == outside(link), "\(link)")
         }
-        let route = googleMapsRoute(from: "Pier 4, Harbor Town", to: "Café & Bar, 1 Main St +2", by: .walking)
-        #expect(route.absoluteString == "https://www.google.com/maps/dir/?api=1&origin=Pier%204,%20Harbor%20Town&destination=Caf%C3%A9%20%26%20Bar,%201%20Main%20St%20%2B2&travelmode=walking")
-        #expect(WebSite.maps.isApp(route))
+    }
+
+    @Test func allOfGitHubStaysInItsTab() {
+        let home = "https://github.com/"
+        for url in [home, "https://github.com/ann/harbor/pull/4", "https://gist.github.com/ann/1", "https://github.com/notifications"] {
+            #expect(WebSite.github.isApp(URL(string: url)!), "\(url)")
+            #expect(decide(.github, url, from: home, newWindow: true) == .load)
+        }
+        #expect(!WebSite.github.isApp(URL(string: "https://github.com/login")!))
+        #expect(decide(.github, "https://github.com/login", from: home) == .load)
+        #expect(decide(.github, "https://ann.github.io/", from: home) == outside("https://ann.github.io/"))
+    }
+
+    @Test func onlyTheMapMayAskWhereTheMacIs() {
+        #expect(WebSite.maps.mayAskForLocation(scheme: "https", host: "www.waze.com"))
+        for (scheme, host) in [("http", "www.waze.com"), ("https", "waze.com.example.com"), ("https", "accounts.google.com"), ("https", "")] {
+            #expect(!WebSite.maps.mayAskForLocation(scheme: scheme, host: host))
+        }
+        #expect(!WebSite.gmail.mayAskForLocation(scheme: "https", host: "mail.google.com"))
+    }
+
+    @Test func routesByCarAreWazesAndOthersAreAppleMaps() {
+        let start = TravelPlace(name: "Home", address: "1 Quay St", latitude: 52.5163, longitude: 13.3777)
+        let end = TravelPlace(name: "Café & Bar", address: "1 Main St +2", latitude: -33.9, longitude: 18.4)
+        let drive = travelRoute(from: start, to: end, by: .driving)
+        #expect(drive.absoluteString == "https://www.waze.com/live-map/directions?from=ll.52.5163%2C13.3777&to=ll.-33.9%2C18.4")
+        #expect(WebSite.maps.isApp(drive))
+        let walk = travelRoute(from: start, to: end, by: .walking)
+        #expect(walk.absoluteString == "https://maps.apple.com/?saddr=Home%2C%201%20Quay%20St&daddr=Caf%C3%A9%20%26%20Bar%2C%201%20Main%20St%20%2B2&dirflg=w")
+        #expect(travelRoute(from: start, to: end, by: .transit).absoluteString.hasSuffix("&dirflg=r"))
+        #expect(!WebSite.maps.isApp(walk))
     }
 
     @Test func otherKindsOfLink() {

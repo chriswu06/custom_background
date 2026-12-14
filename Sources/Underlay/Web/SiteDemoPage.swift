@@ -21,6 +21,7 @@ struct SiteDemoPage: NSViewRepresentable {
         case .drive: Self.files
         case .claude: Self.duet
         case .maps: Self.map
+        case .github: Self.repository
         default: Self.chat
         }
     }
@@ -60,6 +61,11 @@ struct SiteDemoPage: NSViewRepresentable {
         <div class="row"><div>Presentation</div><div>Ferry board, first look <i>Opened by you</i></div><span>Dec 12</span></div>
         <div class="row"><div>PDF</div><div>Timetable winter.pdf <i>Uploaded by Sam Reed</i></div><span>Dec 11</span></div>
         <div class="row"><div>Form</div><div>Who brings what on Saturday? <i>Edited by you</i></div><span>Dec 9</span></div></main>
+        """
+
+    private static let repository = """
+        <nav><b>ann / harbor</b><div class="on">Code</div><div>Issues 3</div><div>Pull requests 1</div><div>Actions</div></nav>
+        <main><h3>harbor</h3><p>Tide tables for small boats</p><p>src · tests · README.md</p></main>
         """
 
     private static let map = """

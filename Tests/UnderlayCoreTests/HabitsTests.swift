@@ -42,6 +42,28 @@ import Testing
         #expect(model.longest(habit("2026-11-29", "2026-11-30", "2026-12-01", "2026-12-08", "2026-12-09")) == 3)
     }
 
+    @Test func aYearIsShownInWholeWeeks() {
+        let model = makeModel()
+        let weeks = model.weeks(of: 2026)
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        let days = weeks.flatMap(\.self).compactMap(\.self)
+        #expect(days.count == 365 && days.first == "2026-01-01" && days.last == "2026-12-31" && days == days.sorted())
+        // January 1 was a Thursday, and weeks start on Sunday here.
+        #expect(weeks[0] == [nil, nil, nil, nil, "2026-01-01", "2026-01-02", "2026-01-03"])
+        #expect(model.weeks(of: 2028).flatMap(\.self).compactMap(\.self).count == 366)
+    }
+
+    @Test func aYearIsSummedUp() {
+        let model = makeModel() // December 9, 2026
+        let old = habit("2025-12-31", "2026-01-01", "2026-12-08", "2026-12-09")
+        #expect(model.years(old) == 2025...2026)
+        #expect(model.years(habit()) == 2026...2026)
+        #expect(model.count(old, in: 2026) == 3 && model.count(old, in: 2025) == 1)
+        // Of the days since it was first done.
+        #expect(model.share(habit("2026-12-06", "2026-12-08", "2026-12-09")) == 0.75)
+        #expect(model.share(habit()) == nil)
+    }
+
     @Test func ticksAreSavedAndTakenBack() {
         let model = makeModel()
         model.add("  Read  ")

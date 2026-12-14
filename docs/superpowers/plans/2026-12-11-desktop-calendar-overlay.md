@@ -934,16 +934,16 @@ Asked for on 2026-12-13, in this order, all before the first release:
   - Looked at without a finding: Messages (reading and sending), clipboard, journal, rights of the files on disk, downloads (WebKit marks them, so Gatekeeper looks at them)
   - For the user to decide: the signing key on "Always Allow" or asking once per build
   - Still to check: calls, contacts, the notes format, the updater with the hardened runtime, the packages. Then the skill
-- [ ] Part 19b (asked for 2026-12-14, from using build 174; comes right after the open security fixes):
+- [x] Part 19b (asked for 2026-12-14, from using build 174; comes right after the open security fixes):
   - [x] Focus timer: Skip never counted the round, so it stayed at "Round 1 of 4"
-  - [ ] Focus timer: a better-looking tab
-  - [ ] Maps becomes Waze, also for the routes of the leave-by notes. The location works there, if the user allows it once
-  - [ ] Weather finds the place by itself. The credit stays: Open-Meteo's licence (CC BY 4.0) asks for a link next to the data
-  - [ ] News: articles open in the tab, with a way back; the choice of sources can always be reached; topics that mix several sources
-  - [ ] GitHub: the whole website as a second part of the tab, like Claude Duet; a question that fails is asked once more
-  - [ ] Habits: days that can be told apart (Tu and Th, Sa and Su), a long history, and a look over the design
+  - [x] Focus timer: a better-looking tab
+  - [x] Maps becomes Waze, also for the routes of the leave-by notes. The location works there, if the user allows it once
+  - [x] Weather finds the place by itself. The credit stays: Open-Meteo's licence (CC BY 4.0) asks for a link next to the data
+  - [x] News: articles open in the tab, with a way back; the choice of sources can always be reached; topics that mix several sources
+  - [x] GitHub: the whole website as a second part of the tab, like Claude Duet; a question that fails is asked once more
+  - [x] Habits: days that can be told apart (Tu and Th, Sa and Su), a long history, and a look over the design
   - [x] "Support Ending for Intel-based Apps": the app has no Intel-only part; local builds leave the Intel half of Sparkle out as well
-  - [ ] A pass over the look of all tabs, together, so that they match
+  - [x] A pass over the look of all tabs, together, so that they match
 - [ ] Part 20: an app icon. There is none yet, so macOS shows its placeholder. A few drafts in Underlay's frosted look, and the user picks one
 - [ ] Part 21 (asked for 2026-12-13): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
   all customizations and settings, every permission and what it is for, and one full list of every hotkey, including the ⌥⇥ tab wheel and the

@@ -13,6 +13,7 @@
     <key>SUFeedURL</key><string>https://github.com/chriswu06/custom_background/releases/latest/download/appcast.xml</string>
     <key>SUEnableAutomaticChecks</key><false/>
     <key>LSUIElement</key><true/>
+    <key>NSLocationUsageDescription</key><string>Underlay shows the weather where you are, and your place on the map.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Underlay shows your photos. It never changes or uploads them.</string>
     <key>NSContactsUsageDescription</key><string>Underlay shows names instead of phone numbers and email addresses. Your contacts stay on this Mac.</string>
     <key>NSAppleEventsUsageDescription</key><string>Underlay shows and controls Spotify, shows a photo in the Photos app, and sends the messages you write.</string>

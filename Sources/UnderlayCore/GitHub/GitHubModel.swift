@@ -43,6 +43,8 @@ public struct GitHubClient: Sendable {
 @MainActor @Observable
 public final class GitHubModel {
     private static let freshness: TimeInterval = 2 * 60
+    /// After a failure, such as right after the Mac woke up without a network.
+    private static let pause: TimeInterval = 15
 
     public private(set) var overview: GitHubOverview?
     public private(set) var problem: GitHubProblem?
@@ -60,7 +62,7 @@ public final class GitHubModel {
     /// Asks if the last time was a while ago, or `always`.
     public func refresh(always: Bool = false) async {
         guard !isLoading else { return }
-        if !always, let asked, now().timeIntervalSince(asked) < Self.freshness { return }
+        if !always, let asked, now().timeIntervalSince(asked) < (problem == nil ? Self.freshness : Self.pause) { return }
         isLoading = true
         defer { isLoading = false }
         asked = now()

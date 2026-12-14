@@ -131,6 +131,20 @@ private func answer(reviews: [String] = [], mine: [String] = [], assigned: [Stri
         #expect(box.loads == 3)
     }
 
+    @Test func afterAFailureItAsksAgainSoon() async {
+        let model = makeModel()
+        box.problem = .failed("offline")
+        await model.refresh()
+        #expect(box.loads == 1)
+        box.now += 14
+        await model.refresh()
+        #expect(box.loads == 1)
+        box.now += 2
+        box.problem = nil
+        await model.refresh()
+        #expect(box.loads == 2 && model.problem == nil && model.overview != nil)
+    }
+
     @Test func aFailureKeepsTheLastAnswerButASignOutDoesNot() async {
         let model = makeModel()
         await model.refresh()

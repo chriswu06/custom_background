@@ -51,7 +51,7 @@ import Testing
         #expect(!note.isDue)
         #expect(service.trips.map(\.arrival) == [event.start.dateTime!])
         let route = try #require(model.route(to: event))
-        #expect(route == googleMapsRoute(from: "Home, 1 Quay St, Harbor Town", to: "Café Pier, 4 Main St, Harbor Town", by: .driving))
+        #expect(route == travelRoute(from: model.start!, to: Self.cafe, by: .driving))
     }
 
     @Test func asksNothingWithoutAStart() async {

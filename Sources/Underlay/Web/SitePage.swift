@@ -34,6 +34,7 @@ final class SitePage: WebHost {
         // It counts what is unread while another panel is on screen.
         configuration.preferences.inactiveSchedulingPolicy = .none
         configuration.applicationNameForUserAgent = Self.browserName
+        PageLocation.add(to: configuration, for: site)
         // Pages lay themselves out even before the panel is shown.
         super.init(name: site.name, webView: WKWebView(frame: CGRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration))
         webView.navigationDelegate = self

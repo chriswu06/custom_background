@@ -53,16 +53,16 @@ Settings → Appearance changes or removes them.
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
-| Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail, Drive and Maps share the sign-in |
-| Maps | Google Maps' own web page, with the places you saved | Your Google account for saved places, signed in there |
+| Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail and Drive share the sign-in |
+| Maps | Waze's own web page, with the traffic and the way to a place | Your location if you want it, which macOS asks about once |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
-| Habits | A few daily things to tick, with the days before and streaks | – |
+| Habits | A few daily things to tick, with the days before, streaks, and a whole year of each behind its arrow | – |
 | Screen Time | How long each app was in front today | Choose "Start"; until then nothing is counted |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
-| GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues | GitHub's command line tool: `brew install gh`, then `gh auth login` |
+| GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues. Its second part is the whole GitHub website | For the overview, GitHub's command line tool: `brew install gh`, then `gh auth login`. For the website, signing in there |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
-| Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | A city, which you look up in the tab |
-| News | A few headlines from up to six sources, looked up every four hours; a click opens the story in the Browser tab. Hidden during the work rounds of Focus | The sources, which you choose in the tab |
+| Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | Your location, or a city which you look up in the tab |
+| News | Headlines by topic, each mixed from several sources, and from single sources, looked up every four hours; a click opens the story in the tab. Hidden during the work rounds of Focus | The topics and sources, which you choose in the tab |
 | Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
@@ -92,10 +92,10 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 
 - For the tab wheel Underlay counts how often you use each tab: two numbers per tab, only on this Mac.
 - Underlay has no server. It talks to Google, Spotify, LRCLIB, Open-Meteo and the news sources you choose directly, and only for the panels you use. Open-Meteo
-  gets the city you look up and no location from your Mac. The GitHub panel asks GitHub through its own tool, whose sign-in Underlay doesn't see. It asks GitHub for a newer
+  gets the city you look up or, if you allow it, where your Mac is to about a kilometer; Apple then looks up the name of that place. Waze gets your location only if you allow it. The GitHub panel asks GitHub through its own tool, whose sign-in Underlay doesn't see. It asks GitHub for a newer
   version only when you click Check for Updates….
 - When to leave for an event is off until you choose an address in Settings. Then Apple Maps gets that address and the places of your events in the next
-  24 hours, and Google Maps gets both addresses when you click a note.
+  24 hours. When you click a note, Waze gets both addresses for a drive, and Apple Maps for a walk or public transit.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.
 - Screen Time counts only after you choose "Start", and only while Underlay runs. It keeps the apps and their times of today and yesterday in

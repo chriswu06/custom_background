@@ -15,15 +15,17 @@ struct WeatherView: View {
                         .disabled(model.isLoading)
                         .help(model.loaded.map { "Ask again. Last: \(time($0, in: .current))" } ?? "Ask again")
                         .accessibilityLabel("Reload")
-                    Button { state.isChoosing.toggle() } label: { Image(systemName: "mappin.and.ellipse") }
-                        .help("Choose another city")
+                    Button { state.isChoosing.toggle() } label: { Image(systemName: model.followsMac ? "location.fill" : "mappin.and.ellipse") }
+                        .help(model.followsMac ? "This is where your Mac is. Choose another city" : "Choose another city, or your Mac’s place")
                         .accessibilityLabel("Choose another city")
                 }
             }
             if let problem = model.problem, overlay.isInteractive, model.forecast != nil {
                 PanelNoticeRow(text: "\(problem) This is the forecast of \(model.loaded.map { time($0, in: .current) } ?? "before").", dismiss: model.dismissProblem)
             }
-            if model.place == nil || (state.isChoosing && overlay.isInteractive) {
+            if model.place == nil, model.isLocating {
+                ProgressView("Looking where you are…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.place == nil || (state.isChoosing && overlay.isInteractive) {
                 CitySearch(model: model, state: state, isInteractive: overlay.isInteractive)
             } else if model.forecast != nil {
                 forecast
@@ -242,8 +244,17 @@ private struct CitySearch: View {
                     if state.isChoosing { Button("Cancel") { state.isChoosing = false } }
                 }
                 .frame(maxWidth: 380)
+                if !model.followsMac || model.locationProblem != nil {
+                    Button("Use My Location", systemImage: "location") {
+                        state.isChoosing = false
+                        Task { await model.followMac() }
+                    }
+                }
+                if let problem = model.locationProblem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
+                }
                 result
-                Text("The weather comes from Open-Meteo.com. It gets the name you type here, then the position of the city you choose, and no location from this Mac.")
+                Text("The weather comes from Open-Meteo.com. It gets the name you type here, and the place of the weather, to about a kilometer. With My Location, Apple looks up the name of the place.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
             }
         }

@@ -4,7 +4,7 @@ import Observation
 /// The weather at one place.
 @MainActor @Observable
 public final class WeatherModel {
-    private static let key = "weatherPlace"
+    private static let key = "weatherPlace", followsKey = "weatherFollowsMac"
     private static let freshness: TimeInterval = 30 * 60
     /// After a failure.
     private static let pause: TimeInterval = 2 * 60
@@ -22,6 +22,15 @@ public final class WeatherModel {
     public private(set) var isSearching = false
     public private(set) var searchProblem: String?
 
+    /// Whether the place is where this Mac is.
+    public private(set) var followsMac: Bool { didSet { defaults?.set(followsMac, forKey: Self.followsKey) } }
+    /// Why it isn't known where this Mac is.
+    public private(set) var locationProblem: String?
+    public private(set) var isLocating = false
+
+    /// Where this Mac is; nil if nothing can tell.
+    @ObservationIgnored private let locate: (@MainActor () async throws -> WeatherPlace)?
+    @ObservationIgnored private var located: Date?
     @ObservationIgnored private let client: WeatherClient
     @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private let now: () -> Date
@@ -29,7 +38,9 @@ public final class WeatherModel {
     @ObservationIgnored private var searches = 0
 
     /// `defaults` is nil for the demo, which saves nothing.
-    public init(client: WeatherClient, defaults: UserDefaults?, now: @escaping () -> Date = { .now }) {
+    public init(client: WeatherClient, defaults: UserDefaults?, locate: (@MainActor () async throws -> WeatherPlace)? = nil, now: @escaping () -> Date = { .now }) {
+        self.locate = locate
+        followsMac = locate != nil && defaults?.object(forKey: Self.followsKey) as? Bool ?? true
         self.client = client
         self.defaults = defaults
         self.now = now
@@ -54,6 +65,7 @@ public final class WeatherModel {
 
     /// Asks again if the forecast is old, or `always`.
     public func refresh(always: Bool = false) async {
+        await findMac(always: always)
         guard let place, !isLoading else { return }
         if !always {
             if let failed, now().timeIntervalSince(failed) < Self.pause { return }
@@ -97,10 +109,41 @@ public final class WeatherModel {
     }
 
     public func choose(_ place: WeatherPlace) async {
+        (followsMac, locationProblem) = (false, nil)
+        take(place)
+        await refresh()
+    }
+
+    /// Back to where this Mac is.
+    public func followMac() async {
+        guard locate != nil else { return }
+        (followsMac, located) = (true, nil)
+        await refresh()
+    }
+
+    private func findMac(always: Bool) async {
+        guard followsMac, let locate, !isLocating else { return }
+        if !always, let located, now().timeIntervalSince(located) < (locationProblem == nil ? Self.freshness : Self.pause) { return }
+        isLocating = true
+        defer { isLocating = false }
+        located = now()
+        do {
+            let place = try await locate()
+            // The user may have chosen a city meanwhile.
+            guard followsMac else { return }
+            locationProblem = nil
+            // A few streets further the weather is the same.
+            if let old = self.place, old.name == place.name, abs(old.latitude - place.latitude) < 0.05, abs(old.longitude - place.longitude) < 0.05 { return }
+            take(place)
+        } catch {
+            if followsMac { locationProblem = error.localizedDescription }
+        }
+    }
+
+    private func take(_ place: WeatherPlace) {
         self.place = place
         defaults?.set(try? JSONEncoder().encode(place), forKey: Self.key)
         (forecast, loaded, problem, failed, found) = (nil, nil, nil, nil, nil)
         isLoading = false
-        await refresh()
     }
 }

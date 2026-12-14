@@ -93,7 +93,7 @@ struct PanelContext {
     let showCode: (String?) -> Void
     /// Opens a web page in the Browser panel, or in the user's browser if the panel is turned off.
     let showPage: (URL) -> Void
-    /// Opens a page of Google Maps in the Maps panel, or in the user's browser if the panel is turned off.
+    /// Opens a route: in the Maps panel if it is one of Waze's and the panel is on, otherwise in the user's browser or Apple Maps.
     let showMap: (URL) -> Void
     /// Announces something, unless the user is looking at it.
     let notify: (Notice) -> Void

@@ -7,6 +7,10 @@ public struct WeatherPlace: Codable, Equatable, Sendable {
     let latitude: Double
     let longitude: Double
 
+    public init(name: String, region: String?, country: String?, latitude: Double, longitude: Double) {
+        (self.name, self.region, self.country, self.latitude, self.longitude) = (name, region, country, latitude, longitude)
+    }
+
     /// Tells places with the same name apart.
     public var details: String { [region, country].compactMap(\.self).filter { $0 != name }.joined(separator: ", ") }
 }

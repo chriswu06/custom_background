@@ -9,6 +9,9 @@ final class BrowserModel {
     /// Cookies and the like, apart from those of the other web panels.
     private static let store = UUID(uuidString: "7C1E5B90-2D4A-4F63-8E17-A95B3C60D2F8")!
 
+    /// The News tab's stories use it too.
+    static var dataStore: WKWebsiteDataStore { WKWebsiteDataStore(forIdentifier: store) }
+
     let isDemo: Bool
     private(set) var page: BrowserPage?
     private(set) var url: URL?

@@ -127,6 +127,69 @@ private let answer = """
         #expect(model.days.count == 1)
     }
 
+    // MARK: Where the Mac is
+
+    private struct NoLocation: LocalizedError { var errorDescription: String? { "Not allowed." } }
+
+    private final class Mac {
+        var place: WeatherPlace?, asked = 0
+        func locate() throws -> WeatherPlace {
+            asked += 1
+            guard let place else { throw NoLocation() }
+            return place
+        }
+    }
+
+    private func make(_ mac: Mac) -> WeatherModel {
+        WeatherModel(client: WeatherClient(transport: transport), defaults: suite, locate: { try mac.locate() }, now: { [clock] in clock.now })
+    }
+
+    @Test func thePlaceIsWhereTheMacIs() async {
+        let mac = Mac(), model = make(mac)
+        mac.place = berlin
+        transport.enqueue(answer)
+        await model.refresh()
+        #expect(model.followsMac && model.place == berlin && model.forecast != nil)
+        await model.refresh()
+        #expect(mac.asked == 1)
+        // A few streets further.
+        clock.now += 30 * 60
+        mac.place = WeatherPlace(name: "Berlin", region: nil, country: nil, latitude: 52.53, longitude: 13.42)
+        transport.enqueue(answer)
+        await model.refresh()
+        #expect(mac.asked == 2 && model.place == berlin)
+        clock.now += 30 * 60
+        let hamburg = WeatherPlace(name: "Hamburg", region: nil, country: nil, latitude: 53.55, longitude: 9.99)
+        mac.place = hamburg
+        transport.enqueue(answer)
+        await model.refresh()
+        #expect(model.place == hamburg && make(mac).place == hamburg)
+    }
+
+    @Test func aChosenCityStaysUntilTheUserWantsTheMacsPlaceAgain() async {
+        let mac = Mac(), model = make(mac)
+        mac.place = WeatherPlace(name: "Hamburg", region: nil, country: nil, latitude: 53.55, longitude: 9.99)
+        transport.enqueue(answer)
+        await model.choose(berlin)
+        #expect(!model.followsMac && mac.asked == 0 && !make(mac).followsMac)
+        transport.enqueue(answer)
+        await model.followMac()
+        #expect(model.followsMac && model.place?.name == "Hamburg")
+    }
+
+    @Test func withoutALocationTheLastPlaceStaysAndItSaysWhy() async {
+        let mac = Mac(), model = make(mac)
+        await model.refresh()
+        #expect(model.place == nil && model.locationProblem == "Not allowed." && transport.requests.isEmpty)
+        await model.refresh()
+        #expect(mac.asked == 1)
+        clock.now += 2 * 60
+        mac.place = berlin
+        transport.enqueue(answer)
+        await model.refresh()
+        #expect(model.place == berlin && model.locationProblem == nil)
+    }
+
     @Test func anOldForecastIsNotShown() async {
         transport.enqueue(answer)
         let model = make()

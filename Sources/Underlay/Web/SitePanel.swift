@@ -64,7 +64,7 @@ private struct SiteView: View {
     }
 }
 
-/// Google Maps, with the places the user saved once they are signed in.
+/// Waze: the traffic, and the ways there by car.
 final class MapsPanel: SitePanel {
     override class func model(isDemo: Bool) -> SiteModel { isDemo ? .mapsDemo : .maps }
     override var isForWriting: Bool { false }
@@ -154,7 +154,7 @@ struct WebPageView: NSViewRepresentable {
     }
 }
 
-/// Settings → Panels → Gmail, Slack, Drive, Maps or Claude.
+/// Settings → Panels → Gmail, Slack, Drive, Maps, GitHub or Claude.
 struct SiteSettingsView: View {
     @Bindable var model: SiteModel
     @State private var asksToForget = false
@@ -175,10 +175,13 @@ struct SiteSettingsView: View {
                 let owner = switch model.panel {
                 case .slack: "Slack"
                 case .claude: "Anthropic"
+                case .maps: "Waze"
+                case .github: "GitHub"
                 default: "Google"
                 }
                 SettingsNote("\(model.site.name) is \(owner)’s own web page. What you type there, your password included, goes to \(owner) and not to Underlay. Your sign-in is kept in macOS’s web storage for Underlay, on this Mac."
-                    + (owner == "Google" ? " Gmail, Drive and Maps share it." : ""))
+                    + (owner == "Google" ? " Gmail and Drive share it." : "")
+                    + (model.panel == .maps ? " It also gets the place of this Mac, if you allow Underlay to see that." : ""))
                     .multilineTextAlignment(.leading)
             }
         }
@@ -187,7 +190,7 @@ struct SiteSettingsView: View {
             Button("Sign Out", role: .destructive) { model.forget() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("What the page stored on this Mac is deleted. What is in your account stays as it is.\([.gmail, .drive, .maps].contains(model.panel) ? " This signs you out of Gmail, Drive and Maps, which share the sign-in." : "")")
+            Text("What the page stored on this Mac is deleted. What is in your account stays as it is.\([.gmail, .drive].contains(model.panel) ? " This signs you out of Gmail and Drive, which share the sign-in." : "")")
         }
     }
 }

@@ -125,20 +125,73 @@ private final class Server: HTTPTransport, @unchecked Sendable {
         for name in ["a", "b", "c", "d"] {
             server.set("https://example.com/\(name).xml", feed(name, 40))
             await model.toggle(source(name))
-            #expect(model.groups.map(\.headlines.count).reduce(0, +) <= 15)
+            #expect(model.groups.map(\.stories.count).reduce(0, +) <= 18)
         }
-        #expect(model.groups.map(\.headlines.count) == [3, 3, 3, 3])
-        #expect(model.groups[1].headlines.map(\.title) == ["b 0", "b 1", "b 2"])
+        #expect(model.groups.map(\.stories.count) == [4, 4, 4, 4])
+        #expect(model.groups[1].stories.prefix(3).map(\.headline.title) == ["b 0", "b 1", "b 2"])
     }
 
-    @Test func sixSourcesAreEnough() async {
+    @Test func twelveAreEnough() async {
         let model = makeModel()
-        for name in "abcdefg".map(String.init) { await model.toggle(source(name)) }
-        #expect(model.sources.count == 6)
+        for name in "abcdefghijklm".map(String.init) { await model.toggle(source(name)) }
+        #expect(model.sources.count == 12)
         #expect(model.isFull)
         await model.toggle(source("a"))
-        #expect(model.sources.map(\.name) == ["b", "c", "d", "e", "f"])
+        #expect(model.sources.map(\.name) == "bcdefghijkl".map(String.init))
         #expect(makeModel().sources == model.sources)
+    }
+
+    // MARK: Topics
+
+    /// Titles with minutes before now.
+    private func dated(_ name: String, _ items: [(String, Int)]) -> String {
+        let items = items.map { "<item><title>\($0)</title><link>https://example.com/\(name)/\($1)</link><pubDate>\(box.now.addingTimeInterval(Double(-$1) * 60).formatted(.iso8601))</pubDate></item>" }
+        return "<rss><channel><title>\(name)</title>\(items.joined())</channel></rss>"
+    }
+
+    @Test func aTopicMixesItsSources() async {
+        let topic = NewsTopic.all[0]
+        #expect(topic.sources.count >= 2)
+        server.set(topic.sources[0].feed.absoluteString, dated("a", (1...9).map { ("a\($0)", $0) }))
+        server.set(topic.sources[1].feed.absoluteString, dated("b", [("b30", 30), ("A1", 31), ("b40", 40)]))
+        let model = makeModel()
+        await model.toggle(topic)
+        let group = model.groups[0]
+        #expect(group.title == topic.name && group.isMixed)
+        // The second source is there although the first has newer ones, and the same story only once.
+        let titles = group.stories.map(\.headline.title)
+        #expect(titles.contains("a1") && titles.contains("b30") && !titles.contains("A1"))
+        #expect(group.stories.map { $0.headline.date! } == group.stories.map { $0.headline.date! }.sorted(by: >))
+        #expect(group.stories.first?.source == topic.sources[0].name)
+        // All of it, the newest first.
+        #expect(model.stories(in: group.id).map(\.headline.title) == (1...9).map { "a\($0)" } + ["b30", "b40"])
+    }
+
+    @Test func aFeedThatIsInTwoPlacesIsAskedOnce() async {
+        let topic = NewsTopic.all[0], model = makeModel()
+        for source in topic.sources { server.set(source.feed.absoluteString, feed("x", 2)) }
+        await model.toggle(topic)
+        let count = server.log.count
+        #expect(count == topic.sources.count)
+        await model.toggle(topic.sources[0])
+        #expect(server.log.count == count && model.groups.count == 2)
+        await model.toggle(topic)
+        #expect(model.groups.map(\.title) == [topic.sources[0].name] && !model.groups[0].stories.isEmpty)
+    }
+
+    @Test func topicsAreSavedAndOneSourceThatFailsIsNoProblem() async {
+        let topic = NewsTopic.all[0], model = makeModel()
+        server.set(topic.sources[0].feed.absoluteString, feed("a", 2))
+        await model.toggle(topic)
+        #expect(model.groups[0].problem == nil && model.groups[0].stories.count == 2)
+        #expect(makeModel().isChosen(topic))
+        #expect(!makeModel().isEmpty)
+    }
+
+    @Test func everyTopicHasSeveralSources() {
+        #expect(NewsTopic.all.allSatisfy { $0.sources.count >= 2 && Set($0.sources.map(\.name)).count == $0.sources.count })
+        #expect(NewsTopic.all.flatMap(\.sources).allSatisfy { $0.feed.scheme == "https" })
+        #expect(Set(NewsTopic.all.map(\.id)).count == NewsTopic.all.count)
     }
 
     @Test func asksAFewTimesADay() async {
@@ -163,7 +216,7 @@ private final class Server: HTTPTransport, @unchecked Sendable {
         server.set("https://example.com/a.xml", "", status: 503)
         box.now += 5 * 3600
         await model.refresh()
-        #expect(model.groups[0].headlines.count == 2)
+        #expect(model.groups[0].stories.count == 2)
         #expect(model.groups[0].problem != nil)
         #expect(model.groups[1].problem == nil)
         let count = server.log.count
@@ -180,7 +233,7 @@ private final class Server: HTTPTransport, @unchecked Sendable {
         let model = makeModel()
         #expect(await model.add("example.com/own.xml"))
         #expect(model.sources.map(\.name) == ["Own"])
-        #expect(model.groups[0].headlines.count == 3)
+        #expect(model.groups[0].stories.count == 3)
         #expect(await model.add("https://example.com/own.xml")) // it is there already
         #expect(model.sources.count == 1)
     }

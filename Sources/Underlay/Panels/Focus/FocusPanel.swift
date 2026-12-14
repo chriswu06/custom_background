@@ -49,6 +49,8 @@ enum SharedFocus {
         if let current { return current }
         let model = FocusModel(defaults: context.isDemo ? nil : .standard, calendar: { .current }, setQuiet: context.setQuiet, notify: context.notify)
         current = model
+        // The second round, so that there is something to see.
+        if context.isDemo { for _ in 0..<2 { model.skip() } }
         model.run()
         return model
     }

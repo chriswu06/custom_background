@@ -139,6 +139,7 @@ private struct ClipboardList: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
+                .inColumn()
             }
             .onChange(of: history.focused) { _, id in
                 if let id { scroll.scrollTo(id) }

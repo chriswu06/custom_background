@@ -3,17 +3,34 @@ import UnderlayCore
 
 struct GitHubView: View {
     let model: GitHubModel
+    @Bindable var state: GitHubViewState
     let context: PanelContext
 
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(title: "GitHub", overlay: context.overlay) {
-                if model.isLoading, model.overview != nil { ProgressView().controlSize(.small) }
-                Button { Task { await model.refresh(always: true) } } label: { Image(systemName: "arrow.clockwise") }
-                    .disabled(model.isLoading)
-                    .help("Refresh")
-                    .accessibilityLabel("Refresh")
+                if state.part == .website { SiteControls(model: state.site) } else { refresh }
+                Picker("Part", selection: $state.part) {
+                    ForEach(GitHubViewState.Part.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
+            if state.part == .website { SiteContent(model: state.site) } else { overview }
+        }
+    }
+
+    @ViewBuilder private var refresh: some View {
+        if model.isLoading, model.overview != nil { ProgressView().controlSize(.small) }
+        Button { Task { await model.refresh(always: true) } } label: { Image(systemName: "arrow.clockwise") }
+            .disabled(model.isLoading)
+            .help("Refresh")
+            .accessibilityLabel("Refresh")
+    }
+
+    private var overview: some View {
+        VStack(spacing: 0) {
             if model.overview != nil, case .failed(let reason) = model.problem { ErrorBannerView(message: reason, dismiss: model.dismissProblem) }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -31,7 +48,15 @@ struct GitHubView: View {
             switch model.problem {
             case .noTool: help("GitHub’s Tool Is Missing", "This tab asks GitHub through its command line tool. Install it in the Terminal tab, then sign in:", "brew install gh && gh auth login")
             case .signedOut: help("Not Signed In", "Sign in to GitHub’s command line tool in the Terminal tab:", "gh auth login")
-            case .failed(let reason): ContentUnavailableView("GitHub Didn’t Answer", systemImage: "wifi.exclamationmark", description: Text(reason))
+            case .failed(let reason): 
+                ContentUnavailableView {
+                    Label("GitHub Didn’t Answer", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text("\(reason)\nUnderlay asks again by itself.")
+                } actions: {
+                    Button("Try Now") { Task { await model.refresh(always: true) } }.disabled(model.isLoading)
+                    Button("Open GitHub") { state.part = .website }
+                }
             case nil: ProgressView().controlSize(.small)
             }
         }
@@ -57,12 +82,13 @@ struct GitHubView: View {
                     title("Builds", overview.builds.count)
                     ForEach(overview.builds) { build in
                         GitHubRow(title: build.repository, detail: "\(build.branch) · \(build.commit)", date: build.date, url: build.url, symbol: nil,
-                                  checks: build.checks, context: context)
+                                  checks: build.checks, context: context, show: state.open)
                     }
                 }
                 items("Issues", overview.issues, symbol: "smallcircle.filled.circle")
             }
             .padding(8)
+            .inColumn()
         }
     }
 
@@ -71,7 +97,7 @@ struct GitHubView: View {
             title(name, items.count)
             ForEach(items) { item in
                 GitHubRow(title: item.title, detail: item.reference, date: item.updated, url: item.url, symbol: symbol, isDraft: item.isDraft,
-                          review: item.review, checks: item.checks, context: context)
+                          review: item.review, checks: item.checks, context: context, show: state.open)
             }
         }
     }
@@ -98,10 +124,11 @@ private struct GitHubRow: View {
     var review: GitHubReview?
     var checks: GitHubChecks?
     let context: PanelContext
+    let show: (URL) -> Void
     @State private var isHovered = false
 
     var body: some View {
-        Button(action: open) {
+        Button { show(url) } label: {
             HStack(spacing: 10) {
                 Group {
                     if let symbol { Image(systemName: symbol).foregroundStyle(isDraft ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary)) } else { mark }
@@ -131,7 +158,7 @@ private struct GitHubRow: View {
         .onHover { isHovered = $0 }
         .help(url.absoluteString)
         .contextMenu {
-            Button("Open in Your Browser", action: open)
+            Button("Open in Your Browser", action: openOutside)
             if context.overlay.panels.contains(.browser) { Button("Open in the Browser Tab") { context.showPage(url) } }
             Button("Copy Link") {
                 NSPasteboard.general.clearContents()
@@ -153,8 +180,7 @@ private struct GitHubRow: View {
         Text(text).font(.caption).padding(.horizontal, 6).padding(.vertical, 2).foregroundStyle(color).background(color.opacity(0.15), in: .capsule).fixedSize()
     }
 
-    /// Private repositories need the sign-in that the user's own browser has.
-    private func open() {
+    private func openOutside() {
         guard !context.isDemo else { return }
         context.showTranslucent()
         NSWorkspace.shared.open(url)

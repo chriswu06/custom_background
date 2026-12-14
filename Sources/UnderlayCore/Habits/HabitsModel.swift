@@ -95,6 +95,38 @@ public final class HabitsModel {
         return best
     }
 
+    // MARK: History
+
+    /// The years there is something to show of: from the first day it was done to now.
+    public func years(_ habit: Habit) -> ClosedRange<Int> {
+        let now = Self.year(today)
+        return min(habit.days.min().map(Self.year) ?? now, now)...now
+    }
+
+    /// The days of a year in weeks, as the calendar begins them. Days of other years are nil.
+    public func weeks(of year: Int) -> [[String?]] {
+        let calendar = calendar()
+        var day = date("\(year)-01-01")
+        let before = (calendar.component(.weekday, from: day) - calendar.firstWeekday + 7) % 7
+        var days: [String?] = Array(repeating: nil, count: before)
+        while calendar.component(.year, from: day) == year, let next = calendar.date(byAdding: .day, value: 1, to: day) {
+            days.append(taskDate(day, in: calendar))
+            day = next
+        }
+        days += Array(repeating: nil, count: (7 - days.count % 7) % 7)
+        return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<$0 + 7]) }
+    }
+
+    public func count(_ habit: Habit, in year: Int) -> Int { habit.days.count { Self.year($0) == year } }
+
+    /// On how many of the days since the first one it was done, from 0 to 1.
+    public func share(_ habit: Habit) -> Double? {
+        guard let first = habit.days.min(), let days = calendar().dateComponents([.day], from: date(first), to: date(today)).day else { return nil }
+        return Double(habit.days.count) / Double(max(days + 1, 1))
+    }
+
+    private static func year(_ day: String) -> Int { Int(day.prefix(4)) ?? 0 }
+
     // MARK: Changes
 
     /// Ticks a day, or takes the tick back. Without a day it is today, also if midnight just passed.

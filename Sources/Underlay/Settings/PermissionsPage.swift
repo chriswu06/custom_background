@@ -11,6 +11,7 @@ struct PermissionsPage: View {
     @State private var contacts = ContactsBook.currentAccess
     @State private var photos = Permissions.photos
     @State private var clipboard = SystemClipboard().access
+    @State private var location = MacLocation.shared.status
 
     var body: some View {
         Form {
@@ -49,6 +50,13 @@ struct PermissionsPage: View {
                     : "For the Photos panel, which only looks. Nothing else uses it.")
             }
             Section {
+                row("Location", isOn: location == .authorizedAlways, page: "Privacy_LocationServices")
+            } footer: {
+                SettingsNote(location == .notDetermined
+                    ? "For the weather where you are, and for your place on Waze’s map in the Maps panel. macOS asks when you open one of them."
+                    : "For the weather where you are, and for your place on Waze’s map in the Maps panel. Open-Meteo gets it to about a kilometer, Waze exactly, and Apple looks up the name of the place.")
+            }
+            Section {
                 row("Clipboard", isOn: clipboard == .allowed, text: clipboard == .asks ? "Asks Each Time" : nil, page: "Privacy_Pasteboard")
             } footer: {
                 SettingsNote(clipboard == .notAsked
@@ -66,6 +74,7 @@ struct PermissionsPage: View {
                 contacts = ContactsBook.currentAccess
                 photos = Permissions.photos
                 clipboard = SystemClipboard().access
+                location = MacLocation.shared.status
             }
         }
     }

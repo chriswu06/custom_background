@@ -180,7 +180,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     private func openMap(_ url: URL) {
-        guard host.has(.maps) else { return openOutside(url) }
+        guard host.has(.maps), WebSite.maps.isApp(url) else { return openOutside(url) }
         open(.maps)
         (host.context.isDemo ? SiteModel.mapsDemo : .maps).show(url)
     }

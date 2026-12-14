@@ -82,6 +82,7 @@ struct FilesView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 8)
+                .inColumn()
             }
             .onChange(of: model.selection) { _, id in
                 if let id { scroll.scrollTo(id) }

@@ -35,7 +35,7 @@ struct LeaveByRow: View {
                 } label: {
                     Label("\(note.time(in: geometry)) · \(note.way)", systemImage: model.mode.symbolName)
                 }
-                .help("Show the route in Google Maps")
+                .help("Show the route")
                 Text("From \(start.fullName) to \(note.place.fullName)")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

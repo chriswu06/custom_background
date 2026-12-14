@@ -12,8 +12,9 @@ final class WeatherPanel: PanelContent {
     private var refreshing: Task<Void, Never>?
 
     init(context: PanelContext) {
+        let locate: (@MainActor () async throws -> WeatherPlace)? = if context.isDemo { nil } else { { try await MacLocation.shared.findPlace() } }
         model = WeatherModel(client: WeatherClient(transport: context.isDemo ? DemoWeather() as any HTTPTransport : URLSession.underlay),
-                             defaults: context.isDemo ? nil : .standard)
+                             defaults: context.isDemo ? nil : .standard, locate: locate)
         let hosting = NSHostingView(rootView: WeatherView(model: model, state: state, overlay: context.overlay, showTranslucent: context.showTranslucent))
         hosting.sizingOptions = []
         view = hosting

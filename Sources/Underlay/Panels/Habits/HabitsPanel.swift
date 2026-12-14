@@ -19,18 +19,24 @@ final class HabitsPanel: PanelContent {
             calendar.timeZone = .current
             return calendar
         })
-        if context.isDemo { Self.fill(model) }
+        if context.isDemo {
+            Self.fill(model)
+            state.open = Set(model.habits.prefix(1).map(\.id))
+        }
         let hosting = NSHostingView(rootView: HabitsView(model: model, state: state, overlay: context.overlay))
         hosting.sizingOptions = []
         view = hosting
     }
 
     private static func fill(_ model: HabitsModel) {
-        let days = model.days(40)
+        let days = model.days(230)
         for (name, skipped) in [("Read ten pages", [0, 14, 30]), ("Walk to the harbor", [3, 4, 9, 17, 18, 25]), ("Practice the guitar", [1, 2, 6, 8, 12, 15, 20]), ("No phone after ten", [0, 1, 5])] {
             model.add(name)
             let id = model.habits.last!.id
-            for (index, day) in days.reversed().enumerated() where !skipped.contains(index) { model.toggle(id, on: day) }
+            for (index, day) in days.reversed().enumerated() {
+                let isDone = index < 40 ? !skipped.contains(index) : (index * 7 + name.count) % 11 > 3
+                if isDone { model.toggle(id, on: day) }
+            }
         }
     }
 
@@ -67,4 +73,6 @@ final class HabitsPanel: PanelContent {
 final class HabitsViewState {
     /// Goes up when the field for a new habit should get the keyboard.
     var addRequests = 0
+    /// Those whose history is shown.
+    var open: Set<UUID> = []
 }

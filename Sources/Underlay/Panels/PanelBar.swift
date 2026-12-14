@@ -13,6 +13,13 @@ enum PanelMetrics {
     static let headerRoom: CGFloat = 390
     /// What is at the right of the panel icons: the bell, the gear, the handle and the edge.
     static let besideIcons = iconWidth * 2 + handleWidth + sidePadding - 4
+    /// Where lists end in a wide window, so that what belongs together stays close.
+    static let columnWidth: CGFloat = 960
+}
+
+extension View {
+    /// In the middle, and no wider than a list should be.
+    func inColumn() -> some View { frame(maxWidth: PanelMetrics.columnWidth).frame(maxWidth: .infinity) }
 }
 
 /// The top row of a panel: its title, then its controls at the right, next to the panel bar.

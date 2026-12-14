@@ -23,6 +23,8 @@ public struct WebSite: Equatable, Sendable {
     private let refusal: String?
     /// Whether pages of the app that ask for a new window take the place of the one that is open.
     public let staysInPlace: Bool
+    /// The only host that may ask where this Mac is.
+    private var locationHost: String? = nil
 
     public static let gmail = WebSite(name: "Gmail", start: URL(string: "https://mail.google.com/mail/")!, app: ["mail.google.com/"],
                                       signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: false)
@@ -30,9 +32,15 @@ public struct WebSite: Equatable, Sendable {
     public static let drive = WebSite(name: "Drive", start: URL(string: "https://drive.google.com/drive/recent")!,
                                       app: ["drive.google.com/", "docs.google.com/", "drive.usercontent.google.com/"],
                                       signIn: ["accounts.google.com/"], appScheme: nil, refusal: "/signin/rejected", staysInPlace: true)
-    public static let maps = WebSite(name: "Maps", start: URL(string: "https://www.google.com/maps")!, app: ["www.google.com/maps/", "maps.google.com/"],
-                                     signIn: ["accounts.google.com/", "consent.google.com/"], appScheme: "comgooglemaps", refusal: "/signin/rejected",
-                                     staysInPlace: true)
+    /// Waze, whose addresses may begin with a language.
+    public static let maps = WebSite(name: "Maps", start: URL(string: "https://www.waze.com/live-map")!, app: ["www.waze.com/live-map/", "www.waze.com/ul/"],
+                                     signIn: ["www.waze.com/signin/", "auth.waze.com/", "accounts.google.com/"], appScheme: "waze", refusal: "/signin/rejected",
+                                     staysInPlace: true, locationHost: "www.waze.com")
+    /// A part of the GitHub panel.
+    public static let github = WebSite(name: "GitHub", start: URL(string: "https://github.com/")!, app: ["github.com/", "gist.github.com/"],
+                                       signIn: ["github.com/login/", "github.com/session/", "github.com/sessions/", "github.com/logout/", "github.com/password_reset/",
+                                                "accounts.google.com/", "appleid.apple.com/"],
+                                       appScheme: nil, refusal: "/signin/rejected", staysInPlace: true)
     /// A part of the Claude panel.
     public static let duet = WebSite(name: "Claude Duet", start: URL(string: "https://claude.ai/messages")!, app: ["claude.ai/"],
                                      signIn: ["claude.ai/login/", "claude.ai/magic-link/", "claude.ai/sso/", "claude.ai/logout/", "accounts.google.com/",
@@ -47,6 +55,10 @@ public struct WebSite: Equatable, Sendable {
 
     /// Whether the site says here that it doesn't let this kind of browser in.
     public func isRefusal(_ url: URL) -> Bool { refusal.map { matches(url, signIn) && url.path().contains($0) } ?? false }
+
+    /// Whether a page from there may ask where this Mac is. macOS asks the user as well.
+    public func mayAskForLocation(scheme: String, host: String) -> Bool { scheme == "https" && host == locationHost }
+    public var usesLocation: Bool { locationHost != nil }
 
     /// `page` is what the tab shows now, nil at the beginning.
     ///
@@ -76,7 +88,9 @@ public struct WebSite: Equatable, Sendable {
 
     private func matches(_ url: URL, _ beginnings: [String]) -> Bool {
         guard url.scheme?.lowercased() == "https", url.user() == nil, url.port == nil, let host = url.host()?.lowercased() else { return false }
-        let address = host + url.path() + (url.path().hasSuffix("/") ? "" : "/")
+        var path = url.path()
+        if host == "www.waze.com" { path.replace(#/^\/[a-z]{2}(-[A-Za-z]{2,4})?(?=\/)/#, with: "", maxReplacements: 1) }
+        let address = host + path + (path.hasSuffix("/") ? "" : "/")
         return beginnings.contains { address.hasPrefix($0) }
     }
 }

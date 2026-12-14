@@ -95,7 +95,7 @@ public final class LeaveByModel {
     /// Why the last question to Apple Maps wasn't answered.
     public private(set) var problem: String?
 
-    /// Opens a page of Google Maps.
+    /// Opens the page with the route.
     @ObservationIgnored public var openRoute: (URL) -> Void = { _ in }
     @ObservationIgnored public var openSettings: () -> Void = {}
 
@@ -146,7 +146,7 @@ public final class LeaveByModel {
 
     public func route(to event: CalendarEvent) -> URL? {
         guard let start, let note = note(for: event) else { return nil }
-        return googleMapsRoute(from: start.fullName, to: note.place.fullName, by: mode)
+        return travelRoute(from: start, to: note.place, by: mode)
     }
 
     /// Whether the event could get a note if it were near enough.
@@ -220,12 +220,16 @@ public final class LeaveByModel {
     }
 }
 
-/// The page of Google Maps with the way to a place, through its documented addresses.
-public func googleMapsRoute(from start: String, to place: String, by mode: TravelMode) -> URL {
-    var parts = URLComponents(string: "https://www.google.com/maps/dir/")!
-    parts.queryItems = [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "origin", value: start),
-                        URLQueryItem(name: "destination", value: place), URLQueryItem(name: "travelmode", value: mode.rawValue)]
-    // A plus sign would be read as a space.
-    parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-    return parts.url!
+/// The way to a place: by car on Waze's map, through its documented addresses. Waze knows no other ways, so those are Apple Maps'.
+public func travelRoute(from start: TravelPlace, to place: TravelPlace, by mode: TravelMode) -> URL {
+    let address: String, query: [(String, String)]
+    if mode == .driving {
+        address = "https://www.waze.com/live-map/directions"
+        query = [("from", "ll.\(start.latitude),\(start.longitude)"), ("to", "ll.\(place.latitude),\(place.longitude)")]
+    } else {
+        address = "https://maps.apple.com/"
+        query = [("saddr", start.fullName), ("daddr", place.fullName), ("dirflg", mode == .walking ? "w" : "r")]
+    }
+    let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+    return URL(string: address + "?" + query.map { "\($0)=\($1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&"))!
 }
