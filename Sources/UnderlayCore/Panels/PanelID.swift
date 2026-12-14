@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, browser, photos, clipboard, vscode, claude, spotify
+    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, browser, focus, photos, clipboard, vscode, claude, spotify
 
     public var id: Self { self }
 
@@ -17,6 +17,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .gmail: "Gmail"
         case .slack: "Slack"
         case .browser: "Browser"
+        case .focus: "Focus"
         case .photos: "Photos"
         case .clipboard: "Clipboard"
         case .vscode: "VS Code"
@@ -26,7 +27,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     /// Fit to stay on the desktop: quiet, and nothing in it that others shouldn't read by accident.
-    public var isCalm: Bool { self == .notes || self == .spotify }
+    public var isCalm: Bool { self == .notes || self == .focus || self == .spotify }
 
     /// An SF Symbol.
     public var symbolName: String {
@@ -42,6 +43,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .gmail: "envelope"
         case .slack: "number"
         case .browser: "globe"
+        case .focus: "timer"
         case .photos: "photo.on.rectangle"
         case .clipboard: "doc.on.clipboard"
         case .vscode: "chevron.left.forwardslash.chevron.right"

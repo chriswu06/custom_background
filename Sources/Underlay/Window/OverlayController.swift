@@ -49,7 +49,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, stepBack: { stepBack() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
                                                showCode: { showCode($0) },
-                                               notify: { notify($0) }),
+                                               notify: { notify($0) }, setQuiet: { notices.setQuiet($0) }),
                          calendar: calendarView,
                          notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications, nil) }),
                          select: { select($0) })

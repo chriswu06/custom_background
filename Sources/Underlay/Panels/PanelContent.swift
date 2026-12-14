@@ -93,6 +93,8 @@ struct PanelContext {
     let showCode: (String?) -> Void
     /// Announces something, unless the user is looking at it.
     let notify: (Notice) -> Void
+    /// Holds alerts and badges back, or shows them again and returns how many alerts there were.
+    let setQuiet: (Bool) -> Int
 }
 
 /// Every panel but the calendar.
@@ -108,6 +110,7 @@ enum PanelRegistry {
         .gmail: GmailPanel.self,
         .slack: SlackPanel.self,
         .browser: BrowserPanel.self,
+        .focus: FocusPanel.self,
         .photos: PhotosPanel.self,
         .clipboard: ClipboardPanel.self,
         .vscode: VSCodePanel.self,

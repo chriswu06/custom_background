@@ -3,7 +3,7 @@ import Foundation
 /// What Underlay can announce. The raw values are in settings files. Each kind belongs to a panel, and is only
 /// offered while that panel is on.
 public enum NoticeKind: String, CaseIterable, Identifiable, Sendable {
-    case calendar, messages, calls, terminal, claude, spotify
+    case calendar, messages, calls, focus, terminal, claude, spotify
 
     public var id: Self { self }
 
@@ -12,6 +12,7 @@ public enum NoticeKind: String, CaseIterable, Identifiable, Sendable {
         case .calendar: "Calendar and Tasks"
         case .messages: "Messages"
         case .calls: "Missed Calls"
+        case .focus: "Focus Timer"
         case .terminal: "Terminal"
         case .claude: "Claude"
         case .spotify: "Spotify"
@@ -23,6 +24,7 @@ public enum NoticeKind: String, CaseIterable, Identifiable, Sendable {
         case .calendar: .calendar
         case .messages: .messages
         case .calls: .calls
+        case .focus: .focus
         case .terminal: .terminal
         case .claude: .claude
         case .spotify: .spotify
@@ -31,7 +33,11 @@ public enum NoticeKind: String, CaseIterable, Identifiable, Sendable {
 
     /// Until the user changes it.
     public var standard: NoticePreferences {
-        self == .spotify ? NoticePreferences(isOn: false, asAlert: false) : NoticePreferences()
+        switch self {
+        case .spotify: NoticePreferences(isOn: false, asAlert: false)
+        case .focus: NoticePreferences(inFeed: false) // of no use later
+        default: NoticePreferences()
+        }
     }
 }
 

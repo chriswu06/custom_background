@@ -30,6 +30,29 @@ import Testing
         }
     }
 
+    @Test func whileQuietNothingIsShownButEverythingIsListed() {
+        let (center, alerts) = makeCenter()
+        center.post(notice("before"))
+        #expect(center.setQuiet(true) == 0)
+        center.post(notice("a"))
+        center.post(notice("b"))
+        center.post(notice("b")) // the same one again
+        #expect(alerts.sent == ["before"] && center.entries.count == 3)
+        #expect(center.newCount == 0 && center.isNew("a"))
+        #expect(center.setQuiet(false) == 2)
+        #expect(center.newCount == 3)
+        center.post(notice("c"))
+        #expect(alerts.sent == ["before", "c"])
+        #expect(center.setQuiet(false) == 0)
+    }
+
+    @Test func anAlertHeldBackIsListedEvenIfItsKindUsuallyIsNot() {
+        let (center, _) = makeCenter(NoticePreferences(isOn: true, inFeed: false, asAlert: true))
+        _ = center.setQuiet(true)
+        center.post(notice("a"))
+        #expect(center.entries.map(\.id) == ["a"])
+    }
+
     @Test func aKindThatIsNotOfferedSaysNothing() {
         let (center, alerts) = makeCenter(nil)
         center.post(notice("a"))

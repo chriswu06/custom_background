@@ -89,6 +89,7 @@ struct NotificationsPage: View {
         case .calendar: "Before each event with a time, unless you declined it. Once a day, from 8:00, the tasks that are due."
         case .messages: "When a new text arrives, unless its conversation is on screen or muted in Messages. Underlay forgets the text, but a Mac alert also puts it into macOS’s Notification Center."
         case .calls: "When nobody answered a call on any of your devices, some seconds after it stopped ringing. Underlay sees the calls that reach this Mac or that macOS shares with it."
+        case .focus: "When a work round or a break ends. During a work round no other alert appears; the one at its end says how many were held back."
         case .terminal: "When a command in the Terminal panel that ran for 30 seconds or longer ends, unless its tab is on screen."
         case .claude: "When a Claude Code session anywhere on this Mac needs you, or finishes work that took 30 seconds or longer, unless you are looking at it."
         case .spotify: "When another song starts, without a sound, unless the Spotify panel is on screen."

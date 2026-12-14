@@ -464,6 +464,22 @@ Recent and missed calls, and starting one.
 - Underlay doesn't answer, carry, record or delete calls.
 - **Missed calls** are a notification kind of their own.
 
+### Focus Timer
+
+Asked for 2026-12-13: work and break rounds, and a separate **Focus** state during the work rounds. What is marked † is the builder's choice.
+
+- **Rounds:** 25 minutes of work, 5 of break, and 15 after every fourth round †. All four numbers can be changed in Settings → Panels.
+- **The tab** shows a ring with the time left, the round, and buttons to start, pause, skip and end. Space starts and pauses †. Below it, the
+  rounds and minutes of today; nothing older is kept †.
+- **Going on by itself:** a break starts when the work ends, but the next round waits for a click †. Both can be changed. If the Mac slept past
+  the end, nothing starts by itself †.
+- **Focus state:** while a work round runs, the badges on the tabs and the bell are hidden, no Mac alert appears, and later News is hidden too. Notices
+  are still listed under the bell. Everything is back in the breaks, at the end, and while the round is paused †. The alert at the end of the
+  round says how many alerts were held back †, so that a missed call doesn't go unnoticed.
+- **The end** of a round or a break is a Mac alert with a sound, also while the tab is on screen †. It isn't listed under the bell †.
+- **It goes on** without the panel being open and while Underlay is closed: only the time it ends at is saved †.
+- It is a calm tab, so Translucent can show it: the ring and the round, without buttons.
+
 ## Notifications
 
 Added 2026-12-12 at the user's request; built after the panels are merged. What is marked † is the builder's choice.

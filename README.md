@@ -52,6 +52,7 @@ Settings → Appearance changes or removes them.
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
+| Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |
 | Calculator | Calculations, graphs, variables with sliders | – |
 | Terminal | Your shell in tabs: ⌘T new, ⌘W close, ⌘+ ⌘− ⌘0 text size. `code .` opens the folder in the VS Code panel, `code --vscode .` in VS Code itself | – |

@@ -81,7 +81,7 @@ struct PanelBar: View {
                 .help("Tab wheel")
                 .accessibilityLabel("Tab wheel")
                 HStack(spacing: 0) {
-                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: overlay.badges[$0] ?? .none, favorites: favorites, select: select) }
+                    ForEach(overlay.panels) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: notices.center.isQuiet ? .none : overlay.badges[$0] ?? .none, favorites: favorites, select: select) }
                 }
                 .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
