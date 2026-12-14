@@ -494,6 +494,19 @@ Asked for 2026-12-13: today and the next few days at a glance. What is marked �
 - **Fresh:** every 30 minutes while it is on screen †. If that fails, the last forecast stays with its time and the reason.
 - It is a calm tab, so Translucent can show it. In Front the season lies on its glass card, as on the Spotify player.
 
+### GitHub
+
+Asked for 2026-12-13: my pull requests, issues and build checks. What is marked † is the builder's choice.
+
+- **Source:** GitHub's own command line tool `gh` † with the sign-in it already has. Underlay sees no token and stores none. Without `gh`, or signed out of it, the tab
+  says which command helps.
+- **The tab** lists, newest change first: pull requests that wait for the user's review, the user's open pull requests (draft, approved or changes requested, and whether
+  their checks pass), builds †, and open issues the user opened or is assigned to. Builds are the latest commit on the main branch of the repositories pushed to last,
+  if it has checks; failed ones come first.
+- **Only reading:** Underlay changes nothing on GitHub.
+- **A click** opens the page in the user's browser †, which is signed in for private repositories; a right-click offers the Browser tab.
+- **Fresh:** every two minutes while it is on screen †, with one request. If that fails, the last answer stays, with the reason.
+
 ### Quick Capture
 
 Asked for 2026-12-13: a shortcut to jot down a note or a task from anywhere. What is marked † is the builder's choice.

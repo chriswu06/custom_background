@@ -40,6 +40,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var select: (PanelID) -> Void = { _ in }
         var showCalendar: (Date) -> Void = { _ in }
         var showCode: (String?) -> Void = { _ in }
+        var showPage: (URL) -> Void = { _ in }
         var notify: (Notice) -> Void = { _ in }
         var openTarget: (Notice.Target) -> Void = { _ in }
         let state = OverlayState()
@@ -48,7 +49,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host = PanelHost(settings: settings,
                          context: PanelContext(overlay: state, isDemo: isDemo, showTranslucent: { showTranslucent() }, stepBack: { stepBack() }, show: { show($0) },
                                                openSettings: { openSettings(.panels, $0) }, showCalendar: { showCalendar($0) },
-                                               showCode: { showCode($0) },
+                                               showCode: { showCode($0) }, showPage: { showPage($0) },
                                                notify: { notify($0) }, setQuiet: { notices.setQuiet($0) }),
                          calendar: calendarView,
                          notices: NoticeFeed(center: notices, open: { openTarget($0) }, openSettings: { openSettings(.notifications, nil) }),
@@ -66,6 +67,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             self?.open(.calendar)
         }
         showCode = { [weak self] in self?.openCode($0) }
+        showPage = { [weak self] in self?.openPage($0) }
         notify = { [weak self] notice in
             if self?.host.isShowing(notice.target) != true { notices.post(notice) }
         }
@@ -160,6 +162,17 @@ final class OverlayController: NSObject, NSWindowDelegate {
         open(.vscode)
         if let path { host.reveal(path, in: .vscode) }
         host.select(.vscode)
+    }
+
+    /// In the Browser panel, or in the user's browser if the panel is turned off.
+    private func openPage(_ url: URL) {
+        guard host.has(.browser) else {
+            if !host.context.isDemo { NSWorkspace.shared.open(url) }
+            host.context.showTranslucent()
+            return
+        }
+        open(.browser)
+        (host.context.isDemo ? BrowserModel.demo : .shared).open(url)
     }
 
     func setOpacity(_ value: Double) {

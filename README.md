@@ -55,6 +55,7 @@ Settings → Appearance changes or removes them.
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
+| GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues | GitHub's command line tool: `brew install gh`, then `gh auth login` |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
 | Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | A city, which you look up in the tab |
 | Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |

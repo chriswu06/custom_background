@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, browser, files, weather, focus, photos, clipboard, vscode, claude, spotify
+    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, browser, github, files, weather, focus, photos, clipboard, vscode, claude, spotify
 
     public var id: Self { self }
 
@@ -17,6 +17,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .gmail: "Gmail"
         case .slack: "Slack"
         case .browser: "Browser"
+        case .github: "GitHub"
         case .files: "Files"
         case .weather: "Weather"
         case .focus: "Focus"
@@ -45,6 +46,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .gmail: "envelope"
         case .slack: "number"
         case .browser: "globe"
+        case .github: "arrow.triangle.pull"
         case .files: "folder"
         case .weather: "cloud.sun"
         case .focus: "timer"

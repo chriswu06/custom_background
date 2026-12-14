@@ -17,7 +17,7 @@ import Testing
 
     @Test func theDefaultOrderStartsWithTheCalendar() {
         let list = PanelList(order: [], disabled: [], built: all)
-        #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .browser, .files, .weather, .focus, .photos, .clipboard, .vscode, .claude, .spotify])
+        #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .browser, .github, .files, .weather, .focus, .photos, .clipboard, .vscode, .claude, .spotify])
     }
 
     @Test func panelsMissingFromASavedOrderComeLast() {
