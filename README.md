@@ -63,7 +63,7 @@ Settings → Appearance changes or removes them.
 
 The bell beside the panel icons lists what Underlay noticed: events that start soon, tasks due today, new texts, missed calls, long commands that
 ended in the Terminal panel, and Claude Code sessions that are done or need you. Song changes can be added. Each kind can also
-show a Mac alert; Settings → Notifications has the switches. If you turn off the alerts of Calendar, Messages or Phone themselves in favor of these, let
+show a Mac alert; Settings → Notifications has the switches. The gear next to the bell opens Settings. If you turn off the alerts of Calendar, Messages or Phone themselves in favor of these, let
 Underlay launch at login, as it only announces things while it runs.
 
 ## Connecting Google

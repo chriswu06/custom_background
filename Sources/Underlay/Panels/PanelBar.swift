@@ -9,8 +9,8 @@ enum PanelMetrics {
     static let iconWidth: CGFloat = 28
     static let tabHeight: CGFloat = 26
     static let handleWidth: CGFloat = 32
-    /// What is at the right of the panel icons: the bell, the handle and the edge.
-    static let besideIcons = iconWidth + handleWidth + sidePadding - 4
+    /// What is at the right of the panel icons: the bell, the gear, the handle and the edge.
+    static let besideIcons = iconWidth * 2 + handleWidth + sidePadding - 4
 }
 
 /// The top row of a panel: its title, then its controls at the right, next to the panel bar.
@@ -59,13 +59,14 @@ struct PanelNoticeRow: View {
     }
 }
 
-/// The button for the tab wheel, the panel icons, the bell and the handle that moves the window. The host draws it over every panel, in Front only.
+/// The button for the tab wheel, the panel icons, the bell, the gear and the handle that moves the window. The host draws it over every panel, in Front only.
 struct PanelBar: View {
     let overlay: OverlayState
     let notices: NoticeFeed
     let favorites: TabFavorites
     let select: (PanelID) -> Void
     var openWheel: () -> Void = {}
+    var openSettings: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 0) {
@@ -86,6 +87,15 @@ struct PanelBar: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
             }
             NoticeBell(feed: notices, overlay: overlay)
+            Button(action: openSettings) {
+                Image(systemName: "gearshape")
+                    .foregroundStyle(.secondary)
+                    .frame(width: PanelMetrics.iconWidth, height: 24)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help("Settings")
+            .accessibilityLabel("Settings")
             WindowDragHandle()
                 .frame(width: PanelMetrics.handleWidth, height: 24)
                 .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))

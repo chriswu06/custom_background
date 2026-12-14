@@ -73,7 +73,7 @@ struct WeekView: View {
         // The buttons stay where they are while paging, however long the date is.
         PanelHeader(title: rangeText(days: days), overlay: overlay) {
             Button { store.showPreviousWeek() } label: { Image(systemName: "chevron.left") }
-            Button("Today") { store.showToday() }
+            Button("Today") { store.showToday() }.fixedSize()
             Button { store.showNextWeek() } label: { Image(systemName: "chevron.right") }
             addButton.padding(.horizontal, 8)
         }

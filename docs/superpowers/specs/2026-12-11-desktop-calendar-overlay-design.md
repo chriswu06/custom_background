@@ -98,7 +98,7 @@ is built for now.
 
 - A header with ‹ Today › controls and the date range. Seven day columns starting on the locale's first weekday,
   with today highlighted. The all-day row sits on top; below it is a scrollable 24-hour grid that opens at 7am,
-  plus a now-line.
+  plus a now-line. While the start of an event is scrolled away, its title and time stay at the top of the visible part.
 - Events are colored by their own `colorId` if set, otherwise by their calendar's color. Overlapping events share
   their column's width side by side, using a standard greedy column-packing algorithm in `UnderlayCore`. Declined
   events are dimmed, and an event awaiting the user's response gets a dashed outline.

@@ -18,7 +18,7 @@ struct TimeGridView: View {
 
     /// Drags are measured in the event layer, so they hold when the grid scrolls.
     private static let layerSpace = "events"
-    private static let viewportSpace = "grid"
+    nonisolated static let viewportSpace = "grid"
     private let hourHeight = WeekMetrics.hourHeight
     private let gutter = WeekMetrics.gutterWidth
     private let lineInset = WeekMetrics.hourLineInset

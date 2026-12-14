@@ -17,9 +17,9 @@ struct EventBlockView: View {
         let color = Color(hex: store.colorHex(for: event))
         let needsAction = event.myResponse == .needsAction
         let shape = RoundedRectangle(cornerRadius: 4)
-        content
+        label
             .padding(.horizontal, 4)
-            .padding(.vertical, isTwoLine ? 2 : 0)
+            .padding(.vertical, inset)
             // minHeight 0 keeps the block at the height it is given when its text is taller.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
                    alignment: isTwoLine ? .topLeading : .leading)
@@ -35,6 +35,24 @@ struct EventBlockView: View {
             .opacity(event.myResponse == .declined ? 0.45 : 1)
             .contentShape(shape)
     }
+
+    /// The text of a timed event stays in view while the start of its block is scrolled away. Otherwise an
+    /// event that starts shortly before the hour the grid opens at shows its time without its title.
+    @ViewBuilder private var label: some View {
+        if case .timed(let height) = style {
+            let inset = inset, isTwoLine = isTwoLine
+            content.visualEffect { text, proxy in
+                let free = height - proxy.size.height
+                return text.offset(y: BlockLabel.offset(
+                    top: proxy.frame(in: .named(TimeGridView.viewportSpace)).minY - inset,
+                    room: isTwoLine ? free - inset * 2 : free / 2))
+            }
+        } else {
+            content
+        }
+    }
+
+    private var inset: CGFloat { isTwoLine ? 2 : 0 }
 
     @ViewBuilder private var content: some View {
         switch style {

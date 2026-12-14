@@ -14,7 +14,7 @@ final class OverlayPanel: NSPanel {
         isReleasedWhenClosed = false
         // The last one is for Front over an app in full screen.
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
-        minSize = CGSize(width: 700, height: 400)
+        minSize = CGSize(width: 740, height: 400)
     }
 
     override var canBecomeKey: Bool { true }

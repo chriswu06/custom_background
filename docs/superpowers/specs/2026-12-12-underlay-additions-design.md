@@ -486,6 +486,7 @@ Underlay makes its own notifications from what its panels see. It can't read oth
   works right now, and says what is missing †. A kind that stops working says so in the feed and as an alert †.
 - **Feed:** a bell beside the panel icons with the number of new entries † opens a list, newest first. A click opens the
   panel, and where possible the event, tab, session or conversation. Entries can be cleared one by one or all together.
+  A gear next to the bell opens Settings on the page shown last.
 - The feed lives in memory and ends with Underlay †, so no message text is stored. Journal entries never appear in it. A Mac alert does put its text into
   macOS's own Notification Center; the page says so next to the Messages toggle †.
 - macOS asks once for permission, when the first Mac alert is due or a toggle is switched on †. If it was refused, the page

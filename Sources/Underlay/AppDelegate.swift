@@ -81,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                        controller?.host.select(id)
                                    })
         controller.host.setOpenWheel { switcher.openWheel() }
+        controller.host.setOpenSettings { [weak self] in self?.showSettings() }
         let shortcuts = settings.shortcuts
         let hotKeys: [PanelShortcuts.Role: HotKey] = [
             .cycle: HotKey(shortcuts[.cycle]) { [weak controller] in controller?.cycle() },

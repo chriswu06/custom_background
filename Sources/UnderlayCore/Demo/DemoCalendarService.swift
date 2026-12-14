@@ -173,8 +173,11 @@ private struct DemoFixtures {
         standup.originalStartTime = standup.start
         standupMaster = master
 
+        // Starts before the hour the grid opens at, so its top is out of sight.
+        let early = timed("demo-early", "Early shift", "demo-personal", at(5, 6, 30), at(5, 9))
+
         events = [
-            overlapA, overlapB, lateNight, meetEvent, declined, standup,
+            early, overlapA, overlapB, lateNight, meetEvent, declined, standup,
             allDay("demo-offsite", "Team offsite", "demo-work", firstDay: 3, days: 3),
             allDay("demo-holiday", "Founders' Day", "demo-holidays", firstDay: 1, days: 1),
         ]

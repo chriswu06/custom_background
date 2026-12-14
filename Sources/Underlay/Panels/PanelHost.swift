@@ -79,6 +79,9 @@ final class PanelHost {
     /// What the button beside the panel icons does.
     func setOpenWheel(_ action: @escaping () -> Void) { bar.rootView.openWheel = action }
 
+    /// What the gear beside the bell does.
+    func setOpenSettings(_ action: @escaping () -> Void) { bar.rootView.openSettings = action }
+
     // MARK: Showing
 
     /// Front: the panel with its icons. Nothing has the keyboard yet.
