@@ -55,6 +55,7 @@ Settings → Appearance changes or removes them.
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Browser | A web page with back, forward and an address field, which also searches | Nothing |
 | Habits | A few daily things to tick, with the days before and streaks | – |
+| Screen Time | How long each app was in front today | Choose "Start"; until then nothing is counted |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
 | GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues | GitHub's command line tool: `brew install gh`, then `gh auth login` |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
@@ -92,6 +93,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   version only when you click Check for Updates….
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.
+- Screen Time counts only after you choose "Start", and only while Underlay runs. It keeps the apps and their times of today and yesterday in
+  `~/Library/Application Support/Underlay/screen-time.json`; "Stop…" deletes them.
 - Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.
 - The Clipboard panel keeps its history in `~/Library/Application Support/Underlay/Clipboard`, not encrypted, readable by your user account
   only and left out of Time Machine. What password managers mark as private is never read; a password from an app that doesn't mark it

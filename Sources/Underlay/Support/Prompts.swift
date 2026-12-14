@@ -32,6 +32,11 @@ enum Prompts {
             buttons: ["Clear All", "Cancel"]) == 0
     }
 
+    static func stopScreenTime() -> Bool {
+        ask("Stop counting?", message: "The times of today and yesterday are deleted. Turning the panel off in Settings only pauses the count.",
+            buttons: ["Stop and Delete", "Cancel"]) == 0
+    }
+
     /// Whether to go on although `work` ends with it.
     static func endWork(title: String, work: [String], button: String) -> Bool {
         ask(title, message: work.joined(separator: "\n"), buttons: [button, "Cancel"]) == 0
