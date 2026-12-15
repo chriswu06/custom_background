@@ -16,6 +16,7 @@ Everything is in `Assets/Clay` in the repository, and also in `~/Downloads/Clay`
 | `rive-kit/front`, `rive-kit/side` | Each part as its own trimmed PNG, numbered back to front, ready to import. |
 | `rive-kit/positions.md` (and `.json`) | Where each part goes on the 400 × 620 artboard, its group, which outfit shows it, and its joint. |
 | `rive-kit/glass` | A whole glass Clay per season, 400 × 620, as Underlay draws him in Translucent. |
+| `rive-kit/rough-idle-winter.riv` | A rough start, not made in Rive: see [A rough idle](#a-rough-idle). |
 | `rig/front`, `rig/side` | The same parts uncropped at 400 × 620, so they line up when centered. Useful to check placement. |
 | `still` | Clay dressed for each season, 400 × 620. Underlay shows these when there's no Rive file or nothing may move. |
 | `sheets` | Turnaround, poses, expressions and outfits, for reference. |
@@ -173,6 +174,16 @@ the file which with `glass`.
    the filter `category:clay`.
 
 To ship it inside the app, put it at `Assets/Clay/rive/clay.riv` and build with `scripts/build-app.sh`.
+
+## A rough idle
+
+`rive-kit/rough-idle-winter.riv` was written by a script (`scripts/clay-rough-idle.py`), not in the Rive editor, to check the pipeline
+end to end. It has the artboard `Clay` with Clay's winter parts placed from `positions.json`, a `Breathe` loop (4 s, 1.5% from the feet,
+the face 10 frames behind) and a `Blink` loop (one blink every 5 s), on two layers of the state machine `Clay`. It has **no view model**,
+so it ignores the season, glass, hover, dozing and every trigger; in Translucent Underlay shows its glass picture instead.
+
+Tested 2026-12-15 in Underlay: it loads, draws the parts in the right order and place, breathes and blinks. Use it to see the size and
+speed on screen, or import it into Rive as a reference; the real file should be made in Rive from the kit, with the view model above.
 
 ## Test checklist
 
