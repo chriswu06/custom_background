@@ -344,6 +344,13 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   Underlay: the good one is installed and starts, and a list without a signature, one signed by someone else, and a changed download are refused.
   **Not checked:** an update of Underlay itself from GitHub, an app signed by Apple, and Macs with Intel. **The user's decision:** whether the Keychain asks before the signing certificate is used; as it
   is, every program of the user can sign as Underlay and so get its permissions.
+- 2026-12-14 23:50, from a06f4ff up to the commit that added this line (pop-ups in the tab, muting in Messages, the icon, the look of Front, ← and → in pages,
+  Match wallpaper, Spotify's recently played, the Dock icon, the Clock tab). `scripts/security-check.sh` on a copy: nothing failed. Pop-ups now lie in their tab but
+  keep the configuration WebKit gives them, as when they were windows, and their links go through the same tested `site.decide`. The script that tells whether a field
+  of a page is in use runs in Underlay's own world and is only heard from the main frame, so a page can at most make ← and → stay in it. Muting presses Hide Alerts
+  only when exactly one conversation is selected and its newest text is the one shown. A broken, an empty and a 100 000 × 100 000 wallpaper give no picture in 0.01 s,
+  and Underlay keeps its usual colors. The Clock keeps only time zone names that macOS knows. Found: the README didn't say what Spotify and the wallpaper are used for;
+  now it does. **Not checked:** muting against a Messages window that changes while it is pressed, and the Dock icon with Stage Manager.
 
 
 ### VS Code

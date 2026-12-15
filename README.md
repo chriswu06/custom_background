@@ -248,6 +248,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   24 hours. When you click a note, Waze gets both addresses for a drive, and Apple Maps for a walk or public transit.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.
+- Spotify tells Underlay what is playing, what plays next and what you played lately, which is all the panel shows. Underlay keeps none of it.
+- Match wallpaper looks at a small copy of your wallpaper on this Mac and keeps nothing. The Clock keeps only the names of the time zones you add.
 - Screen Time counts only after you choose "Start", and only while Underlay runs. It keeps the apps and their times of today and yesterday in
   `~/Library/Application Support/Underlay/screen-time.json`; "Stop…" deletes them.
 - Journal entries are text files in `~/Library/Application Support/Underlay/Journal`, one per day. Underlay sends them nowhere.
