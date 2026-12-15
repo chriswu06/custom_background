@@ -363,6 +363,12 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   then goes to Translucent. Any program may post it, and all it does is what opening the app already does, so it carries nothing and
   nothing is read from it. A `--demo --snapshot` copy doesn't hand over, so the check's own copies still start beside a running Underlay
   (tested: the lab stayed Hidden). **Not checked:** an update by Sparkle, whose relaunch should find the old Underlay already gone.
+- 2026-12-15 08:23, from 6553a9e up to the commit that added this line (accessory batteries, routes that a macOS update may break, the
+  Clock's new face). `scripts/security-check.sh` on a copy: nothing failed. Controls now starts `/usr/sbin/system_profiler` with fixed arguments
+  through `runCommand`, so without Underlay's permissions, only while the tab is open. Its answer is read as JSON only below 4 MB; levels outside
+  1–100 are dropped; names are cut to 60 characters and only shown. The brightness buttons post the two brightness keys and nothing else, on a
+  click, and only with Accessibility. The routes' memory is a dictionary of three fixed names and the macOS version, in Underlay's settings.
+  **Not checked:** that system_profiler's own responsible process is itself (it ends in 0.1 s; `runCommand` is the path checked before).
 
 ### VS Code
 
@@ -831,9 +837,11 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
     same box moves to the bottom, so it keeps the keyboard.
   - Notes: an empty list shows three paper slips and a New Note button; Habits shows a week filling up and five habits to add with
     a click.
-  - Clock: the time in large figures, as before, with the colon in brass and, in Front, a ruler of sixty ticks under it that fills
-    in brass with the seconds (the user liked the figures but found them plain; a dial in their place didn't keep them). Each city has a
-    small dial, cream by day and dark blue by night.
+  - Clock: the time very large in SF's compressed width, the hours plain and the minutes in brass, with no colon between them. In Front the
+    minutes are a faint brass figure that fills from its foot to its top as the minute passes, so the seconds show as a level. The day under it
+    in the expanded width. Each city has a small dial, cream by day and dark blue by night, and its time in the same compressed face. (The user
+    liked the large figures but found them plain, then asked for "some modern stylization"; a dial in their place and a brass colon with a
+    ruler of ticks came before.)
   - Journal and News are set in the system's serif, New York: the journal's text and the day's name, the news' section names with a
     red rule under them, and the headlines. During a work round News shows a folded paper.
   - Focus: the ring is tomato red. A work round's label has a dot, filled while it runs, instead of a target; today's rounds are

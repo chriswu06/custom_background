@@ -20,6 +20,15 @@ struct WorldClockTests {
         #expect(reading.time == "11:42")
         #expect(reading.period == "PM")
         #expect(reading.seconds == "37")
+        #expect(reading.parts == ("11", "42"))
+    }
+
+    @Test func theTimeSplitsWhereverItsSeparatorIs() {
+        #expect(ClockReading(lateMonday, style: style(.twentyFourHour), zone: newYork).parts == ("23", "42"))
+        var finnish = Calendar(identifier: .gregorian)
+        finnish.locale = Locale(identifier: "fi_FI")
+        let reading = ClockReading(lateMonday, style: Date.FormatStyle(locale: finnish.locale!, calendar: finnish), zone: newYork)
+        #expect(reading.parts == ("23", "42"))
     }
 
     @Test func aTwentyFourHourClockHasNoPeriod() {

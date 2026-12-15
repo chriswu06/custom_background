@@ -10,6 +10,14 @@ public struct ClockReading: Equatable, Sendable {
     /// "37".
     public let seconds: String
 
+    /// "11" and "42": the time on either side of what separates them, a colon, or a point in some languages. The whole time
+    /// as the first, and an empty second, if nothing does.
+    public var parts: (hours: String, minutes: String) {
+        guard let gap = time.firstIndex(where: { !$0.isNumber }) else { return (time, "") }
+        let minutes = time[gap...].drop { !$0.isNumber }
+        return (String(time[..<gap]), String(minutes))
+    }
+
     /// `style` carries the user's calendar, locale and 12- or 24-hour choice; its time zone is replaced by `zone`.
     public init(_ date: Date, style: Date.FormatStyle, zone: TimeZone) {
         var style = style

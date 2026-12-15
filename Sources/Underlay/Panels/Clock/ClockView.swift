@@ -21,7 +21,7 @@ struct ClockView: View {
             }
             TimelineView(schedule) { context in
                 GeometryReader { space in
-                    let size = min(space.size.width * 0.2, space.size.height * 0.3, 210)
+                    let size = min(space.size.width * 0.3, space.size.height * 0.42, 320)
                     VStack(spacing: 0) {
                         Spacer(minLength: 12)
                         face(context.date, size: max(size, 54))
@@ -50,40 +50,33 @@ struct ClockView: View {
 
     // MARK: Here
 
-    /// The time in large figures with brass separators, a ruler of the minute's seconds under it in Front, and the day.
+    /// The time, very large and narrow: the hours plain, the minutes in brass. In Front the minutes are an outline that fills with
+    /// brass from the bottom as the minute passes, so the seconds show as a level rather than as figures.
     private func face(_ date: Date, size: CGFloat) -> some View {
         let reading = ClockReading(date, style: style, zone: .current)
-        return VStack(spacing: size * 0.1) {
-            HStack(alignment: .firstTextBaseline, spacing: size * 0.08) {
-                Text(Self.figures(reading.time))
-                    .font(.system(size: size, weight: .bold, design: .rounded))
+        let (hours, minutes) = reading.parts
+        let second = Calendar.current.component(.second, from: date)
+        return VStack(spacing: size * 0.02) {
+            HStack(alignment: .firstTextBaseline, spacing: size * 0.07) {
+                Text(hours)
                     .contentTransition(.numericText())
+                MinuteLevel(minutes: minutes, size: size, fill: ticksEverySecond ? Double(second) / 60 : 1)
                 if let period = reading.period {
-                    Text(period).font(.system(size: size * 0.24, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                    Text(period)
+                        .font(.system(size: size * 0.16, weight: .semibold).width(.expanded))
+                        .foregroundStyle(.secondary)
                 }
             }
+            .font(ClockFace.font(size))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            if ticksEverySecond {
-                SecondsRuler(second: Calendar.current.component(.second, from: date))
-                    .frame(width: size * 2.4, height: max(size * 0.1, 8))
-                    .accessibilityHidden(true)
-            }
             Text(date.formatted(style.weekday(.wide).month(.wide).day()))
-                .font(.system(size: max(size * 0.16, 15), weight: .semibold, design: .rounded))
+                .font(.system(size: max(size * 0.1, 15), weight: .medium).width(.expanded))
                 .foregroundStyle(.secondary)
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The figures, with what stands between them (a colon, or a point in some languages) in brass.
-    private static func figures(_ time: String) -> AttributedString {
-        var text = AttributedString(time)
-        for run in text.characters.indices where !text.characters[run].isNumber {
-            text[run..<text.characters.index(after: run)].foregroundColor = PanelID.clock.tint
-        }
-        return text
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(reading.time)\(reading.period.map { " \($0)" } ?? ""), \(date.formatted(style.weekday(.wide).month(.wide).day()))")
     }
 
     // MARK: Other places
@@ -114,7 +107,7 @@ struct ClockView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(WorldClock.name(of: id)).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(reading.time).font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(reading.time).font(ClockFace.font(27)).monospacedDigit()
                     if let period = reading.period { Text(period).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(.secondary) }
                 }
                 Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -168,22 +161,36 @@ struct ClockView: View {
     }
 }
 
-/// Sixty ticks, longer at every fifth, filled in brass up to the current second.
-private struct SecondsRuler: View {
-    let second: Int
+private enum ClockFace {
+    static func font(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold).width(.compressed) }
+    static func nsFont(_ size: CGFloat) -> NSFont { .systemFont(ofSize: size, weight: .semibold, width: .compressed) }
+}
+
+/// The minutes as a faint figure filled in brass up to `fill`, measured on the figures themselves, from their foot to their top.
+private struct MinuteLevel: View {
+    let minutes: String
+    let size: CGFloat
+    let fill: Double
 
     var body: some View {
-        Canvas { context, size in
-            let step = size.width / 59
-            for tick in 0..<60 {
-                let x = CGFloat(tick) * step
-                let height = tick % 5 == 0 ? size.height : size.height * 0.5
-                var line = Path()
-                line.move(to: CGPoint(x: x, y: size.height - height))
-                line.addLine(to: CGPoint(x: x, y: size.height))
-                let shading: GraphicsContext.Shading = tick <= second ? .color(PanelID.clock.tint) : .color(.primary.opacity(0.18))
-                context.stroke(line, with: shading, lineWidth: tick % 5 == 0 ? 2 : 1.25)
+        let font = ClockFace.nsFont(size)
+        Text(minutes)
+            .foregroundStyle(fill >= 1 ? AnyShapeStyle(PanelID.clock.tint) : AnyShapeStyle(PanelID.clock.tint.opacity(0.22)))
+            .overlay(alignment: .top) {
+                if fill < 1 {
+                    Text(minutes)
+                        .foregroundStyle(PanelID.clock.tint)
+                        .mask(alignment: .top) {
+                            // The line's top is the font's ascender above the foot of the figures; the figures reach the cap height.
+                            let level = font.capHeight * fill
+                            Rectangle()
+                                .frame(height: max(level + (-font.descender), 0))
+                                .padding(.top, font.ascender - level)
+                                .frame(maxHeight: .infinity, alignment: .top)
+                        }
+                        .animation(fill == 0 ? nil : .linear(duration: 0.9), value: fill)
+                }
             }
-        }
+            .contentTransition(.numericText())
     }
 }
