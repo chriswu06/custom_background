@@ -19,6 +19,7 @@ public final class AppSettings {
         static let clock = "clock"
         static let weekStart = "weekStart"
         static let decorations = "decorations"
+        static let clay = "clay"
         static let backgroundShows = "backgroundShows"
         /// "showsInDock" was on by default until 2026-12-15; a new name, so that it is off for everyone now.
         static let showsInDock = "showsDockIcon"
@@ -112,6 +113,12 @@ public final class AppSettings {
     public var decorations: Decorations {
         get { defaults.string(forKey: Key.decorations).flatMap(Decorations.init(rawValue:)) ?? .date }
         set { defaults.set(newValue.rawValue, forKey: Key.decorations) }
+    }
+
+    /// Clay, Underlay's mole, at the bottom corner of the window.
+    public var clay: ClayStyle {
+        get { defaults.string(forKey: Key.clay).flatMap(ClayStyle.init(rawValue:)) ?? .glassOnDesktop }
+        set { defaults.set(newValue.rawValue, forKey: Key.clay) }
     }
 
     /// How the calendar shows weeks, dates and times right now.

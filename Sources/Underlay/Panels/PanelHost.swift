@@ -30,8 +30,15 @@ final class PanelHost {
     private let falling = FallingView(density: 45)
     /// Over everything.
     private let edge = FrontEdge()
+    /// Clay, at the foot of the window, in Front and in Translucent.
+    private let clay: ClayView
+    /// Whether anything is on screen outside Front.
+    private var isBackgroundVisible = true
     /// How far the decorations stay away from the round corners.
     private static let cornerRoom = FrontBackdrop.radius
+    /// Clay stands clear of the round corner, about as tall as two rows of a list.
+    private static let clayInset = cornerRoom + 10
+    private static let clayHeight: CGFloat = 84
     /// Where the bar and each panel start, below the decorations.
     private let barTop: NSLayoutConstraint
     private var tops: [NSView: NSLayoutConstraint] = [:]
@@ -56,6 +63,8 @@ final class PanelHost {
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
         decoration = DecorationView(choice: settings.decorations)
         floor = DecorationView(choice: settings.decorations, kind: .floor)
+        clay = ClayView(style: settings.clay, decorations: settings.decorations)
+        clay.translatesAutoresizingMaskIntoConstraints = false
         for scene in [decoration, floor] { scene.translatesAutoresizingMaskIntoConstraints = false }
         for back in [backdrop, falling, edge] {
             back.frame = view.bounds
@@ -63,7 +72,7 @@ final class PanelHost {
             back.isHidden = true
         }
         falling.alphaValue = 0.4
-        [backdrop, falling, decoration, floor, bar, edge].forEach(view.addSubview)
+        [backdrop, falling, decoration, floor, clay, bar, edge].forEach(view.addSubview)
         // Over everything, panels included: they are added below the decoration.
         let callCard = NSHostingView(rootView: CallAlertCard(watch: .shared, overlay: context.overlay))
         CallAlertWatch.shared.onOpen = { [context] in context.show(.calls) }
@@ -108,6 +117,11 @@ final class PanelHost {
             floor.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             floor.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             floor.heightAnchor.constraint(equalToConstant: DecorationView.floorHeight),
+            clay.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.clayInset),
+            clay.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -2),
+            clay.heightAnchor.constraint(equalToConstant: Self.clayHeight),
+            // The shape of the Rive artboard and of his pictures.
+            clay.widthAnchor.constraint(equalTo: clay.heightAnchor, multiplier: 400.0 / 620),
         ])
         updateState()
         follow()
@@ -139,6 +153,7 @@ final class PanelHost {
         closePopovers()
         show(isVisible ? list.background(after: settings.lastPanel, shows: settings.backgroundShows) : .calendar)
         bar.isHidden = true
+        isBackgroundVisible = isVisible
         updateDecoration()
     }
 
@@ -210,6 +225,8 @@ final class PanelHost {
     /// Follows a change in Settings.
     func reloadDecoration() {
         for scene in [decoration, floor] { scene.choice = settings.decorations }
+        clay.decorations = settings.decorations
+        clay.style = settings.clay
         updateDecoration()
     }
 
@@ -236,6 +253,8 @@ final class PanelHost {
         falling.season = isFront && !DecorationView.isStill ? decoration.choice.current : nil
 
         showRim?(isFront ? decoration.choice.current : nil)
+        clay.lights = palette.lights
+        clay.place = isFront ? .front : isBackgroundVisible ? .desktop : nil
     }
 
     // MARK: Notices

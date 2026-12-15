@@ -48,6 +48,21 @@ struct AppearancePage: View {
                 SettingsNote("Shown in Front: on the tabs, along the bottom edge and on the top edge of the window. They never cover anything or take a click. Nothing moves with Reduce Motion or in Low Power Mode.")
             }
             Section {
+                Picker("Clay", selection: $model.clay) {
+                    ForEach(ClayStyle.allCases.filter { $0 != .off }) { Text($0.title).tag($0) }
+                    Divider()
+                    Text(ClayStyle.off.title).tag(ClayStyle.off)
+                }
+                LabeledContent("Animation") {
+                    Button("Show Clay’s Folder") {
+                        try? FileManager.default.createDirectory(at: ClayRive.dropFolder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(ClayRive.dropFolder)
+                    }
+                }
+            } footer: {
+                SettingsNote("Clay, Underlay’s mole, stands at the bottom corner of the window in the season’s outfit. On the desktop he is glass, like everything there. He takes no clicks. A \(ClayRive.fileName) put in Clay’s folder plays at once, in place of the one inside Underlay; take it out to go back. Nothing moves with Reduce Motion or in Low Power Mode.")
+            }
+            Section {
                 Picker("Clock", selection: $model.clock) {
                     Text("Match macOS").tag(ClockStyle.system)
                     Text("12-hour").tag(ClockStyle.twelveHour)

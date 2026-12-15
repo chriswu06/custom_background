@@ -34,8 +34,18 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         self.onSignIn = onSignIn
         self.onSettings = onSettings
         super.init()
-        statusItem.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
+        showGlyph()
+        // These can come from another thread.
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showGlyph() }
+        }
         statusItem.menu = buildMenu()
+    }
+
+    /// Clay in the season's outfit; the calendar symbol in a build without his pictures.
+    private func showGlyph() {
+        statusItem.button?.image = ClayArt.menuBarGlyph(ClayArt.season(.date))
+            ?? NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
     }
 
     private func buildMenu() -> NSMenu {
