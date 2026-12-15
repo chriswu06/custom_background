@@ -73,7 +73,7 @@ Settings → Appearance changes or removes them.
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
 | Claude | Chat, and the list of your Claude Code sessions. "Duet" shows Claude Duet's own web page | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in. For Duet, your Claude account, signed in there |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
-| Controls | Wi-Fi, Bluetooth, dark mode, Night Shift, keeping the display awake, brightness, volume, sound devices, display size, battery and disk, the Dock, hot corners, Finder, screenshots, key repeat and the trackpad, changed right there; links to the pages only System Settings may change, such as Privacy & Security, FileVault and Focus. A tab that needs the internet offers Wi-Fi and this tab while the Mac is offline | Bluetooth, and control of System Events for dark mode and the Dock: macOS asks the first time |
+| Controls | Wi-Fi, Bluetooth, dark mode, Night Shift, keeping the display awake, brightness, volume, sound devices, display size, the batteries of this Mac, AirPods and Magic accessories, the disk, the Dock, hot corners, Finder, screenshots, key repeat and the trackpad, changed right there; links to the pages only System Settings may change, such as Privacy & Security, FileVault and Focus. A tab that needs the internet offers Wi-Fi and this tab while the Mac is offline | Bluetooth, and control of System Events for dark mode and the Dock: macOS asks the first time |
 
 ## How to use each panel
 
@@ -266,7 +266,10 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 - The Controls tab changes this Mac's own settings only when you click, and sends nothing anywhere. Its Bluetooth, brightness and Night Shift
-  switches use macOS's private parts, as Control Center does, so a macOS update could stop them; then they say so.
+  switches use macOS's private parts, as Control Center does, so a macOS update could stop them. Each change is read back: one that didn't
+  happen turns the switch into a link to System Settings, and the brightness slider into the brightness keys' steps, until the next macOS
+  update, when Underlay tries again. The batteries of AirPods and Magic accessories come from `system_profiler`, read on this Mac every half
+  minute while the tab is open.
 
 ## License
 

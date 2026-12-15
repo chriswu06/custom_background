@@ -43,7 +43,7 @@ struct ControlsView: View {
 
     @ViewBuilder private var leftCards: some View {
         displayCard
-        if model.battery != nil || model.storage != nil { powerCard }
+        powerCard
         cornersCard
         screenshotsCard
     }
@@ -75,11 +75,16 @@ struct ControlsView: View {
                 SwitchTile(title: "Wi-Fi", symbol: wifi ? "wifi" : "wifi.slash", isOn: wifi, state: wifi ? "On" : "Off", tint: tint, action: model.toggleWiFi)
                     .contextMenu { Button("Wi-Fi Settings…") { model.openPage(.wifi) } }
             }
-            SwitchTile(title: "Bluetooth", symbol: nil, isOn: model.bluetooth ?? false, state: bluetoothState, tint: tint, action: model.toggleBluetooth)
+            SwitchTile(title: "Bluetooth", symbol: nil, isOn: model.bluetooth ?? false, state: bluetoothState, tint: tint, isLink: bluetoothIsLink,
+                       action: model.toggleBluetooth)
                 .contextMenu { Button("Bluetooth Settings…") { model.openPage(.bluetooth) } }
+                .help(bluetoothIsLink ? "This version of macOS doesn't let Underlay switch Bluetooth, so this opens System Settings" : "")
             SwitchTile(title: "Dark Mode", symbol: "circle.lefthalf.filled", isOn: model.isDark, state: model.isDark ? "On" : "Off", tint: tint, action: model.toggleDark)
-            if let nightShift = model.nightShift {
+            if let nightShift = model.nightShift, !model.broken.contains(.nightShift) {
                 SwitchTile(title: "Night Shift", symbol: "sun.horizon", isOn: nightShift, state: nightShift ? "On until morning" : "Off", tint: .orange, action: model.toggleNightShift)
+            } else if model.hasBuiltInDisplay {
+                SwitchTile(title: "Night Shift", symbol: "sun.horizon", isOn: false, state: "Settings", tint: .orange, isLink: true, action: model.toggleNightShift)
+                    .help("This version of macOS doesn't let Underlay switch Night Shift, so this opens System Settings → Displays")
             }
             SwitchTile(title: "Keep Awake", symbol: "cup.and.saucer", isOn: model.keepsAwake, state: model.keepsAwake ? "Display stays on" : "Off", tint: tint, action: model.toggleAwake)
                 .help("Keeps the display from sleeping until you turn it off or quit Underlay")
@@ -88,10 +93,12 @@ struct ControlsView: View {
         }
     }
 
+    private var bluetoothIsLink: Bool { model.bluetoothAccess == .allowedAlways && (model.bluetooth == nil || model.broken.contains(.bluetooth)) }
+
     private var bluetoothState: String {
         switch model.bluetoothAccess {
         case .notDetermined: "Click to allow"
-        case .allowedAlways: model.bluetooth == true ? "On" : "Off"
+        case .allowedAlways: bluetoothIsLink ? "Settings" : model.bluetooth == true ? "On" : "Off"
         default: "Not allowed"
         }
     }
@@ -100,9 +107,18 @@ struct ControlsView: View {
 
     private var displayCard: some View {
         ControlsCard(title: "Display", symbol: "sun.max", tint: tint) {
-            if let brightness = model.brightness {
+            if let brightness = model.brightness, !model.broken.contains(.brightness) {
                 SliderRow(low: "sun.min", high: "sun.max", value: brightness) { model.setBrightness($0) }
                     .accessibilityLabel("Brightness")
+            } else if model.hasBuiltInDisplay {
+                LabeledContent("Brightness") {
+                    HStack(spacing: 4) {
+                        Button { model.stepBrightness(up: false) } label: { Image(systemName: "sun.min").frame(width: 22) }
+                            .help("Darker").accessibilityLabel("Darker")
+                        Button { model.stepBrightness(up: true) } label: { Image(systemName: "sun.max").frame(width: 22) }
+                            .help("Brighter").accessibilityLabel("Brighter")
+                    }
+                }
             }
             ForEach(model.screens) { screen in
                 LabeledContent(model.screens.count > 1 ? screen.name : "Looks like") {
@@ -125,7 +141,7 @@ struct ControlsView: View {
                     }
                 }
             }
-            if model.brightness == nil, model.screens.allSatisfy({ !$0.isBuiltIn }) {
+            if !model.hasBuiltInDisplay {
                 Note("Brightness of a separate display is on the display's own buttons.")
             }
         }
@@ -158,10 +174,17 @@ struct ControlsView: View {
     }
 
     private var powerCard: some View {
-        ControlsCard(title: "Battery and storage", symbol: "battery.75percent", tint: tint) {
+        ControlsCard(title: "Batteries and storage", symbol: "battery.75percent", tint: tint) {
             if let battery = model.battery {
-                Meter(title: "\(battery.percent)%", detail: battery.detail, fraction: Double(battery.percent) / 100,
+                Meter(title: "This Mac", detail: [battery.percent.formatted(.percent), battery.detail].joined(separator: ", "), fraction: Double(battery.percent) / 100,
                       color: battery.percent <= 20 && !battery.isOnPower ? .red : battery.isCharging ? .green : tint, symbol: battery.isCharging ? "bolt.fill" : "battery.75percent")
+            }
+            ForEach(model.devices) { device in
+                Meter(title: device.name, detail: device.parts.map { [$0.name, "\($0.percent)%"].compactMap(\.self).joined(separator: " ") }.joined(separator: ", "),
+                      fraction: Double(device.lowest) / 100, color: device.lowest <= 20 ? .red : tint, symbol: device.symbolName)
+            }
+            if model.devices.isEmpty {
+                Note("AirPods and a Magic Mouse, Keyboard or Trackpad show their battery here while they're connected.")
             }
             if let storage = model.storage {
                 Meter(title: "Startup disk", detail: storage.detail, fraction: storage.usedFraction, color: storage.usedFraction > 0.9 ? .red : tint, symbol: "internaldrive")
@@ -435,7 +458,7 @@ private struct Meter: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Image(systemName: symbol).foregroundStyle(color)
-                Text(title).fontWeight(.semibold).monospacedDigit()
+                Text(title).fontWeight(.semibold).monospacedDigit().lineLimit(1)
                 Spacer()
                 Text(detail).font(.callout).foregroundStyle(.secondary)
             }

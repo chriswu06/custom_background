@@ -749,7 +749,20 @@ show when Underlay isn't connected. A tab of its own (switch.2, blue), on by def
 - **Display:** brightness of the built-in display (DisplayServices, private); the size things look like, one choice per size, sharp modes
   first. A new size goes back after 15 seconds unless kept, as a size the display can't show would leave nothing to click.
 - **Sound:** volume and mute, the output and the input (Core Audio).
-- **Battery and storage:** read only (IOKit, the startup disk's free space for important use).
+- **Batteries and storage:** read only: this Mac's (IOKit), the startup disk's free space for important use, and every connected Bluetooth
+  accessory that tells its battery: AirPods (left, right, case), other headphones, a Magic Mouse, Keyboard or Trackpad. They come from
+  `system_profiler SPBluetoothDataType -json`, Apple's own tool (0.1 s), run without Underlay's permissions every 30 s while the tab is open.
+  Asked for 2026-12-15 ("battery for you know like apple ecosystem stuff"). An iPhone, iPad or Apple Watch can't be shown: macOS tells only its
+  own Batteries widget about them, through no part an app may use. Read on the user's Mac: AirPods with all three. A Magic accessory wasn't
+  connected, so its key (`device_batteryLevelMain`) is from Apple's tool as documented elsewhere, not seen here.
+- **When a macOS update breaks a private route** (asked 2026-12-15: "can you also try to make it not break after a macOS update?"): Bluetooth,
+  Night Shift and brightness are read back after each change (3 s, 1 s, 0.8 s). A change that didn't happen, or a function that's gone, marks
+  the route as failed for this version of macOS (kept in Underlay's settings with the version), and then: Bluetooth and Night Shift become links
+  to System Settings → Bluetooth and → Displays, and the brightness slider becomes two buttons that press the brightness keys (posted as the keys
+  are, so it needs Accessibility, which Underlay already has for calls). Brightness only counts as failed when the display stayed exactly where
+  it was, as the Mac adjusts it by itself. After the next macOS update every route is tried again. Dark mode and the Dock go through System
+  Events and Wi-Fi through CoreWLAN, which Apple supports. Tried in the demo with the three routes reporting nothing; not tried on the user's Mac,
+  as that would change its settings: the brightness keys especially.
 - **Dock:** size, magnification, auto-hide, position and the minimize effect, through System Events' dock preferences, which the Dock follows at
   once. The script holds only numbers and fixed words.
 - **Hot corners:** a small screen with a menu in each corner; written to the Dock's preferences, then the Dock is restarted (it keeps nothing).

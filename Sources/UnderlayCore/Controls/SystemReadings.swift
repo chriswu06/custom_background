@@ -109,6 +109,7 @@ public struct SettingsPage: Identifiable, Equatable, Sendable {
     public static let desktopDock = SettingsPage("Desktop & Dock", "dock.rectangle", "com.apple.Desktop-Settings.extension")
     public static let automation = SettingsPage("Automation", "gearshape.2", "com.apple.settings.PrivacySecurity.extension?Privacy_Automation")
     public static let system = SettingsPage("System Settings", "gear", "")
+    public static let accessibility = SettingsPage("Accessibility", "accessibility", "com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility")
     public static let bluetoothPrivacy = SettingsPage("Bluetooth privacy", "antenna.radiowaves.left.and.right", "com.apple.settings.PrivacySecurity.extension?Privacy_Bluetooth")
 
     /// What only System Settings may change, each for a reason of macOS's own: security, an account, or the system itself.

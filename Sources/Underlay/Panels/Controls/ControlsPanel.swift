@@ -14,7 +14,8 @@ final class ControlsPanel: PanelContent {
 
     init(context: PanelContext) {
         let isDemo = context.isDemo
-        model = ControlsModel(engine: isDemo ? DemoControlsEngine() : MacControlsEngine()) { page in
+        model = ControlsModel(engine: isDemo ? DemoControlsEngine() : MacControlsEngine(),
+                              routes: isDemo ? .inMemory() : ControlRouteHealth(defaults: .standard)) { page in
             if isDemo { print("Demo: would open \(page.url)") } else { NSWorkspace.shared.open(page.url) }
         }
         let hosting = NSHostingView(rootView: ControlsView(model: model, overlay: context.overlay))

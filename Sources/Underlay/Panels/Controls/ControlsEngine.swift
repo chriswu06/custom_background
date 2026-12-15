@@ -48,9 +48,14 @@ protocol ControlsEngine: AnyObject {
     func setDark(_ isOn: Bool) throws
     func nightShift() -> Bool?
     func setNightShift(_ isOn: Bool) throws
-    /// The built-in display's, from 0 to 1; nil without one.
+    /// The built-in display's, from 0 to 1; nil without one, or when macOS no longer tells.
     func brightness() -> Double?
     func setBrightness(_ value: Double)
+    var hasBuiltInDisplay: Bool { get }
+    /// As the brightness keys do: the way that lasts through macOS updates, but by steps, and only with Accessibility.
+    func stepBrightness(up: Bool) throws
+    /// Connected Bluetooth accessories that tell their battery.
+    func deviceBatteries() async -> [DeviceBattery]
     func volume() -> (level: Double, isMuted: Bool)?
     func setVolume(_ level: Double)
     func setMuted(_ isMuted: Bool)
@@ -171,6 +176,7 @@ final class MacControlsEngine: NSObject, ControlsEngine, CBCentralManagerDelegat
     private static let displayLibrary = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
 
     private var builtIn: CGDirectDisplayID? { onlineDisplays().first { CGDisplayIsBuiltin($0) != 0 } }
+    var hasBuiltInDisplay: Bool { builtIn != nil }
 
     func brightness() -> Double? {
         guard let display = builtIn, let symbol = dlsym(Self.displayLibrary, "DisplayServicesGetBrightness") else { return nil }
@@ -183,6 +189,25 @@ final class MacControlsEngine: NSObject, ControlsEngine, CBCentralManagerDelegat
         guard let display = builtIn, let symbol = dlsym(Self.displayLibrary, "DisplayServicesSetBrightness") else { return }
         typealias Set = @convention(c) (CGDirectDisplayID, Float) -> Int32
         _ = unsafeBitCast(symbol, to: Set.self)(display, Float(min(max(value, 0), 1)))
+    }
+
+    func stepBrightness(up: Bool) throws {
+        guard AXIsProcessTrusted() else { throw ControlsError.notAllowed(.accessibility) }
+        // NX_KEYTYPE_BRIGHTNESS_UP and _DOWN from IOKit's ev_keymap.h, pressed and let go.
+        let key = up ? 2 : 3
+        for state in [0xA, 0xB] {
+            let event = NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(state << 8)),
+                                           timestamp: 0, windowNumber: 0, context: nil, subtype: 8, data1: key << 16 | state << 8, data2: -1)
+            event?.cgEvent?.post(tap: .cghidEventTap)
+        }
+    }
+
+    // MARK: Accessories: system_profiler, Apple's own tool, whose answer the System Information app shows.
+
+    func deviceBatteries() async -> [DeviceBattery] {
+        guard let result = try? await runCommand(URL(fileURLWithPath: "/usr/sbin/system_profiler"), ["SPBluetoothDataType", "-json"], limit: .seconds(15)),
+              result.status == 0 else { return [] }
+        return DeviceBatteries.parse(result.output)
     }
 
     // MARK: Sound: Core Audio.
@@ -346,6 +371,13 @@ final class DemoControlsEngine: ControlsEngine {
     func setNightShift(_ isOn: Bool) throws { state.nightShift = isOn }
     func brightness() -> Double? { state.brightness }
     func setBrightness(_ value: Double) { state.brightness = value }
+    let hasBuiltInDisplay = true
+    func stepBrightness(up: Bool) throws { state.brightness = min(max(state.brightness + (up ? 1 : -1) / 16, 0), 1) }
+    func deviceBatteries() async -> [DeviceBattery] {
+        [DeviceBattery(id: "1", name: "AirPods Pro", kind: .earbuds, parts: [.init("Left", 82), .init("Right", 80), .init("Case", 45)]),
+         DeviceBattery(id: "2", name: "Magic Mouse", kind: .mouse, parts: [.init(nil, 18)]),
+         DeviceBattery(id: "3", name: "Magic Keyboard", kind: .keyboard, parts: [.init(nil, 64)])]
+    }
     func volume() -> (level: Double, isMuted: Bool)? { (state.volume, state.muted) }
     func setVolume(_ level: Double) { state.volume = level }
     func setMuted(_ isMuted: Bool) { state.muted = isMuted }
