@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, maps, browser, github, files, weather, news, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify
+    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, maps, browser, github, files, weather, news, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify, clock
 
     public var id: Self { self }
 
@@ -31,13 +31,14 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .vscode: "VS Code"
         case .claude: "Claude"
         case .spotify: "Spotify"
+        case .clock: "Clock"
         }
     }
 
     /// Kept in Translucent when it was the last tab. Mail, chats, calls, files and the like go back to the calendar,
     /// so nothing in them is left on the desktop for others to read. The web pages here show whatever is open in them.
     public var isCalm: Bool {
-        [.notes, .weather, .focus, .spotify, .habits, .screenTime, .browser, .maps, .github].contains(self)
+        [.notes, .weather, .focus, .spotify, .habits, .screenTime, .browser, .maps, .github, .clock].contains(self)
     }
 
     /// An SF Symbol.
@@ -68,6 +69,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .vscode: "chevron.left.forwardslash.chevron.right"
         case .claude: "sparkles"
         case .spotify: "music.note"
+        case .clock: "clock"
         }
     }
 }
@@ -92,10 +94,10 @@ public struct PanelList: Equatable, Sendable {
         return (order + defaultOrder).filter { seen.insert($0).inserted }
     }
 
-    /// The tabs from left to right until the user sorts them (2026-12-14, the user's order from Calendar to Notes; the rest after them).
+    /// The tabs from left to right until the user sorts them (2026-12-14, the user's order from Calendar to Notes; the rest after them, the Clock first as the newest).
     public static let defaultOrder: [PanelID] = {
         let chosen: [PanelID] = [.calendar, .messages, .terminal, .vscode, .spotify, .gmail, .claude, .browser, .drive, .github, .slack, .files,
-                                 .apps, .notes, .calls, .maps, .weather, .photos, .clipboard, .calculator, .journal, .focus, .habits, .news,
+                                 .apps, .notes, .clock, .calls, .maps, .weather, .photos, .clipboard, .calculator, .journal, .focus, .habits, .news,
                                  .screenTime]
         return chosen + PanelID.allCases.filter { !chosen.contains($0) }
     }()

@@ -656,6 +656,18 @@ Asked for 2026-12-13: work and break rounds, and a separate **Focus** state duri
 - **It goes on** without the panel being open and while Underlay is closed: only the time it ends at is saved †.
 - It is a calm tab, so Translucent can show it: the ring and the round, without buttons.
 
+### Clock
+
+Asked for 2026-12-14 ("clock tab"), right after asking for more tabs in Translucent.
+
+- **Here:** the time, very large, in the 12- or 24-hour clock from Settings → Appearance, with AM or PM and the seconds small beside it, and the
+  date below. Seconds only in Front; Translucent changes once a minute, without the seconds or the ＋ button.
+- **Other places:** glass cards with the city, its time, "Tomorrow" or "Yesterday" when its date differs, how many hours it is ahead or
+  behind, and a sun from 6 to 18 there, else a moon. ＋ or Return opens a field that finds cities by their time zone's name; Return takes the
+  first. Right-click removes one. They are saved in Underlay's settings (`clockCities`), only time zone names. The demo has London, Tokyo and
+  Los Angeles.
+- It is a calm tab. In the default order it comes right after Notes.
+
 ## Notifications
 
 Added 2026-12-12 at the user's request; built after the panels are merged. What is marked † is the builder's choice.

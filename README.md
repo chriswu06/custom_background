@@ -64,6 +64,7 @@ Settings → Appearance changes or removes them.
 | GitHub | Pull requests that wait for your review, your own with their checks, the latest builds and your issues. Its second part is the whole GitHub website | For the overview, GitHub's command line tool: `brew install gh`, then `gh auth login`. For the website, signing in there |
 | Files | Pinned and recent files and folders, and a search by name. Drop something on it to pin it | Spotlight, which is on unless you turned it off |
 | Weather | Now, the next 24 hours and seven days, from [Open-Meteo](https://open-meteo.com) | Your location, or a city which you look up in the tab |
+| Clock | The time and date, large, and the cities you add (＋, or Return), each with its time, how far ahead it is and whether it is day there. Right-click a city to remove it. Stays in Translucent | – |
 | News | Headlines by topic, each mixed from several sources, and from single sources, looked up every four hours; a click opens the story in the tab. Hidden during the work rounds of Focus | The topics and sources, which you choose in the tab |
 | Focus | A timer with rounds of work and breaks. During a round, badges and alerts are held back; its end says how many there were | – |
 | Photos | The Photos library on this Mac, only to look at | Choose "Show My Photos…" and allow access |

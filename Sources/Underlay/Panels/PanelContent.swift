@@ -128,6 +128,7 @@ enum PanelRegistry {
         .vscode: VSCodePanel.self,
         .claude: ClaudePanel.self,
         .spotify: SpotifyPanel.self,
+        .clock: ClockPanel.self,
     ]
 
     @MainActor static var built: Set<PanelID> {

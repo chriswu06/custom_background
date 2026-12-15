@@ -21,6 +21,7 @@ public final class AppSettings {
         static let decorations = "decorations"
         static let backgroundShows = "backgroundShows"
         static let showsInDock = "showsInDock"
+        static let clockCities = "clockCities"
         static let notifications = "notifications"
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
@@ -98,6 +99,12 @@ public final class AppSettings {
     public var showsInDock: Bool {
         get { defaults.object(forKey: Key.showsInDock) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.showsInDock) }
+    }
+
+    /// Time zone identifiers for the Clock tab, in the user's order. Ones this Mac doesn't know are skipped.
+    public var clockCities: [String] {
+        get { (defaults.stringArray(forKey: Key.clockCities) ?? []).filter { TimeZone(identifier: $0) != nil } }
+        set { defaults.set(newValue, forKey: Key.clockCities) }
     }
 
     public var decorations: Decorations {
