@@ -34,8 +34,11 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Fit to stay on the desktop: quiet, and nothing in it that others shouldn't read by accident.
-    public var isCalm: Bool { [.notes, .weather, .focus, .spotify].contains(self) }
+    /// Kept in Translucent when it was the last tab. Mail, chats, calls, files and the like go back to the calendar,
+    /// so nothing in them is left on the desktop for others to read. The web pages here show whatever is open in them.
+    public var isCalm: Bool {
+        [.notes, .weather, .focus, .spotify, .habits, .screenTime, .browser, .maps, .github].contains(self)
+    }
 
     /// An SF Symbol.
     public var symbolName: String {

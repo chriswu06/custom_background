@@ -20,6 +20,7 @@ public final class AppSettings {
         static let weekStart = "weekStart"
         static let decorations = "decorations"
         static let backgroundShows = "backgroundShows"
+        static let showsInDock = "showsInDock"
         static let notifications = "notifications"
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
@@ -91,6 +92,12 @@ public final class AppSettings {
     public var backgroundShows: BackgroundContent {
         get { defaults.string(forKey: Key.backgroundShows).flatMap(BackgroundContent.init(rawValue:)) ?? .calendar }
         set { defaults.set(newValue.rawValue, forKey: Key.backgroundShows) }
+    }
+
+    /// Underlay keeps an icon in the Dock unless the user turns it off; the menu bar icon stays either way.
+    public var showsInDock: Bool {
+        get { defaults.object(forKey: Key.showsInDock) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.showsInDock) }
     }
 
     public var decorations: Decorations {

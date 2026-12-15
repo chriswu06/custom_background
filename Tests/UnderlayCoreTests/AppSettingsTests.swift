@@ -80,4 +80,11 @@ struct AppSettingsTests {
         suite.set("something newer", forKey: "backgroundShows")
         #expect(AppSettings(defaults: suite).backgroundShows == .calendar)
     }
+
+    @Test func theDockIconIsOnUntilTurnedOff() {
+        let suite = freshSuite()
+        #expect(AppSettings(defaults: suite).showsInDock)
+        AppSettings(defaults: suite).showsInDock = false
+        #expect(!AppSettings(defaults: suite).showsInDock)
+    }
 }

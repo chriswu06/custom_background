@@ -41,8 +41,9 @@ Renamed from Hidden / Desktop / Front. ⌥⌘K still cycles them in order.
 - Desktop widgets are never hidden or changed in any mode.
 - Translucent is for looking only: no buttons are shown, and opening, editing and dragging events happen in Front.
 - **Background shows** (asked for 2026-12-13, in Settings → Appearance): what Translucent shows after Front. *Calendar* is the default. *Last tab* keeps the
-  tab used last if it is a calm one: Notes, Spotify (only what is playing, large and without controls), and later Weather and the focus timer. Every
-  other tab, such as Gmail, Slack, the browser and the terminal, goes back to the calendar, so nothing private or busy stays on the desktop.
+  tab used last if it is a calm one: Notes, Spotify (only what is playing, large and without controls), Weather and the focus timer; since 2026-12-14,
+  when the user asked for them, also Habits, Screen Time, the browser, Maps and GitHub (the web pages show whatever is open in them). Every
+  other tab, such as Gmail, Slack, Messages and the terminal, goes back to the calendar, so mail, chats and files don't stay on the desktop.
   Panels that aren't shown keep running.
 - The slider fades the whole background, text included.
 - The background follows the date: when a new week starts and the current week was on screen, it moves to the new one.
@@ -608,7 +609,7 @@ Asked for 2026-12-13: a few daily ones, with ticks and streaks. What is marked �
 - **Streak:** the days in a row up to today. Until today is ticked, it counts up to yesterday, so that it doesn't look lost in the morning †.
 - **Keys:** 1 to 8 tick a habit for today †. Return starts a new one.
 - **Changing:** a right-click renames, moves or deletes. Deleting can be undone until the tab is left †.
-- **No reminders** †. It isn't a calm tab: habits can be private.
+- **No reminders** †. It has been a calm tab since 2026-12-14, when the user asked for it in Translucent.
 - **Data:** `~/Library/Application Support/Underlay/habits.json`, only on this Mac. If that file can't be read, it is left alone, and nothing can be ticked until it is repaired or gone.
 
 ### Screen Time

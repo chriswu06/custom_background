@@ -54,6 +54,7 @@ final class SettingsModel {
         clock = settings.clock
         weekStart = settings.weekStart
         decorations = settings.decorations
+        showsInDock = settings.showsInDock
         shortcuts = settings.shortcuts
         panelOrder = PanelList.completed(settings.panelOrder)
         disabledPanels = settings.disabledPanels
@@ -71,6 +72,7 @@ final class SettingsModel {
     var clock: ClockStyle { didSet { settings.clock = clock; onCalendarChange() } }
     var weekStart: WeekStart { didSet { settings.weekStart = weekStart; onCalendarChange() } }
     var decorations: Decorations { didSet { settings.decorations = decorations; controller.reloadDecoration() } }
+    var showsInDock: Bool { didSet { settings.showsInDock = showsInDock; DockIcon.set(shows: showsInDock) } }
 
     private func applyTheme() {
         controller.followWallpaper(theme == .wallpaper)

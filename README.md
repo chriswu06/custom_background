@@ -27,7 +27,7 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 | Mode | What you see |
 |---|---|
 | Invisible | Nothing |
-| Translucent | The calendar just above the wallpaper, or the last tab if it is a calm one, such as Notes (Settings → Appearance → Background shows). Clicks go through it. |
+| Translucent | The calendar just above the wallpaper, or the last tab if it is a calm one, such as Notes, Habits or Maps (Settings → Appearance → Background shows). Clicks go through it. |
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
 In Front, ← and → switch panels while you aren't typing (a web page such as the map keeps them only while a field in it is in use); ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
@@ -180,7 +180,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 
 | Page | What is there |
 |---|---|
-| General | Launch at login, the version, Check for Updates… |
+| General | Show in Dock (on unless turned off; a click on the icon brings back Translucent), launch at login, the version, Check for Updates… |
 | Appearance | Light or dark, or Match wallpaper, which follows the wallpaper behind the window and takes its colors (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
 | Account | Google sign-in, the calendars and task lists that are shown |
 | Panels | Which panels there are and in which order, the tab wheel, and the settings of each: |

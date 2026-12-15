@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startOverlay(content: (OverlayState) -> AnyView) {
-        NSApp.mainMenu = EditMenu.make()
+        DockIcon.setMenu(shows: !demo && settings.showsInDock)
         let controller = OverlayController(settings: settings, notices: notices, isDemo: demo,
                                            openSettings: { [weak self] in self?.showSettings(page: $0, panel: $1) },
                                            calendar: content)
@@ -139,6 +139,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let account else { return }
         auxWindows.show(id: "signin", title: "Sign In", size: SignInView.size, content: SignInView(account: account))
     }
+
+    /// A click on the Dock icon brings the background back, whatever the window was showing.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        controller?.visibility = .translucent
+        return false
+    }
+
+    @objc func openSettingsFromMenu(_ sender: Any?) { showSettings() }
 
     private func showSettings(page: SettingsModel.Page? = nil, panel: PanelID? = nil) {
         guard let settingsModel else { return }

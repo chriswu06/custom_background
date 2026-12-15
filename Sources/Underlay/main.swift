@@ -1,9 +1,12 @@
 import AppKit
+import UnderlayCore
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    let delegate = AppDelegate(demo: CommandLine.arguments.contains("--demo"),
+    let demo = CommandLine.arguments.contains("--demo")
+    // Info.plist starts Underlay without a Dock icon, so turning it off shows none even for a moment.
+    app.setActivationPolicy(DockIcon.policy(shows: !demo && AppSettings().showsInDock))
+    let delegate = AppDelegate(demo: demo,
                            snapshotPath: snapshotPath(CommandLine.arguments))
     app.delegate = delegate
     withExtendedLifetime(delegate) { app.run() }

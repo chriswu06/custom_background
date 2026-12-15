@@ -2,14 +2,15 @@ import ServiceManagement
 import SwiftUI
 
 struct GeneralPage: View {
-    let model: SettingsModel
+    @Bindable var model: SettingsModel
 
     var body: some View {
         Form {
             Section {
+                Toggle("Show in Dock", isOn: $model.showsInDock)
                 LaunchAtLoginToggle()
             } footer: {
-                SettingsNote("Launch at login works best when Underlay.app is in /Applications.")
+                SettingsNote("Click Underlay in the Dock to bring back Translucent. Its icon in the menu bar stays either way. Launch at login works best when Underlay.app is in /Applications.")
             }
             Section {
                 LabeledContent("Version", value: Self.version)

@@ -75,7 +75,12 @@ import Testing
         #expect(everyPanel.background(after: nil, shows: .lastTab) == .calendar)
     }
 
-    @Test(arguments: [PanelID.gmail, .slack, .drive, .maps, .news, .github, .habits, .screenTime, .browser, .terminal, .messages, .calls, .files, .clipboard, .vscode, .claude, .photos, .journal, .apps, .calculator])
+    @Test(arguments: [PanelID.habits, .screenTime, .browser, .maps, .github])
+    func theseTabsStayInTranslucentToo(_ id: PanelID) {
+        #expect(everyPanel.background(after: id, shows: .lastTab) == id)
+    }
+
+    @Test(arguments: [PanelID.gmail, .slack, .drive, .news, .terminal, .messages, .calls, .files, .clipboard, .vscode, .claude, .photos, .journal, .apps, .calculator])
     func busyAndPrivateTabsFallBackToTheCalendar(_ id: PanelID) {
         #expect(everyPanel.background(after: id, shows: .lastTab) == .calendar)
     }

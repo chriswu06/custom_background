@@ -11,6 +11,8 @@ final class OverlayPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
+        // With a Dock icon, Hide and another app's Hide Others would take the background off the desktop too.
+        canHide = false
         isReleasedWhenClosed = false
         // The last one is for Front over an app in full screen.
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
