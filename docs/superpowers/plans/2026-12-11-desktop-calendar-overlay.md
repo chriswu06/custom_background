@@ -918,7 +918,7 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [x] Part 15c (asked for 2026-12-13): (1) sign the builds on this Mac with the self-signed certificate "Underlay Local Signing", so that
   permissions outlast a new build; (2) the ⌥⇥ wheel always opens in the middle of the screen; (3) an event's title
   stays in view while its start is scrolled away; (4) a gear beside the bell opens Settings
-- [ ] Part 15d: alerts for incoming calls, with answer and decline if macOS allows it. First two recorded FaceTime calls are needed, with FaceTime's alerts on and off
+- [x] Part 15d (built 2026-12-15 from three recorded calls; answering from Underlay still to be tried on a real call): alerts for incoming calls, with answer and decline if macOS allows it. With FaceTime's alerts off there is nothing to read, so the card needs them on
 - [x] Part 16 (done 2026-12-14): more panels: focus timer, Files, Weather, quick capture, GitHub, Habits, screen time, Google Workspace files, News
   (a short list from chosen sources, a few times a day, opens in the browser panel). With the focus timer comes a separate **Focus**
   state (decided 2026-12-13): during its work rounds News, the badges on the tabs and the bell, and all alerts are hidden; they are back in

@@ -64,6 +64,16 @@ final class PanelHost {
         }
         falling.alphaValue = 0.4
         [backdrop, falling, decoration, floor, bar, edge].forEach(view.addSubview)
+        // Over everything, panels included: they are added below the decoration.
+        let callCard = NSHostingView(rootView: CallAlertCard(watch: .shared, overlay: context.overlay) { [context] call in
+            if call.isVideo { context.stepBack() }
+        })
+        callCard.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(callCard)
+        NSLayoutConstraint.activate([
+            callCard.topAnchor.constraint(equalTo: view.topAnchor, constant: PanelMetrics.headerHeight + 14),
+            callCard.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+        ])
         add(calendar)
         NSLayoutConstraint.activate([
             barTop,

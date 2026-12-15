@@ -52,7 +52,7 @@ Settings → Appearance changes or removes them.
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
 | Messages | Reads your conversations, sends texts, pictures and files, reacts and edits through the Messages app. Attach with the paperclip, by dropping or by pasting; react with the smiley or a right-click on a text | Full Disk Access; Contacts, for names; control of Messages, asked for with the first text you send; and Accessibility for reactions and edits |
-| Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on |
+| Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed. When a call comes in, Front shows who it is with Answer and Decline, and Mute and End during a phone call; they press the buttons of macOS's own call alert | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on. For answering from Front, Accessibility and FaceTime's alerts |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail and Drive share the sign-in |
