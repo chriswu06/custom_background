@@ -83,11 +83,19 @@ public struct PanelList: Equatable, Sendable {
 
     private init(ids: [PanelID]) { self.ids = ids }
 
-    /// `order` without repeats, followed by every panel it lacks.
+    /// `order` without repeats, followed by every panel it lacks in the default order.
     public static func completed(_ order: [PanelID]) -> [PanelID] {
         var seen = Set<PanelID>()
-        return (order + PanelID.allCases).filter { seen.insert($0).inserted }
+        return (order + defaultOrder).filter { seen.insert($0).inserted }
     }
+
+    /// The tabs from left to right until the user sorts them (2026-12-14, the user's order from Calendar to Notes; the rest after them).
+    public static let defaultOrder: [PanelID] = {
+        let chosen: [PanelID] = [.calendar, .messages, .terminal, .vscode, .spotify, .gmail, .claude, .browser, .drive, .github, .slack, .files,
+                                 .apps, .notes, .calls, .maps, .weather, .photos, .clipboard, .calculator, .journal, .focus, .habits, .news,
+                                 .screenTime]
+        return chosen + PanelID.allCases.filter { !chosen.contains($0) }
+    }()
 
     /// The panel `offset` places after `current`, wrapping around.
     public func id(_ offset: Int, from current: PanelID) -> PanelID {

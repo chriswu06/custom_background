@@ -10,6 +10,8 @@ public actor SpotifyAuth {
         "user-read-playback-state", "user-modify-playback-state",
         "playlist-read-private", "playlist-read-collaborative", "playlist-modify-private", "playlist-modify-public",
         "user-library-read", "user-library-modify", "user-follow-read", "user-follow-modify",
+        // Since 2026-12-14, for Recently Played beside the player; a sign-in from before lacks it.
+        "user-read-recently-played",
     ]
 
     private static let authorizePage = URL(string: "https://accounts.spotify.com/authorize")!

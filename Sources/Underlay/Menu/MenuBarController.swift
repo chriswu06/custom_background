@@ -56,7 +56,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         }
         menu.addItem(.separator())
         let themes = NSMenu()
-        for (theme, title) in [(Theme.system, "Match macOS"), (.light, "Light"), (.dark, "Dark")] {
+        for (theme, title) in [(Theme.system, "Match macOS"), (.wallpaper, "Match Wallpaper"), (.light, "Light"), (.dark, "Dark")] {
             let item = NSMenuItem(title: title, action: #selector(selectTheme(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = theme.rawValue

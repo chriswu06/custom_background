@@ -6,8 +6,8 @@ struct TerminalHeader: View {
 
     private static let widths = 88.0...180.0
     private static let spacing = 4.0
-    /// What the title and the button for a new tab take, with the space around them.
-    private static let others = 148.0
+    /// What the title (20-point bold since 2026-12-14) and the button for a new tab take, with the space around them.
+    private static let others = 200.0
 
     var body: some View {
         GeometryReader { geometry in

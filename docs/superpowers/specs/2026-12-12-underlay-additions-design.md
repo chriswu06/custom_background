@@ -73,7 +73,7 @@ Added 2026-12-12, after approval, at the user's request.
 
 ## Panels and keys
 
-Order and on/off come from settings; the calendar is always there.
+Order and on/off come from settings; the calendar is always there. Until the user sorts them (2026-12-14, the user's order): Calendar, Messages, Terminal, VS Code, Spotify, Gmail, Claude, Browser, Drive, GitHub, Slack, Files, Apps, Notes, then Calls, Maps, Weather, Photos, Clipboard, Calculator, Journal, Focus, Habits, News, Screen Time.
 
 - In Front, ← and → switch panels while nothing is being typed in. A terminal, an editor or a message field needs those
   keys itself, so once one has focus, plain arrows go to it.
@@ -113,8 +113,9 @@ where they are. Both look see-through, like Front.
 - **Hold or tap:** hold, move toward a slice, release: done. A release in the middle, or a short tap, leaves the wheel open for a click or
   a number. Pressing the shortcut again while it is open turns it into the palette.
 - **Place:** the middle of the screen the pointer is on, whether it was opened with the shortcut, the menu bar item or the button at the
-  left end of the tab icons. While the keys are held, the slice under the pointer counts on the wheel; beside the wheel, the direction the
-  pointer moved since the press counts, so a flick works from anywhere.
+  left end of the tab icons. While the keys are held, the slice under the pointer counts on the wheel; beside the wheel, the slice that
+  points toward the pointer, however far away (2026-12-14: the direction moved since the press didn't follow the pointer, so the user
+  saw a slice lit that wasn't where the pointer was).
 - **Palette:** tabs used last come first; ↑ ↓ move; a match at the start of a word comes before one inside it.
 - **Most used:** nothing counts this today, so counting starts with this part: a visit counts after two seconds, recent weeks count more, only
   numbers per tab are kept, only on this Mac. Until then the wheel has the first 8 tabs of the row.
@@ -371,6 +372,12 @@ browser may not finish, because the browser does not have the editor's cookie.
   Tried without an account 2026-12-14: the sign-in page opens. Signing in has not been tried.
 
 ### Spotify
+
+**Beside the player** (asked for 2026-12-14: the room around it was empty): in a window wide enough for both, Recently Played at the
+left (click one to play it again) and Up Next at the right, six each, on glass, loaded when the tab is shown and when the song changes. A side
+with nothing in it is left out. Recently Played needs a permission that sign-ins from before didn't ask for; then it says so, with a button
+to Spotify's settings. The covers are never blurred or cut: Spotify asks that they be shown whole, so the light behind the player takes the
+cover's color instead.
 
 **Look:** inspired by the iPod: a screen with a list menu on top and a round click wheel below it. No Apple logo, name
 or copied artwork. Since 2026-12-13 the body is glass like the rest of Front: light in the cover's color and the season's behind it, the season resting on
@@ -737,8 +744,13 @@ One window with six pages (a seventh, Notifications, comes with that part; Permi
 **Permissions** (Full Disk Access, Accessibility, Photos and clipboard state, with a button that opens each), **General** (launch at login,
 check for updates).
 
-**Light or dark** (2026-12-14: the user couldn't find it): the first row of Appearance, three buttons side by side, Match macOS, Light
-and Dark; the same three are in the menu bar under Light or Dark.
+**Light or dark** (2026-12-14: the user couldn't find it): the first row of Appearance, buttons side by side, Match macOS, Match wallpaper,
+Light and Dark; the same are in the menu bar under Light or Dark.
+
+**Match wallpaper** (asked for 2026-12-14): Underlay looks at the part of the wallpaper behind its window, in a copy 160 pixels wide, and keeps
+only its brightness and colors. Light or dark follows how bright it is; Front's three lights take its three strongest hues, made bright enough
+to glow (neighbors of one hue if it has only one; the season's colors if it has none, like a gray picture). It looks again on another desktop,
+another display, when the window moves and every half minute. A wallpaper that isn't a picture, such as a moving one, counts as Match macOS.
 
 **Look** (asked for 2026-12-13: like Front, but readable and easy to use):
 

@@ -53,6 +53,11 @@ public final class SpotifyModel {
     /// Counts the turns of the wheel in the lyrics, so that the view follows it again after scrolling by hand.
     public private(set) var lyricsTurns = 0
     public private(set) var queue: SpotifyList
+    /// Beside the player: the next few songs and the ones played last. Empty until known.
+    public private(set) var upNext: [SpotifyItem] = []
+    public private(set) var recent: [SpotifyItem] = []
+    /// The sign-in is from before Underlay asked to see what was played.
+    public private(set) var recentNeedsSignIn = false
     public private(set) var devices: [SpotifyDevice]?
     /// The form of the playlist screen.
     public var draft = SpotifyPlaylistDetails()
@@ -85,6 +90,7 @@ public final class SpotifyModel {
             await session.start()
             await session.loadProfile()
             if session.phase == .signedIn { await player.check() }
+            loadSides()
         }
         songChanged()
     }
@@ -113,7 +119,39 @@ public final class SpotifyModel {
         followLyrics()
         checkCurrentSong()
         if screen == .queue { loadQueue() }
+        loadSides()
     }
+
+    @ObservationIgnored private var sides: Task<Void, Never>?
+
+    /// What is beside the player, while the panel is on screen. Quietly empty without a sign-in or when Spotify says no.
+    private func loadSides() {
+        guard isShown, let service = session.service else {
+            if session.service == nil { (upNext, recent, recentNeedsSignIn) = ([], [], false) }
+            return
+        }
+        sides?.cancel()
+        sides = Task {
+            // Spotify needs a moment to move the queue on after a new song.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            async let next = try? service.queue()
+            async let played: Result<[SpotifyItem], any Error> = { do { return .success(try await service.recentlyPlayed()) } catch { return .failure(error) } }()
+            let (queue, history) = await (next, played)
+            guard !Task.isCancelled else { return }
+            upNext = Array((queue ?? []).prefix(6))
+            switch history {
+            case .success(let items):
+                let playing = player.playback?.item?.uri
+                (recent, recentNeedsSignIn) = (Array(items.filter { $0.uri != playing }.prefix(6)), false)
+            case .failure(let error):
+                (recent, recentNeedsSignIn) = ([], (error as? SpotifyError) == .missingPermission)
+            }
+        }
+    }
+
+    /// Plays a song from Recently Played.
+    public func playAgain(_ item: SpotifyItem) { play(SpotifyPlayRequest(uri: item.uri)) }
 
     /// Lyrics are looked up only while their screen is open.
     private func followLyrics() {

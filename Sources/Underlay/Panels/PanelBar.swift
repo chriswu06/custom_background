@@ -30,7 +30,8 @@ struct PanelHeader<Controls: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 20, weight: .bold, design: .rounded)).lineLimit(1)
+            // The controls give way first: a cut title like "Termi…" says nothing.
+            Text(title).font(.system(size: 20, weight: .bold, design: .rounded)).lineLimit(1).layoutPriority(1)
             Spacer()
             controls.opacity(overlay.isInteractive ? 1 : 0)
         }

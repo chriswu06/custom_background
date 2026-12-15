@@ -32,12 +32,15 @@ struct WeatherView: View {
                 credit
             } else if let problem = model.problem {
                 ContentUnavailableView {
-                    Label("No Forecast", systemImage: "cloud")
+                    Label("No Forecast Yet", systemImage: "cloud.sun")
                 } description: {
-                    Text(problem)
+                    Text("Open-Meteo didn’t answer: \(problem)")
                 } actions: {
                     if overlay.isInteractive { Button("Try Again") { Task { await model.refresh(always: true) } } }
                 }
+                .frame(maxWidth: 420, maxHeight: 260)
+                .glassCard(22)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             }

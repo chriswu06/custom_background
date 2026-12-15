@@ -17,7 +17,7 @@ import Testing
 
     @Test func theDefaultOrderStartsWithTheCalendar() {
         let list = PanelList(order: [], disabled: [], built: all)
-        #expect(list.ids == [.calendar, .journal, .apps, .notes, .calculator, .terminal, .messages, .calls, .gmail, .slack, .drive, .maps, .browser, .github, .files, .weather, .news, .focus, .habits, .screenTime, .photos, .clipboard, .vscode, .claude, .spotify])
+        #expect(list.ids == [.calendar, .messages, .terminal, .vscode, .spotify, .gmail, .claude, .browser, .drive, .github, .slack, .files, .apps, .notes, .calls, .maps, .weather, .photos, .clipboard, .calculator, .journal, .focus, .habits, .news, .screenTime])
     }
 
     @Test func panelsMissingFromASavedOrderComeLast() {
@@ -33,9 +33,9 @@ import Testing
 
     @Test func switchingWrapsAroundBothWays() {
         let list = PanelList(order: [], disabled: [], built: [.calendar, .apps, .terminal])
-        #expect(list.id(1, from: .calendar) == .apps)
-        #expect(list.id(1, from: .terminal) == .calendar)
-        #expect(list.id(-1, from: .calendar) == .terminal)
+        #expect(list.id(1, from: .calendar) == .terminal)
+        #expect(list.id(1, from: .apps) == .calendar)
+        #expect(list.id(-1, from: .calendar) == .apps)
     }
 
     @Test func aPanelThatIsGoneFallsBackToTheCalendar() {

@@ -83,4 +83,6 @@ for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "
     OUTPUT=$(codesign --force --timestamp=none "${OPTIONS[@]}" --sign "$SIGNER" "$part" 2>&1) || { echo "$OUTPUT" >&2; exit 1; }
 done
 codesign --verify --deep --strict "$APP"
+# Tells macOS about this build at once, with its icon, which Notification Center shows beside Underlay's alerts.
+[ "$APP" = "$MAIN" ] && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
 echo "$APP"

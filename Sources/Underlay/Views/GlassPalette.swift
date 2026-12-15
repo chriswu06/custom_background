@@ -18,6 +18,14 @@ struct GlassPalette: Equatable {
         }
     }
 
+    /// The wallpaper's colors; nil for a wallpaper without them.
+    init?(wallpaper look: WallpaperLook) {
+        guard look.lights.count >= 3 else { return nil }
+        lights = look.lights.prefix(3).map(Self.rgb)
+    }
+
+    init(lights: [NSColor]) { self.lights = lights }
+
     /// Today's, here.
     @MainActor static var today: GlassPalette { of(Decorations.date.current ?? .winter) }
 

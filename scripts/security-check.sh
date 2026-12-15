@@ -7,7 +7,9 @@ APP=${1:-build/Underlay.app}
 [ -d "$APP" ] || { echo "There is no app at $APP. Build one first: scripts/build-app.sh" >&2; exit 2; }
 PLIST=$APP/Contents/Info.plist BIN=$APP/Contents/MacOS/Underlay
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+# macOS keeps a record of each copy it saw. One of a copy that is gone can lend Notification Center its old look, so it goes too.
+trap '"$LSREGISTER" -u "$WORK/Copy.app" 2>/dev/null; rm -rf "$WORK"' EXIT
 BAD=0
 ok() { echo "ok    $1"; }
 fail() { echo "FAIL  $*"; BAD=1; }

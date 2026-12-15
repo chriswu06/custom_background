@@ -60,6 +60,12 @@ public final class SpotifyClient: SpotifyService {
         return (answer.queue ?? []).compactMap { $0.value?.item }
     }
 
+    public func recentlyPlayed() async throws -> [SpotifyItem] {
+        let answer: SpotifyJSON.Recent = try await get(["me", "player", "recently-played"], [("limit", "30")])
+        var seen = Set<String>()
+        return (answer.items ?? []).compactMap { $0.value?.item }.filter { seen.insert($0.uri).inserted }
+    }
+
     public func addToQueue(_ uri: String) async throws {
         try await send("POST", ["me", "player", "queue"], [("uri", uri)])
     }

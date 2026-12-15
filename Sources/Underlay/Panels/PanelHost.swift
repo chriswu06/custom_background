@@ -19,6 +19,8 @@ final class PanelHost {
     private let barWidth: NSLayoutConstraint
     /// Behind the bar, over the panels.
     private let decoration: DecorationView
+    /// For Match wallpaper: the glass in the wallpaper's colors instead of the season's.
+    var wallpaperPalette: GlassPalette? { didSet { if wallpaperPalette != oldValue { updateDecoration() } } }
     /// Set by the window: shows the season on its top edge, or nothing.
     var showRim: ((Season?) -> Void)? { didSet { updateDecoration() } }
     /// Along the bottom edge, where no panel is.
@@ -195,7 +197,7 @@ final class PanelHost {
         decoration.isShown = isFront && strip > 0
         floor.isShown = isFront
         state.season = isFront ? decoration.choice.current : nil
-        let palette = GlassPalette.of(decoration.choice.current ?? Decorations.date.current ?? .winter)
+        let palette = wallpaperPalette ?? GlassPalette.of(decoration.choice.current ?? Decorations.date.current ?? .winter)
         if state.palette != palette { state.palette = palette }
         backdrop.palette = palette
         backdrop.bandHeight = strip + PanelMetrics.headerHeight

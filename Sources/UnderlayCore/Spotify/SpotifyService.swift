@@ -43,6 +43,8 @@ public protocol SpotifyService: Sendable {
     func devices() async throws -> [SpotifyDevice]
     func transfer(to deviceID: String) async throws
     func queue() async throws -> [SpotifyItem]
+    /// The songs and episodes played last, the newest first, each once.
+    func recentlyPlayed() async throws -> [SpotifyItem]
     func addToQueue(_ uri: String) async throws
 
     /// `next` is nil for the first page.

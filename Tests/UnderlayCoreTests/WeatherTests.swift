@@ -210,3 +210,27 @@ private let answer = """
         #expect(model.found == nil && transport.requests.count == 2)
     }
 }
+
+/// A request that is called off, as when the Weather tab is left while it loads, then the answer.
+private final class CalledOffTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls = 0
+    var count: Int { lock.withLock { calls } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let call = lock.withLock { calls += 1; return calls }
+        if call == 1 { throw URLError(.cancelled) }
+        return (Data(answer.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+@MainActor @Suite struct WeatherCalledOffTests {
+    @Test func aRequestThatIsCalledOffIsNoProblemAndIsAskedAgainAtOnce() async {
+        let transport = CalledOffTransport(), suite = freshSuite()
+        let model = WeatherModel(client: WeatherClient(transport: transport), defaults: suite, now: { Date(timeIntervalSince1970: 1_797_222_900) })
+        await model.choose(berlin)
+        #expect(model.problem == nil && model.forecast == nil)
+        await model.refresh()
+        #expect(transport.count == 2 && model.problem == nil && model.forecast != nil)
+    }
+}

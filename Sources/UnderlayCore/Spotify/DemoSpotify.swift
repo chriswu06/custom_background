@@ -190,6 +190,14 @@ private struct DemoSpotifyService: SpotifyService {
 
     func transfer(to deviceID: String) async throws { world.state.withLock { $0.device = deviceID } }
 
+    func recentlyPlayed() async throws -> [SpotifyItem] {
+        try await wait()
+        return world.state.withLock { state in
+            let before = state.order.prefix(state.playing).reversed() + state.order.dropFirst(state.playing + 1).reversed()
+            return before.prefix(8).compactMap { state.items[$0] }
+        }
+    }
+
     func queue() async throws -> [SpotifyItem] {
         try await wait()
         return world.state.withLock { state in

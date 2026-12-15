@@ -231,6 +231,22 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     func reloadDecoration() { host.reloadDecoration() }
 
+    private var wallpaper: WallpaperWatch?
+
+    /// For Match wallpaper: light or dark after the wallpaper behind the window, and the glass in its colors. Off, the season's colors
+    /// come back and the theme is set by Settings.
+    func followWallpaper(_ isOn: Bool) {
+        guard isOn != (wallpaper != nil) else { return }
+        wallpaper?.stop()
+        wallpaper = nil
+        host.wallpaperPalette = nil
+        guard isOn else { return }
+        wallpaper = WallpaperWatch(window: panel) { [weak self] look in
+            NSApp.appearance = look.map { NSAppearance(named: $0.isDark ? .darkAqua : .aqua) } ?? nil
+            self?.host.wallpaperPalette = look.flatMap(GlassPalette.init(wallpaper:))
+        }
+    }
+
     // MARK: Private
 
     /// True if the key switched panels or a panel used it.

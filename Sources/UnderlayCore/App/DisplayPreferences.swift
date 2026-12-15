@@ -2,6 +2,8 @@ import Foundation
 
 public enum Theme: String, CaseIterable, Sendable {
     case system, light, dark
+    /// Light or dark after how bright the wallpaper behind the window is, with the glass in its colors.
+    case wallpaper
 }
 
 /// What Translucent shows after Front.

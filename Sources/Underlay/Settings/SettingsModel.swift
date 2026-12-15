@@ -73,10 +73,13 @@ final class SettingsModel {
     var decorations: Decorations { didSet { settings.decorations = decorations; controller.reloadDecoration() } }
 
     private func applyTheme() {
+        controller.followWallpaper(theme == .wallpaper)
         NSApp.appearance = switch theme {
         case .system: nil
         case .light: NSAppearance(named: .aqua)
         case .dark: NSAppearance(named: .darkAqua)
+        // Until the wallpaper is known; then the controller sets it.
+        case .wallpaper: NSApp.appearance
         }
     }
 

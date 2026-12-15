@@ -78,13 +78,21 @@ public final class WeatherModel {
             guard place == self.place else { return }
             (forecast, loaded, problem, failed) = (answer, now(), nil, nil)
         } catch {
-            guard place == self.place else { return }
+            // Called off because nobody is looking any more: nothing went wrong, and the next look asks again at once.
+            guard place == self.place, !Self.isCalledOff(error) else { return }
             problem = error is DecodingError ? "Open-Meteo’s answer couldn’t be read." : error.localizedDescription
             failed = now()
         }
     }
 
     public func dismissProblem() { problem = nil }
+
+    /// A task or a request that was cancelled.
+    static func isCalledOff(_ error: any Error) -> Bool {
+        if error is CancellationError { return true }
+        let error = error as NSError
+        return error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
+    }
 
     // MARK: The place
 
@@ -136,7 +144,11 @@ public final class WeatherModel {
             if let old = self.place, old.name == place.name, abs(old.latitude - place.latitude) < 0.05, abs(old.longitude - place.longitude) < 0.05 { return }
             take(place)
         } catch {
-            if followsMac { locationProblem = error.localizedDescription }
+            if Self.isCalledOff(error) {
+                located = nil
+            } else if followsMac {
+                locationProblem = error.localizedDescription
+            }
         }
     }
 

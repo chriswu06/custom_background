@@ -339,6 +339,32 @@ import Testing
         await eventually { model.session.phase == .signedOut }
     }
 
+    // MARK: Beside the player
+
+    @Test func upNextAndRecentlyPlayedAreBesideThePlayerWithoutTheSongThatPlays() async {
+        let model = await model()
+        model.didShow()
+        await eventually { !model.upNext.isEmpty && !model.recent.isEmpty }
+        #expect(model.upNext.map(\.id) == ["q1", "q2"])
+        #expect(model.recent.map(\.id) == ["r1", "r2"])
+        #expect(!model.recentNeedsSignIn)
+    }
+
+    @Test func aSignInFromBeforeRecentlyPlayedSaysSoAndUpNextStillShows() async {
+        service.edit { $0.recentFailure = .missingPermission }
+        let model = await model()
+        model.didShow()
+        await eventually { model.recentNeedsSignIn }
+        #expect(model.recent.isEmpty && model.upNext.count == 2)
+    }
+
+    @Test func withoutASignInNothingIsBesideThePlayer() async {
+        let model = await model(signedIn: false)
+        model.didShow()
+        try? await Task.sleep(for: .milliseconds(800))
+        #expect(model.upNext.isEmpty && model.recent.isEmpty && !model.recentNeedsSignIn)
+    }
+
     // MARK: Lyrics
 
     @Test func lyricsAreLookedUpOnlyOnTheirScreen() async {

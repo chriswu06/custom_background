@@ -53,6 +53,8 @@ final class FakeSpotifyService: SpotifyService {
     struct State: Sendable {
         var playback: SpotifyPlayback?
         var failure: SpotifyError?
+        /// Only for Recently Played, as for a sign-in from before it was asked for.
+        var recentFailure: SpotifyError?
         /// Only for commands to the player; reading still works.
         var commandFailure: SpotifyError?
         var calls: [String] = []
@@ -86,6 +88,10 @@ final class FakeSpotifyService: SpotifyService {
     }
     func transfer(to deviceID: String) async throws { try log("transfer \(deviceID)") }
     func queue() async throws -> [SpotifyItem] { try log("queue"); return [.song("q1"), .song("q2")] }
+    func recentlyPlayed() async throws -> [SpotifyItem] {
+        if let failure = try log("recent").recentFailure { throw failure }
+        return [.song("now"), .song("r1"), .song("r2")]
+    }
     func addToQueue(_ uri: String) async throws { try log("addToQueue \(uri)") }
 
     func page(_ source: SpotifyListSource, next: URL?) async throws -> SpotifyPage {

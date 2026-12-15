@@ -233,6 +233,6 @@ import Testing
     @Test func theyAreTabsLikeAnyOther() {
         #expect(PanelID.gmail.title == "Gmail" && PanelID.slack.title == "Slack")
         let ids = PanelList(order: [], disabled: [], built: Set(PanelID.allCases)).ids
-        #expect(ids.firstIndex(of: .slack) == ids.firstIndex(of: .gmail)! + 1)
+        #expect(ids.contains(.gmail) && ids.contains(.slack))
     }
 }

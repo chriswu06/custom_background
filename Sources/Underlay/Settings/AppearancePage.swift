@@ -10,12 +10,13 @@ struct AppearancePage: View {
             Section {
                 Picker("Light or dark", selection: $model.theme) {
                     Label("Match macOS", systemImage: "circle.lefthalf.filled").tag(Theme.system)
+                    Label("Match wallpaper", systemImage: "photo").tag(Theme.wallpaper)
                     Label("Light", systemImage: "sun.max").tag(Theme.light)
                     Label("Dark", systemImage: "moon").tag(Theme.dark)
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                SettingsNote("Also in the menu bar: Underlay’s icon → Light or Dark.")
+                SettingsNote("Match wallpaper looks at the wallpaper behind the window: light or dark after how bright it is, and the glass in its colors. Also in the menu bar: Underlay’s icon → Light or Dark.")
             }
             Section {
                 Picker("Background shows", selection: $model.backgroundShows) {

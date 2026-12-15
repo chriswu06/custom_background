@@ -121,6 +121,8 @@ enum SpotifyJSON {
     }
 
     struct Queue: Decodable { let queue: [Lossy<Entry>]? }
+    /// Each played item has a `track` and when it was played.
+    struct Recent: Decodable { let items: [Lossy<Entry>]? }
 
     struct Device: Decodable {
         let id, name, type: String?

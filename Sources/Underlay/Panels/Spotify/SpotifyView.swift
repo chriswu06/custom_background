@@ -33,9 +33,35 @@ struct SpotifyView: View {
                 ErrorBannerView(message: problem) { model.feedback.dismiss() }.help(problem)
             }
             GeometryReader { space in
-                PlayerBody(model: model, artwork: artwork, layout: Layout(space.size), isShown: overlay.panel == .spotify, season: overlay.season)
-                    .frame(width: space.size.width, height: space.size.height)
+                let layout = Layout(space.size)
+                // The player's width, with the glow's room around it, and a side on each side of it if both fit.
+                let player = layout.screen.width + 2 * layout.padding
+                let hasSides = space.size.width >= player + 2 * (SpotifySide.width + 56)
+                ZStack {
+                    PlayerBody(model: model, artwork: artwork, layout: layout, isShown: overlay.panel == .spotify, season: overlay.season)
+                    if hasSides {
+                        HStack(spacing: 0) {
+                            side(.recent)
+                            Spacer(minLength: player + 64)
+                            side(.upNext)
+                        }
+                        .frame(maxWidth: player + 2 * SpotifySide.width + 2 * 80)
+                        .padding(.horizontal, 24)
+                    }
+                }
+                .frame(width: space.size.width, height: space.size.height)
+                .animation(.easeInOut(duration: 0.3), value: model.recent)
+                .animation(.easeInOut(duration: 0.3), value: model.upNext)
             }
+        }
+    }
+
+    /// A side, or the room it would take, so the player stays in the middle.
+    @ViewBuilder private func side(_ kind: SpotifySide.Kind) -> some View {
+        if SpotifySide.hasContent(kind, in: model) {
+            SpotifySide(kind: kind, model: model, artwork: artwork)
+        } else {
+            Color.clear.frame(width: SpotifySide.width, height: 1)
         }
     }
 

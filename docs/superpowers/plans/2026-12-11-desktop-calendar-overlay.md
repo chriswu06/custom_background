@@ -950,9 +950,18 @@ Asked for on 2026-12-13, in this order, all before the first release:
 - [x] Part 21 (written 2026-12-14, asked for 2026-12-13; read it once more right before the first release): once everything above is built, the README becomes a complete user guide: every tab and how to do everything in it,
   all customizations and settings, every permission and what it is for, and one full list of every hotkey, including the ⌥⇥ tab wheel and the
   ⇧⌥⇥ search palette. Written from the code, not from memory: each shortcut, setting and menu item is looked up there. Right before the first release, so that it ships with it
+- [x] Part 21b (asked for 2026-12-14 evening, before the first release): Match wallpaper (light or dark and the glass's colors from the wallpaper
+  behind the window), Up Next and Recently Played beside the Spotify player, the user's tab order, the Terminal title, Weather after a called-off
+  request, the tab wheel following the pointer beside it, Underlay's icon on its alerts (macOS's stale records of deleted copies)
 - [ ] Part 12b: with the user: the first release (MIT license and update key are done)
 
 Later, only after the first public release:
+
+- [ ] Underlay's own assistant (asked for 2026-12-14, after the first release, the user agreed): a small "ask" bar over the tabs that can read
+  what the tabs show and act in them on request. Needs a design first: which model and whose API key, what it may read and do in each tab,
+  what leaves the Mac, and how the user confirms an action. To be checked against the security check (Part 19).
+- [ ] A mascot (asked for 2026-12-14, after the first release): a small drawn character that now and then appears in Front, does something
+  short and leaves again. Never over what the user is reading or typing, never in Translucent, still with Reduce Motion, and off in Settings.
 
 - [ ] Add-on store inside Underlay, to share and install (1) themes and decorations: colors, transparency styles, seasonal
   packs; and (2) panels that others build. No shared layouts. Shared panels are other people's code on the user's Mac, so

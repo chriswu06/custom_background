@@ -54,3 +54,16 @@ import Testing
         #expect(WindowRim(season: .fall, width: 1512, corner: 16).pieces.contains { $0.tilt != 0 })
     }
 }
+
+@Suite struct DefaultTabOrderTests {
+    @Test func theTabsStartInTheUsersOrder() {
+        let ids = PanelList(order: [], disabled: [], built: Set(PanelID.allCases)).ids
+        #expect(Array(ids.prefix(14)) == [.calendar, .messages, .terminal, .vscode, .spotify, .gmail, .claude, .browser, .drive, .github,
+                                          .slack, .files, .apps, .notes])
+        #expect(Set(ids) == Set(PanelID.allCases) && ids.count == PanelID.allCases.count)
+    }
+
+    @Test func aSortedOrderStillWins() {
+        #expect(PanelList.completed([.notes, .calendar]).prefix(3) == [.notes, .calendar, .messages])
+    }
+}

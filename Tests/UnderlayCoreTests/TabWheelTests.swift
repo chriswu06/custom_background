@@ -338,13 +338,14 @@ import Testing
         #expect(held(from: CGPoint(x: 200, y: 500), to: CGPoint(x: 1000, y: 510)) == nil) // the middle
     }
 
-    @Test func besideTheWheelTheDirectionCounts() {
-        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 300, y: 200)) == 2)
-        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 200, y: 100)) == 4)
-        #expect(held(from: CGPoint(x: 1900, y: 900), to: CGPoint(x: 1800, y: 1000)) == 7)
-        #expect(held(from: CGPoint(x: 1000, y: 500), to: CGPoint(x: 1000, y: 900)) == 0) // out of the wheel
-        // Too short for a direction.
-        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 200 + TabWheelLayout.middle / 2 - 1, y: 200)) == nil)
+    @Test func besideTheWheelTheSliceThePointerIsTowardCounts() {
+        // Where the pointer is, seen from the middle of the wheel, wherever it started (2026-12-14: the direction it moved didn't follow it).
+        #expect(held(from: CGPoint(x: 200, y: 200), to: CGPoint(x: 300, y: 200)) == 5)
+        #expect(held(from: CGPoint(x: 1900, y: 900), to: CGPoint(x: 1800, y: 1000)) == 1)
+        #expect(held(from: CGPoint(x: 1000, y: 500), to: CGPoint(x: 1000, y: 900)) == 0)
+        #expect(held(from: CGPoint(x: 900, y: 120), to: CGPoint(x: 1000, y: 100)) == 4)
+        #expect(held(from: CGPoint(x: 1900, y: 520), to: CGPoint(x: 1900, y: 500)) == 2)
+        #expect(held(from: CGPoint(x: 200, y: 520), to: CGPoint(x: 100, y: 500)) == 6)
     }
 
     @Test func aPointerThatRestsOnASliceChoosesNothing() {

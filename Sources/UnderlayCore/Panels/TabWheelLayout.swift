@@ -58,12 +58,12 @@ public struct WheelHold: Sendable {
     }
 
     /// What the pointer chooses on a wheel around `center`, both measured on the screen, with y going up. On the wheel that is
-    /// the slice under the pointer. Beside it, it is the direction the pointer went, so that a flick works from anywhere.
+    /// the slice under the pointer; beside it, the slice that points toward the pointer, however far away it is.
     public func slice(of layout: TabWheelLayout, around center: CGPoint) -> Int? {
         guard hasMoved else { return nil }
         let place = CGPoint(x: pointer.x - center.x, y: center.y - pointer.y)
         if hypot(place.x, place.y) <= TabWheelLayout.diameter / 2 { return layout.slice(at: place) }
-        return layout.slice(at: CGPoint(x: pointer.x - start.x, y: start.y - pointer.y), reachesOut: true)
+        return layout.slice(at: place, reachesOut: true)
     }
 
     /// Whether releasing the keys now chooses what the pointer is on.

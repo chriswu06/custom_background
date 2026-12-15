@@ -33,7 +33,7 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 In Front, ← and → switch panels while you aren't typing (a web page such as the map keeps them only while a field in it is in use); ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that have no room in a narrow window are in the … menu at the end of the icons.
 
-**Switching tabs from any app:** hold ⌥⇥ for a wheel in the middle of the screen, point at a tab or flick in its direction, and let go. Or tap ⌥⇥, then click a tab or press 1 to 8. ⌥⇥
+**Switching tabs from any app:** hold ⌥⇥ for a wheel in the middle of the screen, point at a tab (or anywhere in its direction, beside the wheel), and let go. Or tap ⌥⇥, then click a tab or press 1 to 8. ⌥⇥
 twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has the 8 tabs you use most, chosen once a day; right-click a tab's icon, or use
 Settings → Panels → Tab Wheel, to pin, swap or remove them.
 
@@ -131,7 +131,7 @@ are held back during a round.
 
 **Claude.** "Chat" answers without tools, so it can't see your files. "Sessions" lists your Claude Code sessions and starts new ones in a folder. "Duet" is Claude Duet's web page.
 
-**Spotify.** Turn the wheel with the pointer or ↑ and ↓. Return chooses, Esc goes back, Space plays and pauses. Typing searches. While a song is shown, ↑ and ↓ change the volume.
+**Spotify.** In a wide window, Recently Played is at the left of the player (click a song to play it again) and Up Next at the right. Turn the wheel with the pointer or ↑ and ↓. Return chooses, Esc goes back, Space plays and pauses. Typing searches. While a song is shown, ↑ and ↓ change the volume.
 
 ## Every shortcut
 
@@ -181,7 +181,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 | Page | What is there |
 |---|---|
 | General | Launch at login, the version, Check for Updates… |
-| Appearance | Light or dark (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
+| Appearance | Light or dark, or Match wallpaper, which follows the wallpaper behind the window and takes its colors (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
 | Account | Google sign-in, the calendars and task lists that are shown |
 | Panels | Which panels there are and in which order, the tab wheel, and the settings of each: |
 | – Calendar | Your address and how you travel, for "Leave by" |
