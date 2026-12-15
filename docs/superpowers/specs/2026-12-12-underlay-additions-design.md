@@ -403,6 +403,9 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   a file over 20 MB is refused (tested), and Clay's log names the file without its path, which held the user's name. **Not checked:** a
   crafted `.riv` against Rive's parser; the file inside the app is covered by the app's signature. Brave Search only receives what is typed
   in the address field after Return, as Google did.
+  **The user's decision (later 2026-12-15):** the setting is **on by default**. So by default, any program of the user's can still have
+  Underlay parse a file of up to 20 MB with its permissions; links stay refused and the log still names no path. Turning the setting off
+  closes it.
 
 ### VS Code
 
@@ -1050,10 +1053,12 @@ Underlay reaches, so they would get all of its permissions.
 Decided 2026-12-15.
 
 - **Launch: fully free.** Every tab and every feature of the first public release is free, with no account and no time limit.
-- **Pro, later: a one-time purchase,** not a subscription. It is led by **Clay's seasonal outfits** (the spring coat and sprout, summer hat,
-  fall coat and beanie, winter coat, scarf and beanie, and more over time) and includes **the agent** (see Clay, the assistant).
-- **Proposed †:** the four outfits Clay wears at launch stay free, as nothing free at launch is taken away; Pro adds new outfits (holidays,
-  weather, the user's own colors) and the agent. **Open:** whether instead the seasonal outfits move to Pro once it exists.
+- **Pro, later: a one-time purchase,** not a subscription. It is led by **new outfits for Clay** and includes **the agent** (see Clay,
+  the assistant).
+- **Clay's four launch outfits stay free** (decided 2026-12-15): the spring coat and sprout, the summer hat, the fall coat and beanie, and
+  the winter coat, scarf and beanie, each in its season, for everyone, before and after Pro exists. Nothing free at launch is taken away.
+- **Pro adds new outfits later.** Which ones is **undecided**. Ideas to choose from †: holidays, weather (a raincoat on rainy days), the
+  user's own colors.
 - **Costs stay with the user:** the agent's harder steps use the user's own Claude key, so Pro pays for no server time; its price pays for
   the outfits, the agent's work on the Mac and the app.
 - **Proposed †:** the purchase is checked on the Mac with a signed license file, which works offline; a small server only issues and restores
@@ -1130,4 +1135,5 @@ Each part gets its own task plan when it starts, and works on its own when it en
 13. **Add-on marketplace,** after the first public release: themes and layouts first, as they are data only; tabs by others last, once review
     is in place. Locked Pro tiles come with Pro.
 14. **Scalability review,** after the first few releases and before the marketplace and Pro are built.
-15. **Pro,** a one-time purchase: Clay's seasonal outfits and the agent (11), with a license server that only issues and restores.
+15. **Pro,** a one-time purchase: new outfits for Clay (the four launch outfits stay free) and the agent (11), with a license server that
+    only issues and restores.

@@ -17,6 +17,14 @@ import Testing
         #expect(ClayRive.file(in: nil, bundled: nil, exists: { _ in true }) == nil)
     }
 
+    @Test func clayFolderIsOnUntilTurnedOff() {
+        let suite = freshSuite()
+        let settings = AppSettings(defaults: suite)
+        #expect(settings.clayFolder)
+        settings.clayFolder = false
+        #expect(AppSettings(defaults: suite).clayFolder == false)
+    }
+
     @Test func refusesLinksAndHugeFiles() {
         #expect(ClayRive.refusal(isLink: false, size: 3_000_000) == nil)
         #expect(ClayRive.refusal(isLink: true, size: 10) != nil)

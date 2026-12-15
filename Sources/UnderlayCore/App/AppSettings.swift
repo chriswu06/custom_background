@@ -122,9 +122,9 @@ public final class AppSettings {
         set { defaults.set(newValue.rawValue, forKey: Key.clay) }
     }
 
-    /// Whether a `clay.riv` in Clay's folder plays in place of the one inside Underlay. For animators; off by default (see `ClayRive.dropFolder`).
+    /// Whether a `clay.riv` in Clay's folder plays in place of the one inside Underlay. On by default (decided 2026-12-15); see `ClayRive.dropFolder`.
     public var clayFolder: Bool {
-        get { defaults.bool(forKey: Key.clayFolder) }
+        get { defaults.object(forKey: Key.clayFolder) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.clayFolder) }
     }
 

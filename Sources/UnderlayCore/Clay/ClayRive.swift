@@ -40,8 +40,9 @@ public enum ClayRive {
     }
 
     /// The folder where a `clay.riv` that the user drops in is found, before the one inside the app, while Settings → Appearance →
-    /// "Play Animations from Clay's Folder" is on. Off by default: any program of the user's can write there, and Rive's parser (which
-    /// can also run scripts in a file) would read it inside Underlay, with Underlay's permissions.
+    /// "Play animations from Clay's folder" is on, which it is by default (the user's choice, 2026-12-15). Any program of the user's can
+    /// write there, and Rive's parser (which can also run scripts in a file) reads it inside Underlay, with Underlay's permissions; so
+    /// links and large files are refused, and turning the setting off stops the folder from being read at all.
     public static let dropFolder = URL.homeDirectory.appending(path: "Library/Application Support/Underlay/Clay", directoryHint: .isDirectory)
 
     /// The file to play: the user's, if the folder is in use, then the app's own. Nil: Clay is shown as a still picture.

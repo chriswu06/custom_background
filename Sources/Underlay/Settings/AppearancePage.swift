@@ -61,7 +61,7 @@ struct AppearancePage: View {
                     }
                 }
             } footer: {
-                SettingsNote("For animating Clay. While this is on, a \(ClayRive.fileName) put in Clay’s folder plays at once, in place of the one inside Underlay; take it out to go back. Underlay reads that file with its own permissions, so only turn this on while you are trying your own animations.")
+                SettingsNote("For animating Clay. While this is on, a \(ClayRive.fileName) put in Clay’s folder plays at once, in place of the one inside Underlay; take it out to go back. Underlay reads that file with its own permissions, so turn this off if you don’t animate Clay. Links and files over 20 MB are never read.")
             }
             Section {
                 Picker("Clock", selection: $model.clock) {
