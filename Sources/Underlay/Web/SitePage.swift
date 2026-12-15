@@ -2,7 +2,7 @@ import AppKit
 import UnderlayCore
 import WebKit
 
-/// The web view with a site's app, and the windows the app opens. Links that leave the app go to the browser.
+/// The web view with a site's app, and the windows the app opens, which lie over it inside the tab. Links that leave the app go to the browser.
 @MainActor
 final class SitePage: WebHost {
     var onLeave: (URL) -> Void = { _ in }
@@ -14,7 +14,8 @@ final class SitePage: WebHost {
     private struct Place {
         var shown: URL?
         var next: URL?
-        var window: NSWindow?
+        /// For a window: the first address it was sent to.
+        var start: URL?
     }
 
     private let site: WebSite
@@ -48,7 +49,19 @@ final class SitePage: WebHost {
     }
 
     /// The site's first page, or another one of its pages.
-    func open(_ url: URL? = nil) { webView.load(URLRequest(url: url ?? site.start)) }
+    func open(_ url: URL? = nil) {
+        windows.forEach(closeWindow)
+        webView.load(URLRequest(url: url ?? site.start))
+    }
+
+    /// The window on top, or else the page.
+    var front: WKWebView { stack.front }
+
+    /// Back in the window on top; one that can't go back closes, which returns to the page.
+    func goBack() {
+        let page = stack.front
+        if page === webView || page.canGoBack { page.goBack() } else { closeWindow(page) }
+    }
 
     /// Also after a first try that failed.
     func reload() { if address == nil { open() } else { webView.reload() } }
@@ -59,9 +72,9 @@ final class SitePage: WebHost {
             page.navigationDelegate = nil
             page.uiDelegate = nil
             page.stopLoading()
-            places[ObjectIdentifier(page)]?.window?.close()
         }
-        webView.removeFromSuperview()
+        stack.removeAll()
+        stack.removeFromSuperview()
         windows = []
         places = [:]
     }
@@ -79,56 +92,45 @@ final class SitePage: WebHost {
         switch site.decide(address, from: origin, isMainFrame: true, opensWindow: true) {
         case .openOutside(let url): onLeave(url); return nil
         case .refuse(let kind): refuse(kind); return nil
-        case .load where site.staysInPlace:
-            opener.load(action.request)
+        case .load:
+            // A page of the app itself, such as a document or another account: the tab shows it.
+            windows.forEach(closeWindow)
+            webView.load(action.request)
             return nil
-        case .load, .openWindow: break
+        case .openWindow: break
         }
-        let size = CGSize(width: features.width?.doubleValue ?? 900, height: features.height?.doubleValue ?? 700)
-        let page = WKWebView(frame: CGRect(origin: .zero, size: size), configuration: configuration)
+        let page = WKWebView(frame: stack.bounds, configuration: configuration)
         page.navigationDelegate = self
         page.uiDelegate = self
-        let window = NSWindow(contentRect: page.frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
-        window.level = AuxWindows.level
-        window.title = name
-        window.contentView = page
-        window.delegate = self
-        window.center()
+        page.allowsBackForwardNavigationGestures = true
         windows.append(page)
-        places[ObjectIdentifier(page)] = Place(shown: nil, next: origin, window: window)
+        places[ObjectIdentifier(page)] = Place(shown: nil, next: origin, start: address.scheme == "about" ? nil : address)
+        stack.add(page)
         return page
     }
 
     override func closeWindow(_ window: WKWebView) {
-        guard window !== webView else { return }
-        places[ObjectIdentifier(window)]?.window?.close()
+        guard window !== webView, windows.contains(where: { $0 === window }) else { return }
+        window.navigationDelegate = nil
+        window.uiDelegate = nil
+        window.stopLoading()
+        windows.removeAll { $0 === window }
+        places[ObjectIdentifier(window)] = nil
+        stack.remove(window)
     }
 
     /// Says whose page it is while that isn't the site's own.
     private func showWindow(of page: WKWebView, isLater: Bool = false) {
-        guard let window = places[ObjectIdentifier(page)]?.window, let url = page.url else { return }
+        guard stack.contains(page), let url = page.url else { return }
         // A blank one is usually sent somewhere else at once.
-        if url.scheme == "about", !window.isVisible, !isLater {
+        if url.scheme == "about", !stack.isShown(page), !isLater {
             Task { [weak self, weak page] in
                 try? await Task.sleep(for: .milliseconds(600))
                 if let page { self?.showWindow(of: page, isLater: true) }
             }
             return
         }
-        window.title = site.isApp(url) ? (page.title.flatMap { $0.isEmpty ? nil : $0 } ?? name) : url.host() ?? name
-        guard !window.isVisible else { return }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-    }
-}
-
-extension SitePage: NSWindowDelegate {
-    func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow, let page = window.contentView as? WKWebView else { return }
-        page.stopLoading()
-        windows.removeAll { $0 === page }
-        places[ObjectIdentifier(page)] = nil
+        stack.show(page, title: site.isApp(url) ? (page.title.flatMap { $0.isEmpty ? nil : $0 } ?? name) : url.host() ?? name)
     }
 }
 
@@ -141,6 +143,16 @@ extension SitePage: WKNavigationDelegate {
         guard let url = action.request.url, let frame = action.targetFrame else { return decisionHandler(action.request.url == nil ? .cancel : .allow) }
         if action.shouldPerformDownload, url.scheme == "https" || url.scheme == "blob" { return decisionHandler(.download) }
         let id = ObjectIdentifier(webView), place = places[id] ?? Place()
+        if webView !== self.webView, frame.isMainFrame {
+            if place.start == nil, url.scheme != "about" { places[id]?.start = url }
+            // Another account was added or chosen in the window: the tab shows it, and the window has done its work.
+            if action.request.httpMethod == "GET", site.isBackFromAccounts(url, windowStartedAt: places[id]?.start) {
+                decisionHandler(.cancel)
+                closeWindow(webView)
+                self.webView.load(action.request)
+                return
+            }
+        }
         switch site.decide(url, from: place.next ?? place.shown, isMainFrame: frame.isMainFrame, opensWindow: false) {
         case .load where site.staysInPlace && webView !== self.webView && place.shown == nil && site.isApp(url):
             // A blank window that was only made to open a document.

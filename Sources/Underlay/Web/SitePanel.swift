@@ -22,7 +22,7 @@ class SitePanel: PanelContent {
     var isForWriting: Bool { true }
 
     func focus() {
-        guard let web = model.page?.webView ?? model.demoView, web.window != nil else { return }
+        guard let web = model.page?.front ?? model.demoView, web.window != nil else { return }
         view.window?.makeFirstResponder(web)
     }
 
@@ -108,7 +108,7 @@ struct SiteContent: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .shown:
-            if let page = model.page { WebPageView(page: page.webView).id(ObjectIdentifier(page)) }
+            if let page = model.page { WebPageView(page: page.stack).id(ObjectIdentifier(page)) }
         case .off:
             message("\(model.site.name) is not open", "Its page is loaded when you open it.") {
                 Button("Open \(model.site.name)") { model.load() }.buttonStyle(.borderedProminent).disabled(model.isForgetting)
@@ -142,7 +142,7 @@ struct SiteContent: View {
 
 /// The page outlives this view: it goes on counting while nothing shows it.
 struct WebPageView: NSViewRepresentable {
-    let page: WKWebView
+    let page: NSView
 
     func makeNSView(context: Context) -> NSView { NSView() }
 

@@ -17,6 +17,13 @@ class WebHost: NSObject {
         return "Version/\(safari ?? "18.6") Safari/605.1.15"
     }()
 
+    /// The page with the windows it opened, for the panel to show.
+    private(set) lazy var stack: WebStack = {
+        let stack = WebStack(main: webView)
+        stack.onClose = { [weak self] in self?.closeWindow($0) }
+        return stack
+    }()
+
     init(name: String, webView: WKWebView) {
         self.name = name
         self.webView = webView

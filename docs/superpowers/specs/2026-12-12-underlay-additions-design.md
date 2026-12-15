@@ -205,6 +205,11 @@ Asked for 2026-12-13: the real web apps inside a tab, with an unread badge. What
   search, reply, compose, archive, labels, attachments, and nothing is sent before Send is pressed.
 - **What stays in the tab:** the app, its own windows (a message, an attachment) and signing in, which can lead over a school's or company's
   pages. While it isn't the app's own page, the header names whose page it is †. Links in mail and messages open in the browser.
+- **Windows inside the tab** (asked for 2026-12-14, after Drive's "Add another account" opened a floating window): a window that a page opens lies over
+  the page in the tab, with a bar that names whose page it is and a Close button; Back in the header goes back in it, or closes it. Nothing floats above Underlay.
+  A window that started at Google's account pages (add, choose or sign out of an account) and reaches the app's main page hands that page to the tab and
+  closes; Gmail's link to another account opens in the tab at once. Sign-ins that answer the page that opened them (`/o/oauth2`, `/gsi/`) stay a window
+  until they close themselves, as that page waits for them.
 - **Badge:** Gmail's number comes from the feed it has for each account, else from the page's title; Slack's from its title, a dot if there
   is no number. Once a minute and when the title changes. Nothing else is read from the pages, and nothing is stored.
 - **From the start †:** once signed in, the page loads in the background a few seconds after Underlay starts, so that the badge is there. A switch in
@@ -253,7 +258,8 @@ Asked for 2026-12-13: a tab with back, forward and an address bar. What is marke
   there are no suggestions. Pasted commands such as `javascript:` are searched for and never run.
 - **Only secure connections †:** plain `http` addresses are opened with `https`, except on this Mac (`localhost`). A form that would be sent
   over a connection that isn't secure is not sent.
-- Links that ask for a new window open in place. Small windows that a page opens for something, such as signing in, are windows.
+- Links that ask for a new window open in place. Small windows that a page opens for something, such as signing in, lie over the page inside the tab,
+  with Close at the top (since 2026-12-14; they were windows of their own before).
 - The camera and microphone are refused, downloads and uploads ask for a place or file. `mailto:` links go to the mail app only after a click;
   other kinds of links are refused with a message.
 - Cookies are kept apart from those of Gmail and Slack. Settings can delete them. Links in mail and messages still open in the user's browser.

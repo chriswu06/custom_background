@@ -29,7 +29,7 @@ final class NewsPanel: PanelContent {
     }
 
     func focus() {
-        if let page = state.reader.page?.webView { page.window?.makeFirstResponder(page) } else { state.focusRequests += 1 }
+        if let page = state.reader.page?.front { page.window?.makeFirstResponder(page) } else { state.focusRequests += 1 }
     }
 
     /// Esc goes from a story back to the headlines, and from the choice of sources too.

@@ -115,7 +115,7 @@ final class SiteModel {
         page.reload()
     }
 
-    func goBack() { page?.webView.goBack() }
+    func goBack() { page?.goBack() }
 
     func shutDown() {
         starting?.cancel()

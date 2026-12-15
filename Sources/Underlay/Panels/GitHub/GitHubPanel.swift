@@ -22,7 +22,7 @@ final class GitHubPanel: PanelContent {
     var takesLetters: Bool { state.part == .website }
 
     func focus() {
-        guard state.part == .website, let page = state.site.page?.webView ?? state.site.demoView, page.window != nil else { return }
+        guard state.part == .website, let page = state.site.page?.front ?? state.site.demoView, page.window != nil else { return }
         page.window?.makeFirstResponder(page)
     }
 

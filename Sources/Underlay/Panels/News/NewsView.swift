@@ -186,7 +186,7 @@ private struct NewsArticle: View {
                     Button("Try Again", action: reader.retry)
                 }
             } else if let page = reader.page {
-                WebPageView(page: page.webView).id(ObjectIdentifier(page))
+                WebPageView(page: page.stack).id(ObjectIdentifier(page))
             }
         }
     }

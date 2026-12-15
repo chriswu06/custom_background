@@ -23,7 +23,7 @@ final class BrowserPanel: PanelContent {
     var isForWriting: Bool { model.page == nil }
 
     func focus() {
-        if let page = model.page?.webView, page.window != nil { view.window?.makeFirstResponder(page) } else { model.focusCount += 1 }
+        if let page = model.page?.front, page.window != nil { view.window?.makeFirstResponder(page) } else { model.focusCount += 1 }
     }
 
     func shutDown() { model.shutDown() }
@@ -110,7 +110,7 @@ private struct BrowserView: View {
         if let failure = model.failure {
             message("The page could not be loaded", failure) { Button("Try Again", action: model.reload).buttonStyle(.borderedProminent) }
         } else if let page = model.page {
-            WebPageView(page: page.webView).id(ObjectIdentifier(page))
+            WebPageView(page: page.stack).id(ObjectIdentifier(page))
         } else {
             message("Nothing is open", "Type an address or what you are looking for, and press Return.") {}
         }

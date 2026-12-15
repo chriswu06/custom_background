@@ -102,7 +102,7 @@ final class ClaudeModel {
         switch part {
         case .chat: if let input { input.window?.makeFirstResponder(input) }
         case .sessions: terminal(shownTerminal)?.terminal.focus()
-        case .duet: if let page = duet.page?.webView ?? duet.demoView { page.window?.makeFirstResponder(page) }
+        case .duet: if let page = duet.page?.front ?? duet.demoView { page.window?.makeFirstResponder(page) }
         }
     }
 

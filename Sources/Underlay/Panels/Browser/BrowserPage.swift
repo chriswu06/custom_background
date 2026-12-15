@@ -3,7 +3,7 @@ import UnderlayCore
 import WebKit
 
 /// The web view of the browser panel. Links that ask for a new window open in place. Only small windows that a page opens
-/// for something, such as signing in, are windows here too, because the page waits for their answer.
+/// for something, such as signing in, are windows, because the page waits for their answer; they lie over the page inside the tab.
 @MainActor
 final class BrowserPage: WebHost {
     var onLeave: (URL) -> Void = { _ in }
@@ -11,7 +11,7 @@ final class BrowserPage: WebHost {
     /// Nil once a page arrives.
     var onFailure: (String?) -> Void = { _ in }
 
-    private var windows: [NSWindow] = []
+    private var windows: [WKWebView] = []
     private var observations: [NSKeyValueObservation] = []
     private var lastCrash: Date?
 
@@ -37,41 +37,38 @@ final class BrowserPage: WebHost {
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         webView.stopLoading()
-        webView.removeFromSuperview()
-        windows.forEach { $0.close() }
+        windows.forEach(closeWindow)
+        stack.removeFromSuperview()
     }
 
     // MARK: Windows
 
+    /// The window on top, or else the page.
+    var front: WKWebView { stack.front }
+
     override func makeWindow(_ configuration: WKWebViewConfiguration, for action: WKNavigationAction, from opener: WKWebView,
                              features: WKWindowFeatures) -> WKWebView? {
-        guard let width = features.width?.doubleValue, let height = features.height?.doubleValue else {
+        guard features.width != nil, features.height != nil else {
             if action.request.url?.absoluteString.isEmpty == false { opener.load(action.request) }
             return nil
         }
-        let page = WKWebView(frame: CGRect(x: 0, y: 0, width: min(max(width, 320), 1200), height: min(max(height, 240), 900)), configuration: configuration)
+        // Inside the tab, over the page that waits for it.
+        let page = WKWebView(frame: stack.bounds, configuration: configuration)
         page.navigationDelegate = self
         page.uiDelegate = self
-        let window = NSWindow(contentRect: page.frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
-        window.level = AuxWindows.level
-        window.title = action.request.url?.host() ?? "New Window"
-        window.contentView = page
-        window.delegate = self
-        window.center()
-        windows.append(window)
-        window.makeKeyAndOrderFront(nil)
+        windows.append(page)
+        stack.add(page)
+        stack.show(page, title: action.request.url?.host() ?? "New Window")
         return page
     }
 
-    override func closeWindow(_ window: WKWebView) { if window !== webView { window.window?.close() } }
-}
-
-extension BrowserPage: NSWindowDelegate {
-    func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow else { return }
-        (window.contentView as? WKWebView)?.stopLoading()
+    override func closeWindow(_ window: WKWebView) {
+        guard window !== webView, windows.contains(where: { $0 === window }) else { return }
+        window.navigationDelegate = nil
+        window.uiDelegate = nil
+        window.stopLoading()
         windows.removeAll { $0 === window }
+        stack.remove(window)
     }
 }
 
@@ -108,7 +105,7 @@ extension BrowserPage: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         // Whose page it is, as there is no address field.
-        if webView === self.webView { onFailure(nil) } else if let host = webView.url?.host() { webView.window?.title = host }
+        if webView === self.webView { onFailure(nil) } else if let host = webView.url?.host() { stack.show(webView, title: host) }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {

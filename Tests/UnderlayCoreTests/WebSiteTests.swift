@@ -71,6 +71,43 @@ import Testing
         #expect(decide(.drive, recent, from: "https://accounts.google.com/v3/signin/identifier") == .load)
     }
 
+    @Test func anotherAccountOpensInTheTab() {
+        // Gmail opens another account as a new window.
+        #expect(decide(.gmail, "https://mail.google.com/mail/u/1/", from: inbox, newWindow: true) == .load)
+        #expect(decide(.gmail, "https://mail.google.com/mail/u/1/#inbox", from: inbox, newWindow: true) == .load)
+        #expect(decide(.drive, "https://drive.google.com/drive/u/1/recent", from: "https://drive.google.com/drive/recent", newWindow: true) == .load)
+        // A message, an attachment or a page to print are still windows of the app's own.
+        #expect(decide(.gmail, "https://mail.google.com/mail/u/0/?ui=2&view=pt&th=1", from: inbox, newWindow: true) == .openWindow)
+        #expect(decide(.gmail, "https://mail.google.com/mail/u/0/?ui=2&ik=1&attid=0.1&view=att", from: inbox, newWindow: true) == .openWindow)
+    }
+
+    @Test func aWindowThatAddedAnAccountEndsInTheTab() {
+        let add = URL(string: "https://accounts.google.com/AddSession?continue=https%3A%2F%2Fdrive.google.com%2Fdrive%2Fu%2F1%2Frecent")!
+        func back(_ site: WebSite, _ url: String, startedAt start: URL?) -> Bool { site.isBackFromAccounts(URL(string: url)!, windowStartedAt: start) }
+        #expect(back(.drive, "https://drive.google.com/drive/u/1/recent", startedAt: add))
+        #expect(back(.drive, "https://docs.google.com/document/u/1/d/1/edit", startedAt: add))
+        #expect(back(.gmail, "https://mail.google.com/mail/u/1/", startedAt: add))
+        for start in ["https://accounts.google.com/AccountChooser?continue=x", "https://accounts.google.com/v3/signin/identifier?flowEntry=AddSession",
+                      "https://accounts.google.com/SignOutOptions", "https://accounts.google.com/ServiceLogin?service=writely"] {
+            #expect(back(.drive, "https://drive.google.com/drive/my-drive", startedAt: URL(string: start)), "\(start)")
+        }
+        // On the way, where Google sets the cookies of the new account: the window loads it itself.
+        #expect(!back(.drive, "https://drive.google.com/accounts/SetOSID?authuser=1&continue=x", startedAt: add))
+        #expect(!back(.gmail, "https://mail.google.com/accounts/SetOSID?authuser=1", startedAt: add))
+        #expect(!back(.gmail, "https://mail.google.com/mail/u/0/?ui=2&view=btop", startedAt: add))
+        // Sign-ins that answer the page that opened them.
+        for start in ["https://accounts.google.com/o/oauth2/v2/auth?client_id=1", "https://accounts.google.com/gsi/select?client_id=1",
+                      "https://accounts.google.com/signin/oauth/consent?x=1"] {
+            #expect(!back(.drive, "https://drive.google.com/drive/recent", startedAt: URL(string: start)), "\(start)")
+        }
+        // Windows that didn't start at Google's accounts, and other sites.
+        #expect(!back(.drive, "https://drive.google.com/drive/recent", startedAt: URL(string: "https://drive.google.com/drive/recent")))
+        #expect(!back(.drive, "https://drive.google.com/drive/recent", startedAt: nil))
+        #expect(!back(.drive, "https://drive.google.com/drive/recent", startedAt: URL(string: "https://accounts.google.com.example.com/AddSession")))
+        #expect(!back(.slack, client, startedAt: add))
+        #expect(!back(.duet, "https://claude.ai/messages", startedAt: add))
+    }
+
     @Test func signingInToClaudeStaysInTheTab() {
         let login = "https://claude.ai/login?returnTo=%2Fmessages", duet = "https://claude.ai/messages"
         #expect(WebSite.duet.isApp(URL(string: duet)!))

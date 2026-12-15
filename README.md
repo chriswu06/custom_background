@@ -97,6 +97,7 @@ reacts to it or edits it. New conversations, and marking texts as read, are done
 **Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field.
 
 **Gmail, Slack, Drive, Maps.** These are the services' own pages, and you sign in there. Links to other places open in your browser. The compass button opens the page itself in your browser.
+Windows that a page opens, such as a sign-in or a message, lie over the page inside the tab, with Close at the top; Back closes them too. Adding or switching a Google account in Gmail or Drive ends in the tab itself.
 Settings → Panels signs out and deletes their data. Maps is Waze.
 
 **Browser.** ⌘L goes to the address field, which also searches.
