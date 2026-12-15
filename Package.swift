@@ -12,7 +12,7 @@ let package = Package(
     targets: [
         .target(name: "OwnResponsibility"),
         .target(name: "UnderlayCore", dependencies: ["OwnResponsibility"]),
-        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm", .product(name: "Sparkle", package: "Sparkle")], exclude: ["Support/Info.plist"]),
+        .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm", .product(name: "Sparkle", package: "Sparkle")], exclude: ["Support/Info.plist", "Support/AppIcon.icns"]),
         .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore", "OwnResponsibility"]),
     ],
     swiftLanguageModes: [.v6]
