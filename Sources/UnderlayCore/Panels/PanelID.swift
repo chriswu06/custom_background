@@ -1,6 +1,6 @@
 /// Everything Front can show. The raw values are in settings files.
 public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
-    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, maps, browser, github, files, weather, news, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify, clock
+    case calendar, journal, apps, notes, calculator, terminal, messages, calls, gmail, slack, drive, maps, browser, github, files, weather, news, focus, habits, screenTime, photos, clipboard, vscode, claude, spotify, clock, controls
 
     public var id: Self { self }
 
@@ -32,6 +32,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .claude: "Claude"
         case .spotify: "Spotify"
         case .clock: "Clock"
+        case .controls: "Controls"
         }
     }
 
@@ -39,6 +40,11 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
     /// so nothing in them is left on the desktop for others to read. The web pages here show whatever is open in them.
     public var isCalm: Bool {
         [.notes, .weather, .focus, .spotify, .habits, .screenTime, .browser, .maps, .github, .clock].contains(self)
+    }
+
+    /// Shows little or nothing without the internet. These offer Wi-Fi and the Controls tab when the Mac is offline.
+    public var needsInternet: Bool {
+        [.gmail, .slack, .drive, .maps, .browser, .github, .weather, .news, .spotify, .claude].contains(self)
     }
 
     /// An SF Symbol.
@@ -70,6 +76,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .claude: "sparkles"
         case .spotify: "music.note"
         case .clock: "clock"
+        case .controls: "switch.2"
         }
     }
 }

@@ -73,6 +73,7 @@ Settings → Appearance changes or removes them.
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
 | Claude | Chat, and the list of your Claude Code sessions. "Duet" shows Claude Duet's own web page | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in. For Duet, your Claude account, signed in there |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
+| Controls | Wi-Fi, Bluetooth, dark mode, Night Shift, keeping the display awake, brightness, volume, sound devices, display size, battery and disk, the Dock, hot corners, Finder, screenshots, key repeat and the trackpad, changed right there; links to the pages only System Settings may change, such as Privacy & Security, FileVault and Focus. A tab that needs the internet offers Wi-Fi and this tab while the Mac is offline | Bluetooth, and control of System Events for dark mode and the Dock: macOS asks the first time |
 
 ## How to use each panel
 
@@ -181,7 +182,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 
 | Page | What is there |
 |---|---|
-| General | Show in Dock (on unless turned off; a click on the icon brings back Translucent), launch at login, the version, Check for Updates… |
+| General | Show in Dock (off: like a menu bar app, Underlay has no Dock icon and no dot; turned on, a click on the icon brings back Translucent), launch at login, the version, Check for Updates… |
 | Appearance | Light or dark, or Match wallpaper, which follows the wallpaper behind the window and takes its colors (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
 | Account | Google sign-in, the calendars and task lists that are shown |
 | Panels | Which panels there are and in which order, the tab wheel, and the settings of each: |
@@ -264,6 +265,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   the tab, it shows the picture of FaceTime's window and no other, and keeps nothing.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
+- The Controls tab changes this Mac's own settings only when you click, and sends nothing anywhere. Its Bluetooth, brightness and Night Shift
+  switches use macOS's private parts, as Control Center does, so a macOS update could stop them; then they say so.
 
 ## License
 

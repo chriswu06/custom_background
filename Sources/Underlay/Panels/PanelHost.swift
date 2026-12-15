@@ -87,6 +87,13 @@ final class PanelHost {
             callCard.topAnchor.constraint(equalTo: view.topAnchor, constant: PanelMetrics.headerHeight + 14),
             callCard.centerXAnchor.constraint(equalTo: view.centerXAnchor),
         ])
+        let offlineCard = NSHostingView(rootView: OfflineCard(overlay: context.overlay, isDemo: context.isDemo, show: context.show))
+        offlineCard.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(offlineCard)
+        NSLayoutConstraint.activate([
+            offlineCard.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -(DecorationView.floorHeight + 16)),
+            offlineCard.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+        ])
         add(calendar)
         NSLayoutConstraint.activate([
             barTop,

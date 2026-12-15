@@ -351,6 +351,13 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   only when exactly one conversation is selected and its newest text is the one shown. A broken, an empty and a 100 000 × 100 000 wallpaper give no picture in 0.01 s,
   and Underlay keeps its usual colors. The Clock keeps only time zone names that macOS knows. Found: the README didn't say what Spotify and the wallpaper are used for;
   now it does. **Not checked:** muting against a Messages window that changes while it is pressed, and the Dock icon with Stage Manager.
+- 2026-12-15 08:20, from 0f2827c up to the commit that added this line (the calls alert and card, the look of each tab, the Dock icon off, the
+  Controls tab). `scripts/security-check.sh` on a copy: nothing failed. Controls starts no program: Finder is opened again by its fixed path.
+  It opens only System Settings links written into Underlay. It writes other apps' preferences only under fixed keys, with values from its
+  own switches and sliders, and a screenshot folder the user picks in an Open panel. The Dock script holds numbers and fixed words only
+  (tested). Bluetooth is asked for at the first click on its switch (NSBluetoothAlwaysUsageDescription added; listed in Settings →
+  Permissions with Automation). The demo has its own made-up Mac and the offline card does nothing to Wi-Fi in it. Not checked: any change
+  on a real Mac (none was made), and what the private Bluetooth, brightness and Night Shift functions do on a later macOS.
 
 
 ### VS Code
@@ -726,6 +733,35 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 - Each panel reports what it sees through one small interface; the feed and the alerts know nothing about the panels.
 - Tried 2026-12-12 with a small test app: macOS accepts alerts from an app without an Apple signature, and the permission
   outlives an update.
+
+### Controls
+
+Asked for 2026-12-15: "is it not possible to do natively and has to be shortcuts?", "yes i meant deeper system settings", and whether the tab should
+show when Underlay isn't connected. A tab of its own (switch.2, blue), on by default, that needs no internet.
+
+- **Switches** (tiles as in Control Center): Wi-Fi (CoreWLAN), Bluetooth (IOBluetooth's own preference functions, private; asks for
+  Bluetooth at the first click), Dark Mode (System Events), Night Shift (CoreBrightness, private), Keep Awake (a power assertion that keeps the
+  display on until turned off or Underlay quits) and Focus, a link: macOS lets only Control Center and System Settings turn a Focus on.
+- **Display:** brightness of the built-in display (DisplayServices, private); the size things look like, one choice per size, sharp modes
+  first. A new size goes back after 15 seconds unless kept, as a size the display can't show would leave nothing to click.
+- **Sound:** volume and mute, the output and the input (Core Audio).
+- **Battery and storage:** read only (IOKit, the startup disk's free space for important use).
+- **Dock:** size, magnification, auto-hide, position and the minimize effect, through System Events' dock preferences, which the Dock follows at
+  once. The script holds only numbers and fixed words.
+- **Hot corners:** a small screen with a menu in each corner; written to the Dock's preferences, then the Dock is restarted (it keeps nothing).
+- **Finder:** hidden files, all extensions, path bar, status bar; Finder is asked to quit and opened again only when the user clicks Restart
+  Finder, as a forced quit would stop a copy.
+- **Screenshots:** folder, format, thumbnail, window shadow; the screenshot tool reads them each time.
+- **Keyboard and trackpad:** key repeat and its delay in System Settings' own steps, tap to click, natural scrolling, tracking speed. macOS reads
+  them at login, and the tab says so.
+- **Only in System Settings:** links to Privacy & Security, FileVault, Apple Account, Software Update, Notifications, Users & Groups, Touch ID &
+  Password, Lock Screen, Network, Sharing, Login Items, Time Machine, Internet Accounts, Appearance (accent color) and Desktop & Dock (Stage
+  Manager, widgets). macOS keeps these from other apps.
+- **Offline:** while the Mac has no internet, tabs that need it (Gmail, Slack, Drive, Maps, Browser, GitHub, Weather, News, Spotify, Claude)
+  show a card at the bottom: Turn On Wi-Fi when it is off, and Controls.
+- The demo has a made-up Mac: nothing in it changes this one.
+- Not yet tried on the user's Mac: every change. Only reading was tried, on 2026-12-15 (macOS 26.6): Wi-Fi, Bluetooth, brightness, volume, the
+  display modes and the Dock's preferences were read, and the private functions were found.
 
 ## Seasonal decorations
 

@@ -34,6 +34,7 @@ extension PanelID {
         case .claude: (0xC8643F, 0xE58A63)
         case .spotify: (0x1AA34A, 0x4ADE80)
         case .clock: (0xA8741A, 0xE7B861)
+        case .controls: (0x2F6FED, 0x7AA7FF)
         }
         return NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua, .vibrantLight, .vibrantDark]).map { $0 == .darkAqua || $0 == .vibrantDark } ?? false

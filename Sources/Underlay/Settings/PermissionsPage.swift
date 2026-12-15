@@ -1,5 +1,6 @@
 import ApplicationServices
 import Contacts
+import CoreBluetooth
 import Photos
 import SwiftUI
 import UnderlayCore
@@ -12,6 +13,7 @@ struct PermissionsPage: View {
     @State private var photos = Permissions.photos
     @State private var clipboard = SystemClipboard().access
     @State private var location = MacLocation.shared.status
+    @State private var bluetooth = CBManager.authorization
 
     var body: some View {
         Form {
@@ -63,6 +65,16 @@ struct PermissionsPage: View {
                     ? "For the Clipboard panel. Open the panel and choose Start first. Until then Underlay isn’t in macOS’s list."
                     : "For the Clipboard panel, which records only while this is on. If Underlay isn’t listed under Paste from Other Apps, macOS allows it without asking.")
             }
+            Section {
+                row("Bluetooth", isOn: bluetooth == .allowedAlways, page: "Privacy_Bluetooth")
+            } footer: {
+                SettingsNote("For the Bluetooth switch in the Controls tab, which turns it on and off and does nothing else. macOS asks the first time you click it.")
+            }
+            Section {
+                row("Automation", isOn: false, text: "Asked for Each App", page: "Privacy_Automation")
+            } footer: {
+                SettingsNote("Underlay controls Spotify, Photos and Messages for their tabs, and System Events for dark mode and the Dock in the Controls tab. macOS asks once for each, the first time.")
+            }
         }
         .task {
             // macOS does not tell an app when these change.
@@ -75,6 +87,7 @@ struct PermissionsPage: View {
                 photos = Permissions.photos
                 clipboard = SystemClipboard().access
                 location = MacLocation.shared.status
+                bluetooth = CBManager.authorization
             }
         }
     }

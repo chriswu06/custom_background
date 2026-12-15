@@ -129,6 +129,7 @@ enum PanelRegistry {
         .claude: ClaudePanel.self,
         .spotify: SpotifyPanel.self,
         .clock: ClockPanel.self,
+        .controls: ControlsPanel.self,
     ]
 
     @MainActor static var built: Set<PanelID> {
