@@ -8,11 +8,14 @@ struct AppearancePage: View {
     var body: some View {
         Form {
             Section {
-                Picker("Appearance", selection: $model.theme) {
-                    Text("Match macOS").tag(Theme.system)
-                    Text("Light").tag(Theme.light)
-                    Text("Dark").tag(Theme.dark)
+                Picker("Light or dark", selection: $model.theme) {
+                    Label("Match macOS", systemImage: "circle.lefthalf.filled").tag(Theme.system)
+                    Label("Light", systemImage: "sun.max").tag(Theme.light)
+                    Label("Dark", systemImage: "moon").tag(Theme.dark)
                 }
+                .pickerStyle(.segmented)
+            } footer: {
+                SettingsNote("Also in the menu bar: Underlay’s icon → Light or Dark.")
             }
             Section {
                 Picker("Background shows", selection: $model.backgroundShows) {

@@ -77,6 +77,9 @@ Order and on/off come from settings; the calendar is always there.
 
 - In Front, ← and → switch panels while nothing is being typed in. A terminal, an editor or a message field needs those
   keys itself, so once one has focus, plain arrows go to it.
+- A web page (Maps, Gmail, Slack, Drive, the Browser) keeps them only while something in it takes text: a field, a text area, an
+  editor, or a frame, whose inside can't be seen. A script in a world of its own tells Underlay when that changes; the page can't see
+  it. So ← and → leave the Waze map (asked for 2026-12-14: they were stuck there). VS Code's page always keeps them.
 - A second pair, **⌃⌥← / ⌃⌥→**, always switches, even while typing. Both pairs can be changed.
 - Front opens with nothing focused, so the plain arrows work right after ⌥⌘K. Clicking a panel, pressing Return or
   just typing a letter starts typing in it (letters since 2026-12-13; the first one is kept).
@@ -721,7 +724,7 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
   plum. They are fainter in light mode and gone with Reduce Transparency.
 - **The band and its line:** the band at the top fades downward, and the line below it is a gradient of the season's first two colors
   with a soft glow. A thin rim, brighter at the top, runs around the window.
-- **Type:** panel titles are 20-point bold rounded; weekday names bold; day numbers rounded, bold for today, which sits on a warm disc.
+- **Type:** panel titles are 20-point bold rounded; weekday names bold; day numbers rounded. Today's name and date are in the color of today, on a small piece of glass of that color (2026-12-14: the user found the disc of build 184 generic).
 - **Tabs:** the row of tabs lies on its own piece of glass; the chosen tab is a pill in the season's gradient.
 - **Cards:** notes, habits, weather, calls, the news sources, message attachments and the fields to type in are all the same kind of
   glass: lit from above, a thin rim, a soft shadow. Events are glass chips in their calendar's color.
@@ -733,6 +736,9 @@ One window with six pages (a seventh, Notifications, comes with that part; Permi
 **Shortcuts** (⌥⌘K and both panel pairs, with a warning if a shortcut is taken), **Panels** (on/off, order),
 **Permissions** (Full Disk Access, Accessibility, Photos and clipboard state, with a button that opens each), **General** (launch at login,
 check for updates).
+
+**Light or dark** (2026-12-14: the user couldn't find it): the first row of Appearance, three buttons side by side, Match macOS, Light
+and Dark; the same three are in the menu bar under Light or Dark.
 
 **Look** (asked for 2026-12-13: like Front, but readable and easy to use):
 

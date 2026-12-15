@@ -104,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
                                       sources: sources, leaveBy: leaveBy, hotKeys: hotKeys,
                                       onCalendarChange: { [weak self] in self?.calendarSettingsChanged() })
-        menuBar = MenuBarController(controller: controller, hotKeys: hotKeys, account: account, openWheel: { switcher.openWheel() },
+        menuBar = MenuBarController(controller: controller, settings: settingsModel, hotKeys: hotKeys, account: account, openWheel: { switcher.openWheel() },
                                     openCapture: { capture.open() },
                                     onSignIn: { [weak self] in self?.showSignIn() },
                                     onSettings: { [weak self] in self?.showSettings() })

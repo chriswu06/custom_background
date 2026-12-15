@@ -20,6 +20,7 @@ final class BrowserPage: WebHost {
         configuration.websiteDataStore = dataStore
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.applicationNameForUserAgent = Self.browserName
+        PageTyping.add(to: configuration)
         super.init(name: "Browser", webView: WKWebView(frame: CGRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration))
         webView.navigationDelegate = self
         webView.uiDelegate = self

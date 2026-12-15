@@ -18,10 +18,15 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let captureItem = NSMenuItem(title: "Quick Capture", action: #selector(showCapture), keyEquivalent: "")
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
+    /// Where the choice of light or dark is kept, as in Settings → Appearance.
+    private let settings: SettingsModel?
+    private var themeItems: [Theme: NSMenuItem] = [:]
 
-    init(controller: OverlayController, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?, openWheel: @escaping () -> Void,
+    init(controller: OverlayController, settings: SettingsModel?, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?,
+         openWheel: @escaping () -> Void,
          openCapture: @escaping () -> Void, onSignIn: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.controller = controller
+        self.settings = settings
         self.hotKeys = hotKeys
         self.openWheel = openWheel
         self.openCapture = openCapture
@@ -50,6 +55,18 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        let themes = NSMenu()
+        for (theme, title) in [(Theme.system, "Match macOS"), (.light, "Light"), (.dark, "Dark")] {
+            let item = NSMenuItem(title: title, action: #selector(selectTheme(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = theme.rawValue
+            themeItems[theme] = item
+            themes.addItem(item)
+        }
+        let themeItem = NSMenuItem(title: "Light or Dark", action: nil, keyEquivalent: "")
+        themeItem.image = NSImage(systemSymbolName: "circle.lefthalf.filled", accessibilityDescription: nil)
+        themeItem.submenu = themes
+        if settings != nil { menu.addItem(themeItem) }
         menu.addItem(item("Reset Position", #selector(resetPosition)))
         menu.addItem(item("Refresh", #selector(refresh), key: "r"))
         menu.addItem(item("Settings…", #selector(openSettings), key: ","))
@@ -82,6 +99,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
             showKeys(of: state == current.next ? .cycle : nil, on: item)
         }
         showKeys(of: .wheel, on: wheelItem)
+        for (theme, item) in themeItems { item.state = settings?.theme == theme ? .on : .off }
         showKeys(of: .capture, on: captureItem)
     }
 
@@ -106,6 +124,11 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     @objc private func selectVisibility(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let state = OverlayVisibility(rawValue: raw) else { return }
         controller.visibility = state
+    }
+
+    @objc private func selectTheme(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let theme = Theme(rawValue: raw) else { return }
+        settings?.theme = theme
     }
 
     @objc private func refresh() { controller.refreshNow() }

@@ -121,26 +121,39 @@ struct WeekView: View {
             Color.clear.frame(width: WeekMetrics.gutterWidth, height: 0)
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 let isToday = geometry.calendar.isDateInToday(day)
-                VStack(spacing: 2) {
+                VStack(spacing: 0) {
                     Text(day.formatted(geometry.dateStyle.weekday(.abbreviated)))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(isToday ? AnyShapeStyle(Color.today) : AnyShapeStyle(.secondary))
                     Text(day.formatted(geometry.dateStyle.day()))
                         .font(.system(size: 19, weight: isToday ? .bold : .semibold, design: .rounded))
-                        .foregroundStyle(isToday ? Color.white : .primary)
-                        .frame(width: 34, height: 34)
-                        .background {
-                            if isToday {
-                                Circle().fill(LinearGradient(colors: [Color(hex: "#FFAA4C"), .today], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 1))
-                                    .shadow(color: Color.today.opacity(0.5), radius: 6, y: 2)
-                            }
-                        }
+                        .foregroundStyle(isToday ? Color.today : .primary)
+                        .frame(height: 26)
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 3)
+                .background { if isToday { TodayTag() } }
                 .frame(width: dayWidth)
             }
         }
+        .padding(.top, 6)
         .padding(.bottom, 4)
+    }
+}
+
+/// Behind today's name and date: a small piece of glass in the color of today.
+private struct TodayTag: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous), isDark = scheme == .dark
+        shape
+            .fill(LinearGradient(colors: [Color.today.opacity(isDark ? 0.24 : 0.14), Color.today.opacity(isDark ? 0.1 : 0.05)],
+                                 startPoint: .top, endPoint: .bottom))
+            .background(shape.fill(.white.opacity(isDark ? 0.06 : 0.45)))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.today.opacity(0.6), Color.today.opacity(0.18)],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: Color.today.opacity(isDark ? 0.3 : 0.18), radius: 6, y: 2)
     }
 }
 

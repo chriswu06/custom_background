@@ -36,6 +36,7 @@ final class SitePage: WebHost {
         configuration.preferences.inactiveSchedulingPolicy = .none
         configuration.applicationNameForUserAgent = Self.browserName
         PageLocation.add(to: configuration, for: site)
+        PageTyping.add(to: configuration)
         // Pages lay themselves out even before the panel is shown.
         super.init(name: site.name, webView: WKWebView(frame: CGRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration))
         webView.navigationDelegate = self

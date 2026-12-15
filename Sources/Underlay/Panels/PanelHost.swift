@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import SwiftUI
 import UnderlayCore
 
@@ -280,6 +281,14 @@ final class PanelHost {
         return focused is NSTextInputClient && focused.isDescendant(of: view)
     }
 
+    /// Whether ← and → belong to the focused view. A web page that says what it has in focus keeps them only for a place to type,
+    /// so they switch tabs from a map or a list of mail; a page that doesn't say, like VS Code's, keeps them.
+    private var keepsArrows: Bool {
+        guard isTyping, let focused = view.window?.firstResponder as? NSView else { return false }
+        let page = focused as? WKWebView ?? sequence(first: focused, next: \.superview).lazy.compactMap { $0 as? WKWebView }.first
+        return page.flatMap(PageTyping.isTyping(in:)) ?? true
+    }
+
     /// Letters typed before the panel's field had the keyboard.
     private var early: [NSEvent] = []
 
@@ -316,7 +325,7 @@ final class PanelHost {
     /// Handles a key pressed in the overlay. False lets it continue on its way.
     func handleKey(_ event: NSEvent) -> Bool {
         let action = panelKeyAction(keyCode: event.keyCode, modifiers: .init(event.modifierFlags),
-                                    isTyping: isTyping || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
+                                    isTyping: keepsArrows || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
                                     shortcuts: settings.shortcuts)
         if case .switchBy(let offset) = action {
             showFront(reachable.id(offset, from: state.panel))
