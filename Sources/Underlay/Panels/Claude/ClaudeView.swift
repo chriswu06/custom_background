@@ -27,12 +27,6 @@ struct ClaudeView: View {
 
     @ViewBuilder private var controls: some View {
         if model.part == .chat, !model.isMissing {
-            Picker("Model", selection: Bindable(model.chat).model) {
-                ForEach(ChatModel.allCases) { Text($0.title).tag($0) }
-            }
-            .labelsHidden()
-            .fixedSize()
-            .help("The model that answers the next message")
             Button(action: newChat) { Image(systemName: "square.and.pencil") }
                 .help("New Chat")
                 .accessibilityLabel("New Chat")

@@ -11,7 +11,7 @@ struct NewsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "News", overlay: overlay) {
+            PanelHeader(title: "News", overlay: overlay, design: .serif) {
                 if !overlay.isFocusing, !model.isEmpty, !isReading {
                     Button { Task { await model.refresh(always: true) } } label: { Image(systemName: "arrow.clockwise") }
                         .disabled(model.isLoading)
@@ -29,7 +29,7 @@ struct NewsView: View {
 
     @ViewBuilder private var content: some View {
         if overlay.isFocusing {
-            ContentUnavailableView("News Can Wait", systemImage: "timer", description: Text("You are in a work round. The headlines are back in the break."))
+            NewsCanWait()
         } else if isReading {
             NewsArticle(reader: state.reader, overlay: overlay)
         } else if state.isChoosing || model.isEmpty {
@@ -60,7 +60,7 @@ struct NewsView: View {
         Button(action: action) {
             Text(title).font(.callout.weight(isOn ? .semibold : .regular)).padding(.horizontal, 12).padding(.vertical, 5)
                 .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .background(isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.07)), in: .capsule)
+                .background(isOn ? AnyShapeStyle(PanelID.news.tint) : AnyShapeStyle(.primary.opacity(0.07)), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -71,13 +71,15 @@ struct NewsView: View {
         list {
             ForEach(model.groups) { group in
                 VStack(alignment: .leading, spacing: 0) {
+                    // A section of a paper: its name in the serif, over a rule in the tab's red.
                     HStack(alignment: .firstTextBaseline) {
-                        Text(group.title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                        Text(group.title).font(.system(size: 22, weight: .bold, design: .serif)).accessibilityAddTraits(.isHeader)
                         Spacer()
                         Button("More") { state.group = group.id }.buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
                             .accessibilityLabel("More from \(group.title)")
                     }
-                    .padding(.horizontal, 10).padding(.bottom, 3)
+                    .padding(.horizontal, 10).padding(.bottom, 6)
+                    Rectangle().fill(PanelID.news.tint.opacity(0.7)).frame(height: 1.5).padding(.horizontal, 10).padding(.bottom, 4)
                     stories(group.stories, of: group)
                 }
             }
@@ -121,7 +123,7 @@ private struct HeadlineRow: View {
         Button { read(url) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(story.headline.title).font(.title3).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(story.headline.title).font(.system(size: 17, weight: .medium, design: .serif)).lineLimit(2).multilineTextAlignment(.leading)
                     if showsSource { Text(story.source).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
@@ -203,7 +205,7 @@ private struct NewsSources: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("What do you want to read about?").font(.title2.weight(.semibold))
+                    Text("What do you want to read about?").font(.system(size: 26, weight: .bold, design: .serif))
                     Text("Up to twelve topics and sources. Nothing is loaded before that. Then their headlines are here, looked up every four hours while you have the tab open.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -279,5 +281,49 @@ private struct NewsSources: View {
 
     private func add() {
         Task { if await model.add(address) { address = "" } }
+    }
+}
+
+/// During a work round: the paper, folded, until the break.
+private struct NewsCanWait: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Folded().frame(width: 120, height: 84).accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text("The headlines can wait").font(.system(size: 26, weight: .bold, design: .serif))
+                Text("You're in a work round. They're back in the break.").foregroundStyle(.secondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// A folded paper: a masthead, a headline and columns, all as lines.
+    private struct Folded: View {
+        @Environment(\.colorScheme) private var scheme
+
+        var body: some View {
+            let paper = scheme == .dark ? Color(white: 0.24) : Color(white: 0.985)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 3).fill(paper.opacity(0.8)).rotationEffect(.degrees(4)).offset(x: 6, y: 4)
+                RoundedRectangle(cornerRadius: 3).fill(paper).shadow(color: .black.opacity(0.14), radius: 5, y: 3)
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule().fill(.primary.opacity(0.75)).frame(width: 62, height: 5)
+                    Rectangle().fill(PanelID.news.tint).frame(height: 1.5)
+                    Capsule().fill(.primary.opacity(0.4)).frame(width: 84, height: 4)
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(0..<3, id: \.self) { column in
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(0..<4, id: \.self) { row in
+                                    Capsule().fill(.primary.opacity(0.18)).frame(width: row == 3 ? 14 : 26, height: 2.5)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 3)
+                }
+                .padding(12)
+            }
+        }
     }
 }

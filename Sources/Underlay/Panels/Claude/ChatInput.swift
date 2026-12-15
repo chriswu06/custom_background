@@ -47,6 +47,11 @@ struct ChatInput: NSViewRepresentable {
         context.coordinator.text = $text
         view.submit = submit
         view.attach = attach
+        if view.placeholder != placeholder {
+            view.placeholder = placeholder
+            view.setAccessibilityLabel(placeholder)
+            view.needsDisplay = true
+        }
         if view.string != text {
             view.string = text
             view.undoManager?.removeAllActions(withTarget: view)

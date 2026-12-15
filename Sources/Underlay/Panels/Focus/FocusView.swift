@@ -9,7 +9,8 @@ struct FocusView: View {
 
     private var timer: FocusTimer { model.timer }
     private var isWork: Bool { timer.phase == .work }
-    private var color: Color { isWork ? .accentColor : .mint }
+    /// The tab's own tomato red for work, mint for the breaks.
+    private var color: Color { isWork ? PanelID.focus.tint : .mint }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,7 +67,7 @@ struct FocusView: View {
                 .rotationEffect(.degrees(-90))
                 .opacity(timer.isRunning || timer.run == .waiting ? 1 : 0.45)
             VStack(spacing: side * 0.015) {
-                Label(phase.title, systemImage: phase.symbol).font(.system(size: max(side * 0.052, 12), weight: .semibold)).foregroundStyle(color)
+                phaseLabel(size: max(side * 0.052, 12))
                 Text(Self.time(left)).font(.system(size: side * 0.25, weight: .medium, design: .rounded)).monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                 Text(detail).font(.system(size: max(side * 0.05, 11))).foregroundStyle(.secondary)
@@ -84,12 +85,28 @@ struct FocusView: View {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
-    private var phase: (title: String, symbol: String) {
+    private var phase: (title: String, symbol: String?) {
         switch timer.phase {
-        case .work: ("Focus", "scope")
+        case .work: ("Focus", nil)
         case .shortBreak: ("Break", "cup.and.saucer.fill")
         case .longBreak: ("Long break", "figure.walk")
         }
+    }
+
+    /// A work round has no picture: a dot, lit while the round runs, as on a recorder.
+    private func phaseLabel(size: CGFloat) -> some View {
+        HStack(spacing: size * 0.4) {
+            if let symbol = phase.symbol {
+                Image(systemName: symbol)
+            } else {
+                Circle().fill(timer.isRunning ? AnyShapeStyle(color) : AnyShapeStyle(.clear))
+                    .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
+                    .frame(width: size * 0.55, height: size * 0.55)
+            }
+            Text(phase.title)
+        }
+        .font(.system(size: size, weight: .semibold))
+        .foregroundStyle(color)
     }
 
     private var detail: String {
@@ -110,7 +127,7 @@ struct FocusView: View {
                 ForEach(0..<count, id: \.self) { index in
                     let part = index < timer.rounds ? 1 : index == timer.rounds && isWork ? progress(left) : 0
                     Capsule().fill(.primary.opacity(0.12))
-                        .overlay(alignment: .leading) { GeometryReader { Capsule().fill(Color.accentColor).frame(width: $0.size.width * part) } }
+                        .overlay(alignment: .leading) { GeometryReader { Capsule().fill(PanelID.focus.tint).frame(width: $0.size.width * part) } }
                         .clipShape(.capsule)
                         .frame(width: 46, height: 6)
                 }
@@ -185,14 +202,61 @@ struct FocusView: View {
 
     private var today: some View {
         let today = model.today
-        return HStack(spacing: 18) {
+        return HStack(spacing: 12) {
             Text("Today").foregroundStyle(.secondary)
-            Label(today.rounds == 1 ? "1 round" : "\(today.rounds) rounds", systemImage: "checkmark.circle")
-            Label("\(today.minutes) min", systemImage: "clock")
+            if today.rounds == 0 {
+                Text("No rounds yet")
+            } else {
+                // Counted as on paper: four strokes and one across.
+                TallyMarks(count: today.rounds).foregroundStyle(color).accessibilityHidden(true)
+                Text(today.rounds == 1 ? "1 round" : "\(today.rounds) rounds")
+            }
+            Rectangle().fill(.primary.opacity(0.18)).frame(width: 1, height: 14)
+            Text("\(today.minutes) min focused").monospacedDigit()
         }
         .font(.callout)
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background(.primary.opacity(0.05), in: .capsule)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tally marks in groups of five, up to four groups; more are counted in the text beside them.
+private struct TallyMarks: View {
+    let count: Int
+
+    var body: some View {
+        let shown = min(count, 20), groups = (shown + 4) / 5
+        HStack(spacing: 7) {
+            ForEach(0..<groups, id: \.self) { group in
+                Group5(strokes: min(shown - group * 5, 5))
+            }
+        }
+        .frame(height: 13)
+    }
+
+    private struct Group5: View {
+        let strokes: Int
+
+        var body: some View {
+            Canvas { context, size in
+                var path = Path()
+                let gap: CGFloat = 3.5
+                for index in 0..<min(strokes, 4) {
+                    let x = 1 + CGFloat(index) * gap
+                    // A hand's strokes are not quite straight.
+                    path.move(to: CGPoint(x: x + (index.isMultiple(of: 2) ? 0.3 : -0.2), y: 0.5))
+                    path.addLine(to: CGPoint(x: x, y: size.height - 0.5))
+                }
+                if strokes == 5 {
+                    path.move(to: CGPoint(x: -1, y: size.height - 2))
+                    path.addLine(to: CGPoint(x: 1 + 3 * gap + 2, y: 2))
+                }
+                context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            }
+            .frame(width: 1 + 3 * gap + 2, height: 13)
+        }
+
+        private let gap: CGFloat = 3.5
     }
 }

@@ -21,10 +21,10 @@ struct ClockView: View {
             }
             TimelineView(schedule) { context in
                 GeometryReader { space in
-                    let size = min(space.size.width * 0.2, space.size.height * 0.3, 210)
+                    let dial = min(space.size.width * 0.36, (space.size.height - 220) * 0.78, 330)
                     VStack(spacing: 0) {
                         Spacer(minLength: 12)
-                        face(context.date, size: max(size, 54))
+                        face(context.date, dial: max(dial, 90))
                         Spacer(minLength: 12)
                         bottom(context.date)
                             .frame(maxWidth: 820)
@@ -50,28 +50,23 @@ struct ClockView: View {
 
     // MARK: Here
 
-    private func face(_ date: Date, size: CGFloat) -> some View {
+    /// The dial, and under it the time in figures and the day.
+    private func face(_ date: Date, dial: CGFloat) -> some View {
         let reading = ClockReading(date, style: style, zone: .current)
-        return VStack(spacing: size * 0.08) {
-            HStack(alignment: .firstTextBaseline, spacing: size * 0.08) {
-                Text(reading.time)
-                    .font(.system(size: size, weight: .bold, design: .rounded))
-                    .contentTransition(.numericText())
-                VStack(alignment: .leading, spacing: 0) {
-                    if let period = reading.period {
-                        Text(period).font(.system(size: size * 0.24, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
-                    }
-                    if ticksEverySecond {
-                        Text(reading.seconds).font(.system(size: size * 0.24, weight: .semibold, design: .rounded)).foregroundStyle(.tertiary)
-                    }
+        return VStack(spacing: 14) {
+            ClockDial(date: date, zone: .current, showsSeconds: ticksEverySecond)
+                .frame(width: dial, height: dial)
+                .accessibilityHidden(true)
+            VStack(spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(reading.time).font(.system(size: 30, weight: .semibold, design: .rounded)).contentTransition(.numericText())
+                    if let period = reading.period { Text(period).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.secondary) }
                 }
+                .monospacedDigit()
+                Text(date.formatted(style.weekday(.wide).month(.wide).day()))
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
             }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            Text(date.formatted(style.weekday(.wide).month(.wide).day()))
-                .font(.system(size: max(size * 0.16, 15), weight: .semibold, design: .rounded))
-                .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -96,21 +91,22 @@ struct ClockView: View {
         let isDay = WorldClock.isDaytime(zone, at: date)
         let note = [WorldClock.dayWord(zone, from: .current, at: date, calendar: style.calendar),
                     WorldClock.difference(zone, from: .current, at: date)].compactMap(\.self).joined(separator: ", ")
-        return VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(WorldClock.name(of: id)).font(.system(size: 15, weight: .semibold, design: .rounded)).lineLimit(1)
-                Spacer(minLength: 4)
-                Image(systemName: isDay ? "sun.max.fill" : "moon.fill")
-                    .foregroundStyle(isDay ? Color.orange : Color.indigo)
-                    .accessibilityLabel(isDay ? "Day" : "Night")
+        return HStack(spacing: 12) {
+            // Dark while it is night there.
+            ClockDial(date: date, zone: zone, night: !isDay)
+                .frame(width: 46, height: 46)
+                .accessibilityLabel(isDay ? "Day" : "Night")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(WorldClock.name(of: id)).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(reading.time).font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
+                    if let period = reading.period { Text(period).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(.secondary) }
+                }
+                Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(reading.time).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                if let period = reading.period { Text(period).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.secondary) }
-            }
-            Text(note).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(16)
         .accessibilityElement(children: .combine)

@@ -54,7 +54,7 @@ struct JournalAgendaView: View {
     private var title: some View {
         let start = day.start(in: geometry.calendar)
         return VStack(alignment: .leading, spacing: 1) {
-            Text(start.formatted(geometry.dateStyle.weekday(.wide))).font(.title2.weight(.semibold))
+            Text(start.formatted(geometry.dateStyle.weekday(.wide))).font(.system(size: 24, weight: .semibold, design: .serif))
             Text(start.formatted(geometry.dateStyle.month(.wide).day().year()) + (isToday ? " · Today" : ""))
                 .font(.callout).foregroundStyle(.secondary)
         }

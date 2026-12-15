@@ -12,7 +12,7 @@ struct JournalView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Journal", overlay: context.overlay) { controls }
+            PanelHeader(title: "Journal", overlay: context.overlay, design: .serif) { controls }
             GeometryReader { area in
                 HStack(spacing: 0) {
                     JournalAgendaView(day: store.day, isToday: store.day == store.today, geometry: geometry, context: context)
@@ -71,7 +71,7 @@ struct JournalView: View {
             } else {
                 JournalEditor(store: store, revision: store.revision, link: editor,
                               label: "Entry for \(date(store.day))",
-                              prompt: store.day == store.today ? "Write about today" : "Write about this day")
+                              prompt: store.day == store.today ? "How was today? Start anywhere." : "What happened this day?")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

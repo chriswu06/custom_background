@@ -20,9 +20,12 @@ struct HabitsView: View {
                         ForEach(Array(model.habits.enumerated()), id: \.element.id) { index, habit in
                             HabitRow(habit: habit, number: index + 1, days: days, model: model, state: state)
                         }
-                        add
                         if model.habits.isEmpty {
-                            Text("Add a few things you want to do every day, and tick them here.").foregroundStyle(.secondary).padding(.top, 24)
+                            HabitsInvitation(canAdd: overlay.isInteractive && model.canChange) { model.add($0) }
+                                .padding(.top, 36).padding(.bottom, 10)
+                        }
+                        if !model.habits.isEmpty || overlay.isInteractive {
+                            add.frame(maxWidth: model.habits.isEmpty ? 420 : .infinity)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -45,7 +48,7 @@ struct HabitsView: View {
     private var add: some View {
         HStack(spacing: 12) {
             Image(systemName: "plus").foregroundStyle(.secondary).frame(width: 26)
-            TextField("New habit", text: $newName)
+            TextField("New habit", text: $newName, prompt: Text(model.habits.isEmpty ? "Or name your own, and press Return" : "New habit"))
                 .textFieldStyle(.plain)
                 .focused($isAdding)
                 .onSubmit {
@@ -57,6 +60,62 @@ struct HabitsView: View {
                 .disabled(!model.canChange)
         }
         .frame(height: 44)
+    }
+}
+
+/// No habits yet: a week that fills up, and a few to start with.
+private struct HabitsInvitation: View {
+    let canAdd: Bool
+    let add: (String) -> Void
+
+    private static let ideas = ["Read ten pages", "Walk outside", "Stretch", "Drink water", "No phone after ten"]
+
+    var body: some View {
+        VStack(spacing: 18) {
+            week.accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text("Something small, every day").font(.system(size: 22, weight: .semibold, design: .rounded))
+                Text("Tick it off on the days you do it. The squares add up to a year, and the streak shows how long it's held.")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 400)
+            }
+            if canAdd {
+                // Wrapped by hand: there are only a few.
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) { ForEach(Self.ideas.prefix(3), id: \.self, content: idea) }
+                    HStack(spacing: 8) { ForEach(Self.ideas.dropFirst(3), id: \.self, content: idea) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Seven days, more of them done toward today.
+    private var week: some View {
+        let done = [false, true, false, true, true, true, true]
+        return HStack(spacing: 6) {
+            ForEach(0..<7, id: \.self) { day in
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(done[day] ? AnyShapeStyle(PanelID.habits.tint.opacity(0.45 + Double(day) * 0.08)) : AnyShapeStyle(.primary.opacity(0.1)))
+                    .frame(width: 26, height: 26)
+                    .overlay {
+                        if day == 6 { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white) }
+                    }
+            }
+        }
+    }
+
+    private func idea(_ name: String) -> some View {
+        Button { add(name) } label: {
+            Label(name, systemImage: "plus")
+                .font(.callout)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Capsule().strokeBorder(PanelID.habits.tint.opacity(0.5)))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help("Add “\(name)”")
     }
 }
 

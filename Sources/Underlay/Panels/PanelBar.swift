@@ -26,12 +26,14 @@ extension View {
 struct PanelHeader<Controls: View>: View {
     let title: String
     let overlay: OverlayState
+    /// Serif for the tabs that are for reading and writing, like the journal and the news.
+    var design: Font.Design = .rounded
     @ViewBuilder let controls: Controls
 
     var body: some View {
         HStack(spacing: 8) {
             // The controls give way first: a cut title like "Termi…" says nothing.
-            Text(title).font(.system(size: 20, weight: .bold, design: .rounded)).lineLimit(1).layoutPriority(1)
+            Text(title).font(.system(size: design == .serif ? 21 : 20, weight: .bold, design: design)).lineLimit(1).layoutPriority(1)
             Spacer()
             controls.opacity(overlay.isInteractive ? 1 : 0)
         }
@@ -43,8 +45,8 @@ struct PanelHeader<Controls: View>: View {
 }
 
 extension PanelHeader where Controls == EmptyView {
-    init(title: String, overlay: OverlayState) {
-        self.init(title: title, overlay: overlay) { EmptyView() }
+    init(title: String, overlay: OverlayState, design: Font.Design = .rounded) {
+        self.init(title: title, overlay: overlay, design: design) { EmptyView() }
     }
 }
 
@@ -91,7 +93,7 @@ struct PanelBar: View {
                 .help("Tab wheel")
                 .accessibilityLabel("Tab wheel")
                 HStack(spacing: 0) {
-                    ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), palette: overlay.palette, favorites: favorites, select: select) }
+                    ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), favorites: favorites, select: select) }
                     if !overlay.row.more.isEmpty { MoreTabs(ids: overlay.row.more, badge: badge, select: select) }
                 }
                 .background(TabGlass())
@@ -148,28 +150,24 @@ private struct PanelTab: View {
     let id: PanelID
     let isSelected: Bool
     let badge: TabBadge
-    let palette: GlassPalette
     let favorites: TabFavorites
     let select: (PanelID) -> Void
     @State private var isPointedAt = false
 
     var body: some View {
         Button { select(id) } label: {
+            // The chosen tab as the system draws one: filled, in its own color, on a flat chip of that color.
             Image(systemName: id.symbolName)
-                .fontWeight(isSelected ? .semibold : .medium)
-                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.78)))
-                .shadow(color: isSelected ? .black.opacity(0.25) : .clear, radius: 1, y: 0.5)
+                .symbolVariant(isSelected ? .fill : .none)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .foregroundStyle(isSelected ? AnyShapeStyle(id.tint) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.9 : 0.62)))
                 .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
                 .background {
-                    let pill = RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    let chip = RoundedRectangle(cornerRadius: 6, style: .continuous)
                     if isSelected {
-                        // In the light of the glass.
-                        pill.fill(palette.gradient)
-                            .overlay(pill.strokeBorder(.white.opacity(0.4), lineWidth: 1))
-                            .shadow(color: palette.colors[1].opacity(0.55), radius: 5, y: 1)
-                            .padding(2)
-                    } else {
-                        pill.fill(.primary.opacity(isPointedAt ? 0.12 : 0)).padding(2)
+                        chip.fill(id.tint.opacity(0.17)).padding(1.5)
+                    } else if isPointedAt {
+                        chip.fill(.primary.opacity(0.07)).padding(1.5)
                     }
                 }
                 .overlay(alignment: .topTrailing) { if let text = badge.text { BadgeLabel(text: text).allowsHitTesting(false) } }
@@ -213,15 +211,11 @@ struct WindowDragHandle: NSViewRepresentable {
     func updateNSView(_ view: HandleView, context: Context) {}
 }
 
-/// The bar of tabs: a strip of clearer glass, lit from above.
+/// The bar of tabs: a flat strip, a shade off the header, so that the row reads as one control.
 private struct TabGlass: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous), isDark = scheme == .dark
-        shape.fill(isDark ? AnyShapeStyle(.white.opacity(0.08)) : AnyShapeStyle(.white.opacity(0.5)))
-            .overlay(shape.strokeBorder(LinearGradient(colors: isDark ? [.white.opacity(0.3), .white.opacity(0.08)] : [.white, .black.opacity(0.1)],
-                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
-            .shadow(color: .black.opacity(isDark ? 0.25 : 0.08), radius: 4, y: 1)
+        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(scheme == .dark ? 0.07 : 0.045))
     }
 }

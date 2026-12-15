@@ -95,7 +95,7 @@ struct NotesView: View {
                         ForEach(items, id: \.row) { item in
                             NoteCard(item: item, store: store, showTranslucent: showTranslucent)
                         }
-                        if items.isEmpty, completed.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 48) }
+                        if items.isEmpty, completed.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 56) }
                         if !completed.isEmpty { completedGroup(completed, hasOpen: !items.isEmpty || hasNew) }
                     }
                     .frame(maxWidth: Self.columnWidth)
@@ -152,15 +152,16 @@ struct NotesView: View {
         }
     }
 
-    private var emptyText: some View {
-        let text = if !query.isEmpty, store.hasNotes(state.list) {
-            "No notes match “\(query)”."
+    @ViewBuilder private var emptyText: some View {
+        if !query.isEmpty, store.hasNotes(state.list) {
+            Text("No notes match “\(query)”.").foregroundStyle(.secondary).frame(maxWidth: .infinity)
         } else if state.list == .general {
-            store.canAddGeneralNote ? "No general notes yet. Press ⌘N to write one." : ""
+            if store.canAddGeneralNote {
+                NotesInvitation(isCoding: false, canWrite: overlay.isInteractive) { state.startNewNote(in: store) }
+            }
         } else {
-            "No coding notes yet. Press ⌘N to write one about a line of code.\nNotes in your project folders show up here once the folders are added in Settings → Panels."
+            NotesInvitation(isCoding: true, canWrite: overlay.isInteractive) { state.startNewNote(in: store) }
         }
-        return Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
 
     private func undoBar(_ text: String) -> some View {
@@ -211,5 +212,72 @@ private struct NotesMessageBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(.yellow.opacity(0.12))
+    }
+}
+
+/// An empty list: a few slips of paper, and the way to write the first one.
+private struct NotesInvitation: View {
+    let isCoding: Bool
+    let canWrite: Bool
+    let write: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Slips(isCoding: isCoding).frame(width: 150, height: 104).accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(isCoding ? "Notes on your code" : "Whatever's on your mind")
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                Text(isCoding
+                     ? "Pin a thought to a line of code, and find it here. Notes in your project folders show up too, once the folders are added in Settings → Panels."
+                     : "An idea, a list, the thing you shouldn't forget. Tick a note off when it's done.")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 380)
+            }
+            if canWrite {
+                Button(action: write) {
+                    Text(isCoding ? "New Coding Note" : "New Note").padding(.horizontal, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PanelID.notes.tint)
+                .controlSize(.large)
+                .help("⌘N")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Three slips, fanned out, the top one with a few lines of writing.
+    private struct Slips: View {
+        let isCoding: Bool
+        @Environment(\.colorScheme) private var scheme
+
+        var body: some View {
+            let paper = scheme == .dark ? Color(white: 0.24) : Color(red: 1, green: 0.985, blue: 0.94)
+            ZStack {
+                slip(paper.opacity(0.7)).rotationEffect(.degrees(-9)).offset(x: -26, y: 6)
+                slip(paper.opacity(0.85)).rotationEffect(.degrees(7)).offset(x: 24, y: 2)
+                slip(paper)
+                    .overlay(alignment: .topLeading) { writing.padding(.top, 20).padding(.leading, 12) }
+                    .overlay(alignment: .top) { Capsule().fill(PanelID.notes.tint.opacity(0.75)).frame(width: 30, height: 9).offset(y: -4) }
+                    .rotationEffect(.degrees(-1.5))
+            }
+        }
+
+        private func slip(_ fill: Color) -> some View {
+            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(fill)
+                .frame(width: 86, height: 92)
+                .shadow(color: .black.opacity(0.14), radius: 5, y: 3)
+        }
+
+        private var writing: some View {
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(Array((isCoding ? [44, 30, 52, 24] : [56, 48, 60, 34]).enumerated()), id: \.offset) { index, width in
+                    Capsule().fill(index == 0 && isCoding ? PanelID.notes.tint.opacity(0.8) : .primary.opacity(0.22))
+                        .frame(width: CGFloat(width), height: 3)
+                        .padding(.leading, isCoding && index > 0 && index < 3 ? 8 : 0)
+                }
+            }
+        }
     }
 }

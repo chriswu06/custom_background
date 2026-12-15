@@ -764,10 +764,25 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
 - **Colors of the season:** three soft lights glow through Front's glass, in the colors of the season shown (or of today's, with
   decorations off): winter ice blue, indigo and violet; spring mint, pink and lilac; summer amber, coral and teal; fall orange, red and
   plum. They are fainter in light mode and gone with Reduce Transparency.
-- **The band and its line:** the band at the top fades downward, and the line below it is a gradient of the season's first two colors
-  with a soft glow. A thin rim, brighter at the top, runs around the window.
+- **The band and its line:** the band at the top fades downward, and the line below it is a hairline in the season's colors, without
+  a glow (2026-12-15). A thin rim, brighter at the top, runs around the window.
 - **Type:** panel titles are 20-point bold rounded; weekday names bold; day numbers rounded. Today's name and date are in the color of today, on a small piece of glass of that color (2026-12-14: the user found the disc of build 184 generic).
-- **Tabs:** the row of tabs lies on its own piece of glass; the chosen tab is a pill in the season's gradient.
+- **Tabs** (2026-12-15: the user liked the row but found its style generic): the row lies on a flat strip a shade off the band. Each
+  tab has a color of its own (Calendar red, Journal ink blue, Notes amber, Focus tomato, Habits green, Claude clay, Clock brass, News
+  red, and so on); the chosen tab shows its icon filled, in that color, on a flat chip of it, as macOS's own sidebars do. No gradient,
+  no glow.
+- **Each tab its own look** (asked for 2026-12-15: Claude, Notes, Habits, Clock, Journal and News were all "just white text"):
+  - Claude: like Claude's own app. With no messages, a greeting in a serif ("Good evening, Chris", from the Mac's user name) with a
+    burst of rays in clay, over a large box to write in; the model menu and a clay send button are inside the box, and four ways to
+    begin (Explain code, Write, Think it through, Plan my day) below it fill in the start of a message. After the first message the
+    same box moves to the bottom, so it keeps the keyboard.
+  - Notes: an empty list shows three paper slips and a New Note button; Habits shows a week filling up and five habits to add with
+    a click.
+  - Clock: a dial with hands, the second hand in brass in Front; each city has a small dial, cream by day and dark blue by night.
+  - Journal and News are set in the system's serif, New York: the journal's text and the day's name, the news' section names with a
+    red rule under them, and the headlines. During a work round News shows a folded paper.
+  - Focus: the ring is tomato red. A work round's label has a dot, filled while it runs, instead of a target; today's rounds are
+    tally marks.
 - **Cards:** notes, habits, weather, calls, the news sources, message attachments and the fields to type in are all the same kind of
   glass: lit from above, a thin rim, a soft shadow. Events are glass chips in their calendar's color.
 

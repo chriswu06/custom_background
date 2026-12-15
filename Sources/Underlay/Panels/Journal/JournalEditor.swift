@@ -93,17 +93,23 @@ struct JournalEditor: NSViewRepresentable {
 /// Fonts and colors of the entry.
 @MainActor
 enum JournalLook {
-    private static let size: CGFloat = 14
+    private static let size: CGFloat = 15
     private static let mark = NSColor.soft(0.45)
 
+    /// The system's serif, New York: a journal is for reading back, not a form to fill in.
+    static func serif(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        let font = NSFont.systemFont(ofSize: size, weight: weight)
+        return font.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) } ?? font
+    }
+
     static let body: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph(indent: 0),
+        .font: serif(size), .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph(indent: 0),
     ]
 
     /// `indent` is where a list item's following lines start.
     private static func paragraph(indent: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = 3
+        style.lineSpacing = 5
         style.headIndent = indent
         return style
     }
@@ -132,7 +138,7 @@ enum JournalLook {
             switch found.kind {
             case .heading(let level):
                 let scale: CGFloat = switch level { case 1: 1.5; case 2: 1.25; default: 1.1 }
-                storage.addAttribute(.font, value: NSFont.systemFont(ofSize: (size * scale).rounded(), weight: .semibold), range: range)
+                storage.addAttribute(.font, value: serif((size * scale).rounded(), weight: .semibold), range: range)
             case .bold: change(range, .boldFontMask)
             case .italic: change(range, .italicFontMask)
             case .mark: storage.addAttribute(.foregroundColor, value: mark, range: range)

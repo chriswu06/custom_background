@@ -1,7 +1,7 @@
 import AppKit
 
 /// What makes Front a solid thing in front of you: a tint over the blur with three soft lights in the season's colors, a band
-/// behind the header with a line of light under it, and an edge. The background mode has none of it.
+/// behind the header with a hairline under it, and an edge. The background mode has none of it.
 @MainActor
 final class FrontBackdrop: NSView {
     static let radius: CGFloat = 16
@@ -26,10 +26,6 @@ final class FrontBackdrop: NSView {
         band.startPoint = CGPoint(x: 0.5, y: 1)
         band.endPoint = CGPoint(x: 0.5, y: 0)
         layer?.addSublayer(band)
-        // It glows a little.
-        line.shadowRadius = 5
-        line.shadowOffset = .zero
-        line.shadowOpacity = 0.9
         line.startPoint = CGPoint(x: 0, y: 0.5)
         line.endPoint = CGPoint(x: 1, y: 0.5)
         layer?.addSublayer(line)
@@ -59,10 +55,10 @@ final class FrontBackdrop: NSView {
             light.locations = [0, 0.45, 1]
         }
         band.colors = isDark ? [CGColor(gray: 1, alpha: 0.09), CGColor(gray: 1, alpha: 0.035)] : [CGColor(gray: 1, alpha: 0.62), CGColor(gray: 1, alpha: 0.34)]
-        let glow: CGFloat = isDark ? 0.95 : 0.85
-        line.colors = [palette.lights[0], palette.lights[1], palette.lights[2]].map { $0.withAlphaComponent(glow).cgColor }
-            + [palette.lights[2].withAlphaComponent(glow * 0.3).cgColor]
-        line.shadowColor = palette.lights[1].withAlphaComponent(isDark ? 0.9 : 0.6).cgColor
+        // A hairline in the season's colors, without a glow.
+        let rule: CGFloat = isDark ? 0.55 : 0.5
+        line.colors = [palette.lights[0], palette.lights[1], palette.lights[2]].map { $0.withAlphaComponent(rule).cgColor }
+            + [palette.lights[2].withAlphaComponent(rule * 0.3).cgColor]
     }
 
     override func layout() {
@@ -80,7 +76,7 @@ final class FrontBackdrop: NSView {
             light.endPoint = CGPoint(x: 1, y: 1)
         }
         band.frame = CGRect(x: 0, y: size.height - bandHeight, width: size.width, height: bandHeight)
-        line.frame = CGRect(x: 0, y: size.height - bandHeight - 2, width: size.width, height: 2)
+        line.frame = CGRect(x: 0, y: size.height - bandHeight - 1, width: size.width, height: 1)
         CATransaction.commit()
     }
 }
