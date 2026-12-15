@@ -2,7 +2,8 @@
 
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
 widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes, Spotify
-and the calculator were added later the same day.** Request: `2026-12-12-underlay-additions-request.md`.
+and the calculator were added later the same day.** **Clay as an assistant, a first launch with Clay and an add-on marketplace were added
+to the plans 2026-12-15, not yet approved in detail.** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
@@ -910,6 +911,74 @@ another display, when the window moves and every half minute. A wallpaper that i
 *Considered and not chosen:* drawing every control ourselves. It would look more special, but be harder to use and to keep right. Showing Settings
 inside the overlay: it would cover the panel whose settings you are changing.
 
+## Clay, the assistant
+
+Asked for 2026-12-15. Plan only; nothing is built. What the user decided comes first; what is marked † is proposed and not yet approved.
+
+**Decided:** an AI agent that is **not a tab**. It is reached quickly and in a modern way: by tapping Clay, Underlay's mole, or a small
+circle with Clay's face that is always within reach, and by a keyboard shortcut.
+
+**Proposed †**
+
+- **Three ways in, one card:**
+  - **Clay himself:** in Front he sits at the bottom edge of the window, in the strip the seasonal decorations stand on, half out of his
+    hole. A click on him opens the card.
+  - **The circle:** a round button about 36 points wide with Clay's face. It floats at an edge of the screen in every mode, so it can still
+    be reached when Front is closed. It can be dragged along the edges, snaps to them, and stays out of the way of the Dock and the menu bar. In
+    Translucent it is the only part of Underlay that takes clicks. Settings can hide it; then Clay in Front and the shortcut remain.
+  - **Shortcut:** ⌥⌘J, next to ⌥⌘K. It is also the JavaScript console in Chrome and Safari, so it can be changed in Settings → Shortcuts,
+    which warns when a shortcut is taken. The menu bar item gets "Ask Clay…" too.
+- **The card:** see-through glass like the tab switcher, opening beside the circle (or above Clay in Front). The cursor is in its field, so
+  you just type. Return asks; Esc closes the card and leaves everything as it was, the keyboard included. The answer streams in the card.
+  A short history stays until it is cleared, and "Continue in the Claude tab" moves a long conversation there.
+- **What it can do:** Underlay's own actions: open a tab, add an event or a task, write a note, start a focus round, play or pause Spotify,
+  look something up in the calendar, a message thread or the clipboard history. These are exposed to the agent as tools of Underlay's own. Anything
+  that sends (a message, an email), calls someone, deletes or spends money is shown first and waits for a click. It cannot run commands; the
+  Terminal and Claude tabs are for that.
+- **What it sees:** only what is asked, plus which tab is on screen. No screen reading and no message content unless the question needs it,
+  and then only the thread it needs. Nothing is kept beyond the card's short history.
+- **Where the thinking happens:** today's Claude tab uses the user's own `claude` command, because Anthropic's terms do not let an app offer its
+  own Claude.ai login (see the first table). The agent starts the same way, with Underlay's actions given to it as a local MCP server. Without
+  Claude Code, Clay says how to get it. **Open:** what someone without Claude Code gets after the public release: their own API key, or a
+  service Underlay runs and pays for, which would make the agent a Pro feature.
+- **Clay's moods:** the rig's poses show the state: listening while the card is open, thinking while the answer comes, a nod when an action is
+  done, a raised paw when it waits for a click. With Reduce Motion they are stills. VoiceOver reads the card, not the poses.
+
+*Considered and not chosen:* a tab of its own (asked against: it should not cost a tab switch); a notch or menu bar dropdown only (it can't be
+reached by pointer from the middle of the screen as easily as a circle at the edge).
+
+## First launch with Clay
+
+Asked for 2026-12-15. Plan only. What the user decided comes first; † is proposed.
+
+**Decided:** after someone downloads Underlay from the landing page, Clay introduces himself ("I'm Clayton, Clay for short") and walks them
+through the app, asking for each permission when its tab comes up.
+
+**Proposed †**
+
+- **Before Clay can appear:** until Underlay is signed and notarized (see Distribution), macOS blocks the first launch and needs "Open
+  Anyway". The landing page shows that step with pictures, next to the download button, since Clay can't help with it.
+- **First, which tabs:** after hello, Clay asks which tabs the person wants, as a grid of their icons with the order from Panels and keys.
+  Tabs left out are turned off, and the tour skips them, so no permission is asked for a tab nobody uses.
+- **The tour:** Clay opens Front with ⌥⌘K, then shows the three modes, ← and →, the wheel (⌥⇥) and the circle or shortcut for himself.
+  Then he goes through the chosen tabs in order, one short sentence each, while the real tab shows behind him.
+- **Permissions when their tab comes up**, never all at the start. Clay says in one sentence why the tab needs it, with Allow and Not now:
+  Google sign-in at Calendar, Full Disk Access at Messages (and Calls), Automation for Messages and Spotify, Contacts at Calls, Photos at
+  Photos, clipboard access at Clipboard, Accessibility where Front needs it, and Mac alerts at the end, with the bell. The list is taken from
+  Settings → Permissions when this is built, so it stays complete.
+  - For Full Disk Access and Accessibility, which macOS only grants in System Settings, Clay opens the right page, points to the switch, and
+    goes on by himself when he notices it is on.
+  - Not now is always fine: the tab works without it as far as it can and says what is missing, as it does today. Clay never asks twice in a row.
+- **Leaving and coming back:** Skip is on every step. The tour remembers where it stopped, and "Meet Clay again" in the menu bar starts it
+  over. It should take about two to three minutes with every tab.
+- **After an unsigned update** drops permissions (see Distribution), Clay asks again only for those that were lost, in one short round.
+- **Ends with the agent:** "Tap me or press ⌥⌘J any time."
+
+**Needs first:** the landing page (not in the plans yet) and Clay's rig working in the app.
+
+*Considered and not chosen:* macOS's usual row of permission prompts at first launch: they come without a reason, and people deny what they
+don't understand.
+
 ## Distribution
 
 Nothing personal is hard-coded, and every outside tool is found at run time. Signing and Google verification stay
@@ -919,6 +988,43 @@ out for now, which has these effects until they are done:
 - Each update can drop Full Disk Access and Accessibility. So Sparkle is built last, and automatic
   updates should be switched on together with signing.
 - Each person needs their own Google client file.
+
+## Add-on marketplace (after the first public release)
+
+Asked for 2026-12-15; it was not in the plans before. Plan only. What the user decided comes first; † is proposed.
+
+**Decided:** after the first public release, a marketplace with three kinds of add-ons:
+
+1. **Themes and seasonal decorations.**
+2. **New tabs made by other people,** with a review step and limits on what they can reach.
+3. **Shared layouts.** If a shared layout includes Pro tabs, a free user sees a locked tile for each one that previews it.
+
+**Proposed †**
+
+- **Themes and decorations** are data, not code: the tab colors, Front's three lights, the glass tint, and a scene for the top and bottom
+  strips. Today's decorations are drawn in code, so a theme needs a format for scenes: a few kinds of pieces (falls, rests, stands, rolls by)
+  with pictures, or Rive files once Clay's rig shows they load reliably. The rules of Seasonal decorations still hold: never in the way,
+  still with Reduce Motion, off outside Front.
+- **Tabs by others** run as web content in a process of their own, like the Gmail tab, never as code loaded into Underlay. Each one comes with
+  a list of what it reaches, shown before it is installed:
+  - the internet addresses it may load;
+  - which of Underlay's own data it may read or change (the calendar, tasks, notes), each asked for when first used;
+  - its own storage.
+
+  It never gets Full Disk Access, Accessibility, Automation, the clipboard history, messages or calls, and cannot run commands. This holds to
+  "Nobody else gets Underlay's permissions" (Messages).
+- **Review:** each tab and each update is checked by a program (the list against what the code does) and then by a person before it is listed.
+  Listed tabs are signed by the marketplace. A tab found to misbehave can be turned off on every Mac, and its users are told why.
+- **Shared layouts** hold which tabs are on, their order, the wheel's pins, the theme and the Appearance choices. They never hold accounts,
+  sign-ins, tokens or anything written in a tab. Installing one shows it first, and the old layout is kept for one-click undo.
+- **Pro tabs in a layout:** for a free user, each Pro tab is a locked tile in its place, with the tab's name, a short preview of it (pictures or a
+  few seconds of it moving) and "Unlock with Pro". The rest of the layout applies as usual.
+- **Needs first:** signing and notarization, the first public release, author accounts and a server for listing, review and downloads. The free
+  and Pro split is not defined in the plans yet; it has to be decided before locked tiles can be built. **Open:** whether add-ons can be sold,
+  and the share for authors.
+
+*Considered and not chosen:* tabs as native plugins loaded into the app. They would be faster, but macOS cannot limit what code loaded into
+Underlay reaches, so they would get all of its permissions.
 
 ## Approaches considered
 
@@ -950,3 +1056,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
    database reading and the names from Contacts. A short trial first: reading the list, and what macOS asks before dialing.
 10. **Updates and release:** Sparkle, GitHub release, setup guide. Photos, Contacts and clipboard access can also be lost with an
    unsigned update, like the other permissions.
+11. **Clay, the assistant,** once his rig works in the app. Underlay's actions as tools first, then the card, then the circle and Clay in Front.
+12. **First launch with Clay,** together with the landing page and before the first public release, after the assistant so the tour can end on it.
+13. **Add-on marketplace,** after the first public release: themes and layouts first, as they are data only; tabs by others last, once review
+    is in place. Locked Pro tiles wait for the free and Pro split.
