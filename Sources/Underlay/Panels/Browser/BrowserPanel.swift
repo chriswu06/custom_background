@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UnderlayCore
 
-/// A small browser: one page, with an address field.
+/// A small browser: tabs, with an address field.
 final class BrowserPanel: PanelContent {
     static let isBuilt = true
 
@@ -40,6 +40,7 @@ private struct BrowserView: View {
         VStack(spacing: 0) {
             PanelHeader(title: model.title.isEmpty ? "Browser" : model.title, overlay: overlay)
             controls
+            if model.tabs.count > 1 { TabStrip(model: model, isShown: isShown).opacity(overlay.isInteractive ? 1 : 0) }
             if let notice = model.notice { PanelNoticeRow(text: notice) { model.notice = nil } }
             content
         }
@@ -82,13 +83,29 @@ private struct BrowserView: View {
                 if isInAddress { Task { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) } }
             }
             button("safari", "Open in Browser", isOn: model.url != nil) { if let url = model.url { model.openOutside(url) } }
-            // ⌘L, as in other browsers.
-            Button("") { isInAddress = true }.keyboardShortcut("l").disabled(!isShown).frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
+            button("plus", "New Tab", key: "t", isOn: true, action: model.newTab)
+            shortcuts
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, PanelMetrics.sidePadding)
         .padding(.vertical, 6)
         .opacity(overlay.isInteractive ? 1 : 0)
+    }
+
+    /// As in other browsers: ⌘L, ⌘W, ⌘⇧T, ⌘1 to ⌘9, ⌃Tab and ⌃⇧Tab.
+    @ViewBuilder private var shortcuts: some View {
+        Group {
+            Button("") { isInAddress = true }.keyboardShortcut("l")
+            Button("") { model.closeSelected() }.keyboardShortcut("w").disabled(model.selected == nil)
+            Button("") { model.reopenClosed() }.keyboardShortcut("t", modifiers: [.command, .shift]).disabled(!model.canReopen)
+            ForEach(1...9, id: \.self) { number in
+                Button("") { model.select(number: number) }.keyboardShortcut(KeyEquivalent(Character("\(number)"))).disabled(model.tabs.count < 2)
+            }
+            Button("") { model.selectNeighbor(after: true) }.keyboardShortcut(.tab, modifiers: .control).disabled(model.tabs.count < 2)
+            Button("") { model.selectNeighbor(after: false) }.keyboardShortcut(.tab, modifiers: [.control, .shift]).disabled(model.tabs.count < 2)
+        }
+        .disabled(!isShown)
+        .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
 
     private var lock: (symbol: String, text: String) {
@@ -129,6 +146,71 @@ private struct BrowserView: View {
     }
 }
 
+/// The tabs, once there are two: the chosen one raised, each with its close button.
+private struct TabStrip: View {
+    let model: BrowserModel
+    let isShown: Bool
+
+    var body: some View {
+        ScrollViewReader { scroller in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(Array(model.tabs.enumerated()), id: \.element.id) { index, tab in
+                        TabChip(tab: tab, number: index + 1, isChosen: tab === model.selected,
+                                choose: { model.select(tab) }, close: { model.close(tab) })
+                            .id(tab.id)
+                    }
+                }
+                .padding(.horizontal, PanelMetrics.sidePadding)
+            }
+            .onChange(of: model.selected?.id) { _, id in if let id { withAnimation(.smooth(duration: 0.2)) { scroller.scrollTo(id) } } }
+        }
+        .frame(height: 30)
+        .padding(.bottom, 6)
+        .disabled(!isShown)
+    }
+}
+
+private struct TabChip: View {
+    let tab: BrowserTab
+    let number: Int
+    let isChosen: Bool
+    let choose: () -> Void
+    let close: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: close) { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 16, height: 16).contentShape(.rect) }
+                .buttonStyle(.borderless)
+                .opacity(isChosen || isHovered ? 1 : 0)
+                .help("Close Tab (⌘W)")
+                .accessibilityLabel("Close \(tab.name)")
+            if tab.isLoading { ProgressView().controlSize(.mini).accessibilityHidden(true) }
+            Text(tab.name)
+                .font(.callout.weight(isChosen ? .semibold : .regular))
+                .foregroundStyle(isChosen ? .primary : .secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.leading, 5).padding(.trailing, 10)
+        .frame(minWidth: 110, idealWidth: 190, maxWidth: 220, minHeight: 28, maxHeight: 28)
+        .fixedSize(horizontal: true, vertical: false)
+        .background(isChosen ? AnyShapeStyle(.primary.opacity(0.11)) : AnyShapeStyle(.primary.opacity(isHovered ? 0.06 : 0)), in: .rect(cornerRadius: 8))
+        .contentShape(.rect)
+        .onTapGesture(perform: choose)
+        .onHover { isHovered = $0 }
+        .help(number <= 8 ? "\(tab.name) (⌘\(number))" : tab.name)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(named: "Choose", choose)
+        .contextMenu {
+            Button("Close Tab", action: close)
+            if let url = tab.url { Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url.absoluteString, forType: .string) } }
+        }
+    }
+}
+
 /// Settings → Panels → Browser.
 private struct BrowserSettingsView: View {
     @Bindable var model: BrowserModel
@@ -149,7 +231,7 @@ private struct BrowserSettingsView: View {
             Button("Delete", role: .destructive) { model.deleteData() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The open page is closed, and you are signed out of the sites you used in the Browser panel.")
+            Text("The open tabs are closed, and you are signed out of the sites you used in the Browser panel.")
         }
     }
 }

@@ -33,6 +33,20 @@ struct LocalSpotify: SpotifyAppControl {
         }
     }
 
+    /// What is playing, only if the user already let Underlay ask Spotify: macOS's question is never shown for it.
+    static func playbackWithoutAsking() async -> SpotifyPlayback? {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                guard let running else { return continuation.resume(returning: nil) }
+                let target = NSAppleEventDescriptor(processIdentifier: running.processIdentifier)
+                guard AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, false) == noErr else {
+                    return continuation.resume(returning: nil)
+                }
+                continuation.resume(returning: try? SpotifyAppleEvents(target: target).playback(known: nil))
+            }
+        }
+    }
+
     /// Waits as long as macOS shows its question, which it does only once. The events themselves give up sooner.
     private static func askPermission(for target: NSAppleEventDescriptor) throws {
         switch AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, true) {

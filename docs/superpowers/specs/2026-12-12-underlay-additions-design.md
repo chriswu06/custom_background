@@ -257,13 +257,21 @@ marked † is the builder's choice.
 
 Asked for 2026-12-13: a tab with back, forward and an address bar. What is marked † is the builder's choice.
 
-- One page, with back, forward, reload or stop, the address field, and a button that opens the page in the user's browser †. ⌘[, ⌘], ⌘R and ⌘L
-  as in other browsers. It has no tabs, bookmarks or list of visited pages †.
+- Back, forward, reload or stop, the address field, and a button that opens the page in the user's browser †. ⌘[, ⌘], ⌘R and ⌘L
+  as in other browsers. It has no bookmarks or list of visited pages †.
+- **Tabs** (asked for 2026-12-15: "can there be multiple tabs for browser"): + beside the address field and ⌘T open an empty one, right after
+  the chosen one, with the keyboard in the address field. A strip under the field shows them once there are two: the chosen one raised, each
+  with its close button (shown on the chosen one and on hover), a spinner while loading, and Close Tab and Copy Address in its right-click
+  menu. ⌘W closes the chosen tab and chooses its right neighbor, or else its left one; ⌘⇧T reopens the last closed one at its address
+  (the last 20 are kept, without their history); ⌘1 to ⌘8 choose by place and ⌘9 the last; ⌃Tab and ⌃⇧Tab go round. A link from another tab
+  of Underlay opens in a tab of its own. Translucent shows the chosen tab's page, as before. Tabs and closed tabs are kept only while
+  Underlay runs, as it keeps no list of the pages the user visits †; the request relayed from the user's chat also asked to keep them
+  across restarts, which would break that promise, so it waits for the user's word.
 - **The address field** takes an address, or words to search with Google, DuckDuckGo or Bing †. What is typed is only sent with Return, so
   there are no suggestions. Pasted commands such as `javascript:` are searched for and never run.
 - **Only secure connections †:** plain `http` addresses are opened with `https`, except on this Mac (`localhost`). A form that would be sent
   over a connection that isn't secure is not sent.
-- Links that ask for a new window open in place. Small windows that a page opens for something, such as signing in, lie over the page inside the tab,
+- Links that ask for a new window open in a new tab, chosen; with ⌘ held, behind the chosen one. Small windows that a page opens for something, such as signing in, lie over the page inside the tab,
   with Close at the top (since 2026-12-14; they were windows of their own before).
 - The camera and microphone are refused, downloads and uploads ask for a place or file. `mailto:` links go to the mail app only after a click;
   other kinds of links are refused with a message.
@@ -369,6 +377,13 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   1–100 are dropped; names are cut to 60 characters and only shown. The brightness buttons post the two brightness keys and nothing else, on a
   click, and only with Accessibility. The routes' memory is a dictionary of three fixed names and the macOS version, in Underlay's settings.
   **Not checked:** that system_profiler's own responsible process is itself (it ends in 0.1 s; `runCommand` is the path checked before).
+- 2026-12-15 08:32, from 32947eb up to the commit that added this line (Browser tabs, song covers). `scripts/security-check.sh` on a copy:
+  nothing failed. A page can now open a tab, but only as a window it was let open before (WebKit allows that only on a click, as
+  `javaScriptCanOpenWindowsAutomatically` is off); the tab's page goes through the same decisions as any other page. Tabs keep no history on
+  disk; the closed tabs' addresses live in memory and go with Delete Cookies and Data. A song's cover: Underlay asks the Spotify app only with a
+  permission it already has (`AEDeterminePermissionToAutomateTarget` without asking), takes only an https address, and writes a picture only,
+  in the temporary folder, under a name of its own. **Not checked:** a cover address that answers with far more than 5 MB is read whole before
+  it is refused; the address comes from the Spotify app.
 
 ### VS Code
 
@@ -721,6 +736,13 @@ Underlay makes its own notifications from what its panels see. It can't read oth
 | Terminal | A command that ran for 30 seconds or longer † ends, unless its tab is on screen † | on | on | on |
 | Claude | A session finishes or waits for the user | on | on | on |
 | Spotify | The song changes | **off** | on | off † |
+
+- **A song's cover** (asked for 2026-12-15: "can they also have song art as well in notification somehow"): the Mac alert for a song carries its
+  cover, as the picture at its side. Spotify's broadcast has no cover, so Underlay asks the Spotify app for the song, but only if the user has
+  already let it (the Spotify tab asks): an alert never makes macOS ask. It must be the song of the alert, by name; the cover comes from
+  Spotify's https address, at most 5 MB, written unchanged to a file named for its kind, which macOS moves into its own storage. The alert
+  waits for it at most 2 seconds, and goes without it otherwise. Spotify's artwork rules ask for it whole and untouched: the bytes are not
+  changed, and macOS shows the square cover as it is.
 
 - **Settings:** a page of its own, Notifications †. Each kind has a switch, and below it separate toggles for the feed and
   for Mac alerts. A kind whose panel does not exist yet or is turned off is not offered †.

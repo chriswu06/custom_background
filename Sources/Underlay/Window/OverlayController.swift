@@ -178,7 +178,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     private func openPage(_ url: URL) {
         guard host.has(.browser) else { return openOutside(url) }
         open(.browser)
-        (host.context.isDemo ? BrowserModel.demo : .shared).open(url)
+        (host.context.isDemo ? BrowserModel.demo : .shared).openInNewTab(url)
     }
 
     private func openMap(_ url: URL) {

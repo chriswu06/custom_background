@@ -57,7 +57,7 @@ Settings → Appearance changes or removes them.
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
 | Drive | Google Drive's own web page with your recent Docs, Sheets, Slides and other files, which open in the tab | Your Google account, signed in there. Gmail and Drive share the sign-in |
 | Maps | Waze's own web page, with the traffic and the way to a place | Your location if you want it, which macOS asks about once |
-| Browser | A web page with back, forward and an address field, which also searches | Nothing |
+| Browser | Web pages in tabs, with back, forward and an address field, which also searches | Nothing |
 | Habits | A few daily things to tick, with the days before, streaks, and a whole year of each behind its arrow | – |
 | Screen Time | How long each app was in front today | Choose "Start"; until then nothing is counted |
 | Clipboard | What you copied, to copy again or delete | Choose "Start"; until then nothing is recorded |
@@ -165,7 +165,7 @@ In a panel:
 | Journal | ⌘F finds, ⌘G next, ⇧⌘G the one before |
 | Apps, Files | Letters search, ↑ ↓, Return opens |
 | Messages | ↑ ↓ conversations, Return sends, ⇧Return new line |
-| Browser | ⌘L address |
+| Browser | ⌘L address, ⌘T new tab, ⌘W close tab, ⌘⇧T reopen it, ⌘1–⌘9 and ⌃Tab choose a tab |
 | News | ⌘[ or Esc back to the headlines |
 | Focus | Space starts and pauses |
 | Habits | 1 to 8 tick a habit for today |
@@ -250,6 +250,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
 - Habits are in `~/Library/Application Support/Underlay/habits.json`.
 - Spotify tells Underlay what is playing, what plays next and what you played lately, which is all the panel shows. Underlay keeps none of it.
+  A song's Mac alert shows its cover, which Underlay fetches from Spotify's servers as the panel does, and only if you let it ask the Spotify app.
 - Match wallpaper looks at a small copy of your wallpaper on this Mac and keeps nothing. The Clock keeps only the names of the time zones you add.
 - Screen Time counts only after you choose "Start", and only while Underlay runs. It keeps the apps and their times of today and yesterday in
   `~/Library/Application Support/Underlay/screen-time.json`; "Stop…" deletes them.

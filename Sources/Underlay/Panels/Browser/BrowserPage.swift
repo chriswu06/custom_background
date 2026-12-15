@@ -8,6 +8,8 @@ import WebKit
 final class BrowserPage: WebHost {
     var onLeave: (URL) -> Void = { _ in }
     var onChange: () -> Void = {}
+    /// For a link that asks for a new window, and whether to leave it behind (⌘-click); nil opens it in place.
+    var onNewTab: ((URLRequest, Bool) -> Void)?
     /// Nil once a page arrives.
     var onFailure: (String?) -> Void = { _ in }
 
@@ -50,7 +52,8 @@ final class BrowserPage: WebHost {
     override func makeWindow(_ configuration: WKWebViewConfiguration, for action: WKNavigationAction, from opener: WKWebView,
                              features: WKWindowFeatures) -> WKWebView? {
         guard features.width != nil, features.height != nil else {
-            if action.request.url?.absoluteString.isEmpty == false { opener.load(action.request) }
+            guard action.request.url?.absoluteString.isEmpty == false else { return nil }
+            if let onNewTab { onNewTab(action.request, action.modifierFlags.contains(.command)) } else { opener.load(action.request) }
             return nil
         }
         // Inside the tab, over the page that waits for it.

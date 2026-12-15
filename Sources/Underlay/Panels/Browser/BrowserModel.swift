@@ -2,7 +2,30 @@ import AppKit
 import UnderlayCore
 import WebKit
 
-/// The one page of the browser panel. The panel and its settings share it.
+/// One tab of the browser panel: its page, made at its first address, and what the controls show for it.
+@MainActor @Observable
+final class BrowserTab: Identifiable {
+    let id = UUID()
+    fileprivate(set) var page: BrowserPage?
+    fileprivate(set) var url: URL?
+    fileprivate(set) var title = ""
+    fileprivate(set) var isLoading = false
+    fileprivate(set) var progress = 0.0
+    fileprivate(set) var canGoBack = false
+    fileprivate(set) var canGoForward = false
+    /// Why there is no page.
+    fileprivate(set) var failure: String?
+    /// The page that is shown or on its way.
+    @ObservationIgnored fileprivate var current: URL?
+    /// The address that was asked for last, for another try.
+    @ObservationIgnored fileprivate var asked: URL?
+
+    /// What the tab strip calls it.
+    var name: String { !title.isEmpty ? title : current?.host() ?? "New Tab" }
+}
+
+/// The tabs of the browser panel. The panel and its settings share it. Tabs live only while Underlay runs: it keeps no list of
+/// the pages the user visits, so the tabs and the closed ones are gone when it quits.
 @MainActor @Observable
 final class BrowserModel {
     static let shared = BrowserModel(isDemo: false), demo = BrowserModel(isDemo: true)
@@ -13,31 +36,34 @@ final class BrowserModel {
     static var dataStore: WKWebsiteDataStore { WKWebsiteDataStore(forIdentifier: store) }
 
     let isDemo: Bool
-    private(set) var page: BrowserPage?
-    private(set) var url: URL?
-    private(set) var title = ""
-    private(set) var isLoading = false
-    private(set) var progress = 0.0
-    private(set) var canGoBack = false
-    private(set) var canGoForward = false
-    /// Why there is no page.
-    private(set) var failure: String?
+    /// In their order on the strip.
+    private(set) var tabs: [BrowserTab] = []
+    private(set) var selected: BrowserTab?
+    private(set) var canReopen = false
     private(set) var isDeleting = false
     var notice: String?
     /// What is in the address field.
     var typed = ""
     /// While the user types, a page that changes its address leaves the field alone.
-    var isTyping = false { didSet { if !isTyping, let current { typed = current.absoluteString } } }
+    var isTyping = false { didSet { if !isTyping, let current = selected?.current { typed = current.absoluteString } } }
     /// Goes up when the address field should have the keyboard.
     var focusCount = 0
     var search: WebSearch { didSet { defaults.set(search.rawValue, forKey: "browser.search") } }
 
+    var page: BrowserPage? { selected?.page }
+    var url: URL? { selected?.url }
+    var title: String { selected?.title ?? "" }
+    var isLoading: Bool { selected?.isLoading ?? false }
+    var progress: Double { selected?.progress ?? 0 }
+    var canGoBack: Bool { selected?.canGoBack ?? false }
+    var canGoForward: Bool { selected?.canGoForward ?? false }
+    var failure: String? { selected?.failure }
+
     @ObservationIgnored var context: PanelContext?
     @ObservationIgnored private let defaults: UserDefaults
-    /// The page that is shown or on its way.
-    @ObservationIgnored private var current: URL?
-    /// The address that was asked for last, for another try.
-    @ObservationIgnored private var asked: URL?
+    @ObservationIgnored private var order = TabOrder<UUID>()
+    @ObservationIgnored private var all: [UUID: BrowserTab] = [:]
+    @ObservationIgnored private var closed = ClosedTabs()
 
     private init(isDemo: Bool) {
         self.isDemo = isDemo
@@ -45,32 +71,46 @@ final class BrowserModel {
         search = defaults.string(forKey: "browser.search").flatMap(WebSearch.init) ?? .google
     }
 
-    /// Opens what is in the address field.
+    // MARK: Addresses
+
+    /// Opens what is in the address field, in the chosen tab.
     func go() {
         guard !isDeleting, let url = WebAddress.url(typed: typed, search: search) else { return }
         open(url)
     }
 
-    func open(_ url: URL) {
-        let page = page ?? makePage()
-        asked = url
-        current = url
-        typed = url.absoluteString
-        notice = nil
-        failure = nil
+    /// In the chosen tab, or a new one if there is none.
+    func open(_ url: URL) { load(URLRequest(url: url), in: selected ?? addTab()) }
+
+    /// From another panel: in a tab of its own, unless the chosen one is still empty.
+    func openInNewTab(_ url: URL) {
+        load(URLRequest(url: url), in: selected.flatMap { $0.page == nil ? $0 : nil } ?? addTab())
+    }
+
+    private func load(_ request: URLRequest, in tab: BrowserTab) {
+        guard let url = request.url else { return }
+        let page = tab.page ?? makePage(for: tab)
+        tab.asked = url
+        tab.current = url
+        tab.failure = nil
+        if tab === selected {
+            typed = url.absoluteString
+            notice = nil
+        }
         if isDemo {
             page.webView.loadHTMLString(Self.demoPage, baseURL: url)
         } else {
-            page.webView.load(URLRequest(url: url))
+            page.webView.load(request)
         }
-        page.webView.window?.makeFirstResponder(page.webView)
+        if tab === selected { page.webView.window?.makeFirstResponder(page.webView) }
     }
 
     func goBack() { page?.webView.goBack() }
     func goForward() { page?.webView.goForward() }
 
     func reload() {
-        if failure != nil, let asked { open(asked) } else { page?.webView.reload() }
+        guard let tab = selected else { return }
+        if tab.failure != nil, let asked = tab.asked { load(URLRequest(url: asked), in: tab) } else { tab.page?.webView.reload() }
     }
 
     func stop() { page?.webView.stopLoading() }
@@ -82,14 +122,76 @@ final class BrowserModel {
         NSWorkspace.shared.open(url)
     }
 
-    func shutDown() {
-        page?.close()
-        page = nil
-        failure = nil
+    // MARK: Tabs
+
+    /// ⌘T: an empty tab, with the keyboard in the address field.
+    func newTab() {
+        guard !isDeleting else { return }
+        addTab()
+        focusCount += 1
+    }
+
+    @discardableResult private func addTab(inBackground: Bool = false) -> BrowserTab {
+        let tab = BrowserTab()
+        all[tab.id] = tab
+        let chosen = order.selected
+        order.add(tab.id)
+        if inBackground, let chosen { order.select(chosen) }
+        sync()
+        return tab
+    }
+
+    func select(_ tab: BrowserTab) {
+        order.select(tab.id)
+        sync()
+    }
+
+    /// ⌘1 to ⌘9.
+    func select(number: Int) { if let id = order.id(forNumber: number), let tab = all[id] { select(tab) } }
+
+    /// ⌃Tab and ⌃⇧Tab.
+    func selectNeighbor(after: Bool) { if let id = order.neighbor(after: after), let tab = all[id] { select(tab) } }
+
+    /// ⌘W, or the tab's close button.
+    func close(_ tab: BrowserTab) {
+        if let url = tab.current ?? tab.url, url.scheme == "https" || url.scheme == "http" { closed.push(url) }
+        tab.page?.close()
+        all[tab.id] = nil
+        order.remove(tab.id)
+        sync()
+        if selected == nil { focusCount += 1 }
+    }
+
+    func closeSelected() { if let selected { close(selected) } }
+
+    /// ⌘⇧T: the last closed tab, at its address; its history stays gone.
+    func reopenClosed() {
+        guard !isDeleting, let url = closed.pop() else { return }
+        load(URLRequest(url: url), in: addTab())
+        canReopen = !closed.addresses.isEmpty
+    }
+
+    /// After a change of the order or the choice: the strip, the address field and the keyboard follow.
+    private func sync() {
+        let before = selected
+        tabs = order.ids.compactMap { all[$0] }
+        selected = order.selected.flatMap { all[$0] }
+        canReopen = !closed.addresses.isEmpty
+        guard selected !== before else { return }
+        isTyping = false
+        typed = selected?.current?.absoluteString ?? ""
         notice = nil
+        if let page = selected?.page { Task { page.webView.window?.makeFirstResponder(page.front) } }
+    }
+
+    func shutDown() {
+        for tab in all.values { tab.page?.close() }
+        all = [:]
+        order = TabOrder()
+        closed.removeAll()
+        notice = nil
+        sync()
         typed = ""
-        current = nil
-        update()
     }
 
     /// Cookies, sign-ins and everything else pages stored.
@@ -103,37 +205,41 @@ final class BrowserModel {
         }
     }
 
-    private func makePage() -> BrowserPage {
+    private func makePage(for tab: BrowserTab) -> BrowserPage {
         let page = BrowserPage(dataStore: isDemo ? .nonPersistent() : WKWebsiteDataStore(forIdentifier: Self.store))
         page.onLeave = { [weak self] in self?.openOutside($0) }
         page.onNotice = { [weak self] in self?.notice = $0 }
-        page.onFailure = { [weak self] reason in
+        page.onNewTab = { [weak self] request, inBackground in
             guard let self else { return }
-            failure = reason
-            // The field keeps the address that didn't work.
-            guard reason != nil, let asked else { return }
-            current = asked
-            if !isTyping { typed = asked.absoluteString }
+            load(request, in: addTab(inBackground: inBackground))
         }
-        page.onChange = { [weak self] in self?.update() }
-        self.page = page
+        page.onFailure = { [weak self, weak tab] reason in
+            guard let self, let tab else { return }
+            tab.failure = reason
+            // The field keeps the address that didn't work.
+            guard reason != nil, let asked = tab.asked else { return }
+            tab.current = asked
+            if tab === selected, !isTyping { typed = asked.absoluteString }
+        }
+        page.onChange = { [weak self, weak tab] in if let self, let tab { update(tab) } }
+        tab.page = page
         return page
     }
 
-    private func update() {
-        let view = page?.webView
-        if url != view?.url {
-            url = view?.url
-            if let url, url.scheme != "about" {
-                current = url
-                if !isTyping { typed = url.absoluteString }
+    private func update(_ tab: BrowserTab) {
+        let view = tab.page?.webView
+        if tab.url != view?.url {
+            tab.url = view?.url
+            if let url = tab.url, url.scheme != "about" {
+                tab.current = url
+                if tab === selected, !isTyping { typed = url.absoluteString }
             }
         }
-        title = view?.title ?? ""
-        isLoading = view?.isLoading ?? false
-        progress = view?.estimatedProgress ?? 0
-        canGoBack = view?.canGoBack ?? false
-        canGoForward = view?.canGoForward ?? false
+        tab.title = view?.title ?? ""
+        tab.isLoading = view?.isLoading ?? false
+        tab.progress = view?.estimatedProgress ?? 0
+        tab.canGoBack = view?.canGoBack ?? false
+        tab.canGoForward = view?.canGoForward ?? false
     }
 
     private static let demoPage = """

@@ -66,10 +66,12 @@ final class MacAlerts: NSObject {
         content.userInfo = notice.target.userInfo
         content.threadIdentifier = notice.kind.rawValue
         content.sound = notice.kind == .spotify ? nil : .default // it would play into the song
-        let request = UNNotificationRequest(identifier: notice.id, content: content, trigger: nil)
         Task {
             await askIfNeeded()
-            if permission == .allowed { try? await center.add(request) }
+            guard permission == .allowed else { return }
+            // A song's cover, when it comes in time; the notice goes without it otherwise.
+            if notice.kind == .spotify, let cover = await SongArt.attachment(for: notice, within: .seconds(2)) { content.attachments = [cover] }
+            try? await center.add(UNNotificationRequest(identifier: notice.id, content: content, trigger: nil))
         }
     }
 
