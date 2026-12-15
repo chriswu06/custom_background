@@ -71,7 +71,7 @@ is built for now.
   - `scripts/build-app.sh` builds in release mode and assembles `build/Underlay.app` (an Info.plist with
     `LSUIElement=YES`), then ad-hoc signs it. `open Package.swift` still works for editing in Xcode.
 - Minimum macOS 14, built in Swift 6 language mode.
-- The app runs from the menu bar. Since 2026-12-14, when the user asked why it wasn't in the Dock, it also has a Dock icon unless Settings → General → Show in Dock is off; clicking that icon brings back Translucent. Info.plist still says `LSUIElement`, so with the setting off no icon shows even at launch, and the overlay window can't be hidden by Hide or Hide Others. The menu offers: the visibility states
+- The app runs from the menu bar. On 2026-12-14, when the user asked why it wasn't in the Dock, it got a Dock icon, on by default; clicking it brings back Translucent. On 2026-12-15 the user asked to be rid of the dot under it without turning anything off, as with Wallspace. macOS draws that dot under every running app in the Dock, so Show in Dock (Settings → General) is now off by default, under a new name so that the old "on" no longer counts. Info.plist still says `LSUIElement`, so with the setting off no icon shows even at launch, and the overlay window can't be hidden by Hide or Hide Others. The menu offers: the visibility states
   Hidden/Desktop/Front (global hotkey ⌥⌘K cycles them), Refresh, Calendars…, Settings… (opacity, launch at login), Sign In/Out, and Quit.
 
 ### Overlay window

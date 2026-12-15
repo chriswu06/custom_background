@@ -81,10 +81,17 @@ struct AppSettingsTests {
         #expect(AppSettings(defaults: suite).backgroundShows == .calendar)
     }
 
-    @Test func theDockIconIsOnUntilTurnedOff() {
+    @Test func theDockIconIsOffUntilTurnedOn() {
         let suite = freshSuite()
+        #expect(!AppSettings(defaults: suite).showsInDock)
+        AppSettings(defaults: suite).showsInDock = true
         #expect(AppSettings(defaults: suite).showsInDock)
-        AppSettings(defaults: suite).showsInDock = false
+    }
+
+    /// It was on by default before: that choice no longer counts.
+    @Test func theOldDockSettingIsLeftBehind() {
+        let suite = freshSuite()
+        suite.set(true, forKey: "showsInDock")
         #expect(!AppSettings(defaults: suite).showsInDock)
     }
 }

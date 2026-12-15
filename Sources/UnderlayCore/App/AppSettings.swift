@@ -20,7 +20,8 @@ public final class AppSettings {
         static let weekStart = "weekStart"
         static let decorations = "decorations"
         static let backgroundShows = "backgroundShows"
-        static let showsInDock = "showsInDock"
+        /// "showsInDock" was on by default until 2026-12-15; a new name, so that it is off for everyone now.
+        static let showsInDock = "showsDockIcon"
         static let clockCities = "clockCities"
         static let notifications = "notifications"
         static let eventLead = "eventLead"
@@ -95,9 +96,10 @@ public final class AppSettings {
         set { defaults.set(newValue.rawValue, forKey: Key.backgroundShows) }
     }
 
-    /// Underlay keeps an icon in the Dock unless the user turns it off; the menu bar icon stays either way.
+    /// Like a menu bar app, Underlay has no icon in the Dock, and so no dot under one, unless the user turns it on.
+    /// The menu bar icon and the shortcuts work either way.
     public var showsInDock: Bool {
-        get { defaults.object(forKey: Key.showsInDock) as? Bool ?? true }
+        get { defaults.object(forKey: Key.showsInDock) as? Bool ?? false }
         set { defaults.set(newValue, forKey: Key.showsInDock) }
     }
 

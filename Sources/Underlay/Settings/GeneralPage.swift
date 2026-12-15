@@ -10,7 +10,7 @@ struct GeneralPage: View {
                 Toggle("Show in Dock", isOn: $model.showsInDock)
                 LaunchAtLoginToggle()
             } footer: {
-                SettingsNote("Click Underlay in the Dock to bring back Translucent. Its icon in the menu bar stays either way. Launch at login works best when Underlay.app is in /Applications.")
+                SettingsNote("Underlay runs from its icon in the menu bar and its shortcuts, with no icon or dot in the Dock. With Show in Dock on, the Dock shows it with a dot, and a click on it brings back Translucent. Launch at login works best when Underlay.app is in /Applications.")
             }
             Section {
                 LabeledContent("Version", value: Self.version)
