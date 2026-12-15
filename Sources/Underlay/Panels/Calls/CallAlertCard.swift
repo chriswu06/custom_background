@@ -5,8 +5,6 @@ import UnderlayCore
 struct CallAlertCard: View {
     let watch: CallAlertWatch
     let overlay: OverlayState
-    /// After Answer took: FaceTime then opens its window, which Front must not cover.
-    let answered: (RingingCall) -> Void
 
     var body: some View {
         Group {
@@ -35,7 +33,7 @@ struct CallAlertCard: View {
                     if call.buttons.contains(.decline) { round("Decline", "phone.down.fill", .red) { watch.press(.decline) } }
                     if call.buttons.contains(.answer) {
                         round("Answer", call.isVideo ? "video.fill" : "phone.fill", .green) {
-                            watch.press(.answer) { if $0 { answered(call) } }
+                            watch.press(.answer)
                         }
                     }
                 case .talking:

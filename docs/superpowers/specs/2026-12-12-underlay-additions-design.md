@@ -554,8 +554,11 @@ Recent and missed calls, and starting one.
   "Phone"), the next one says who calls, and it has the buttons Answer and Decline (FaceTime: pop-up buttons with a menu each). A phone call
   that is answered stays in the alert, with Mute and End; a FaceTime call moves into FaceTime's window and the alert goes away. While the
   Calls tab is turned on and Accessibility is allowed, Underlay reads that alert once a second and, in Front, shows a card at the top with
-  the caller and the same buttons, which press the alert's own. After Answer on a FaceTime call Front steps back, so that FaceTime's window
-  is in view. If a press changes nothing within a second, the card says to use the alert, and a menu the press opened is closed. Nothing of
+  the caller and the same buttons, which press the alert's own. Since 2026-12-15, when the user asked to see Underlay's icon and answer from
+  Underlay, a ringing call also gets Underlay's own Mac alert (if alerts for calls are on), with Answer and Decline, without a sound; it
+  goes away when the call stops ringing. Answer, here or there, opens the Calls tab in Front; a FaceTime call is then followed like one
+  started in Underlay (its window kept out of view, its picture in the tab if that is turned on). Settings → Panels → Calls says whether
+  Underlay can see incoming calls. If a press changes nothing within a second, the card says to use the alert, and a menu the press opened is closed. Nothing of
   it is kept or logged. Translucent shows no card: clicks go through it, and macOS's alert is there. **Still to be tried on a real call:**
   that pressing FaceTime's pop-up buttons answers instead of opening their menu, and the exact text of the alert's second item, from which
   the caller's name is taken (the part before the first comma that isn't the app's name).

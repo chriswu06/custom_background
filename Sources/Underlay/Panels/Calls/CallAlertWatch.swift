@@ -15,6 +15,13 @@ final class CallAlertWatch {
     /// A made-up call for the demo and for pictures of the card.
     var demoCall: RingingCall? { didSet { call = demoCall } }
 
+    /// For Underlay's own alert while a call rings.
+    weak var alerts: MacAlerts?
+    /// After Answer took, here or on Underlay's alert: the Calls tab in Front.
+    var onAnswered: (RingingCall) -> Void = { _ in }
+    /// A click on Underlay's alert itself.
+    var onOpen: () -> Void = {}
+
     private var task: Task<Void, Never>?
 
     func run(_ isOn: Bool) {
@@ -30,10 +37,30 @@ final class CallAlertWatch {
                 guard let self else { return }
                 if self.demoCall == nil, self.call != found {
                     if found?.stage != self.call?.stage { self.problem = nil }
+                    self.announce(found, after: self.call)
                     self.call = found
                 }
                 try? await Task.sleep(for: .seconds(found == nil ? 1 : 0.5))
             }
+        }
+    }
+
+    /// Underlay's own alert, with its icon, while the call rings, if the user wants alerts for calls.
+    private func announce(_ now: RingingCall?, after before: RingingCall?) {
+        let rings = now?.stage == .ringing, rang = before?.stage == .ringing
+        if rings, !rang, let now, AppSettings().noticePreferences(.calls).isOn, AppSettings().noticePreferences(.calls).asAlert {
+            alerts?.ring(now)
+        } else if !rings, rang {
+            alerts?.stopRinging()
+        }
+    }
+
+    /// From Underlay's alert.
+    func choose(_ choice: MacAlerts.CallChoice) {
+        switch choice {
+        case .answer: press(.answer)
+        case .decline: press(.decline)
+        case .open: onOpen()
         }
     }
 
@@ -44,6 +71,7 @@ final class CallAlertWatch {
         if demoCall != nil {
             demoCall = button == .answer && !before.isVideo
                 ? RingingCall(app: before.app, summary: before.summary, buttonNames: ["Mute", "End"]) : nil
+            if button == .answer { onAnswered(before) }
             then(true)
             return
         }
@@ -55,6 +83,8 @@ final class CallAlertWatch {
             if !changed { await Task.detached { CallAlert.closeMenus() }.value }
             call = after
             problem = pressed && changed ? nil : "macOS didn’t take that from Underlay. Use the call’s own alert at the top right."
+            if before.stage == .ringing, after?.stage != .ringing { alerts?.stopRinging() }
+            if pressed && changed && button == .answer { onAnswered(before) }
             then(pressed && changed)
         }
     }

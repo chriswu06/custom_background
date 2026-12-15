@@ -73,6 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         leaveBy.openSettings = { [weak self] in self?.showSettings(page: .panels, panel: .calendar) }
         let alerts = MacAlerts(isDemo: demo) { [weak controller] in controller?.open($0) }
         self.alerts = alerts
+        CallAlertWatch.shared.alerts = alerts
+        alerts.onCall = { CallAlertWatch.shared.choose($0) }
         notices.alert = { alerts.show($0) }
         let sources = NoticeSources(settings: settings, center: notices, context: controller.host.context)
         self.sources = sources
