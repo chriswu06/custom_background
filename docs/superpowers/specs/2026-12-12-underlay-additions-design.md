@@ -264,9 +264,12 @@ Asked for 2026-12-13: a tab with back, forward and an address bar. What is marke
   with its close button (shown on the chosen one and on hover), a spinner while loading, and Close Tab and Copy Address in its right-click
   menu. ⌘W closes the chosen tab and chooses its right neighbor, or else its left one; ⌘⇧T reopens the last closed one at its address
   (the last 20 are kept, without their history); ⌘1 to ⌘8 choose by place and ⌘9 the last; ⌃Tab and ⌃⇧Tab go round. A link from another tab
-  of Underlay opens in a tab of its own. Translucent shows the chosen tab's page, as before. Tabs and closed tabs are kept only while
-  Underlay runs, as it keeps no list of the pages the user visits †; the request relayed from the user's chat also asked to keep them
-  across restarts, which would break that promise, so it waits for the user's word.
+  of Underlay opens in a tab of its own. Translucent shows the chosen tab's page, as before.
+- **Keep tabs when Underlay quits** (Settings → Panels → Browser; asked 2026-12-15, "Keep my tabs", so on unless turned off): the open tabs'
+  addresses (web ones only, at most 100) and titles, and which was chosen, in Underlay's settings, written at each change. No history and no
+  closed tabs. At the next start they come back without loading; the chosen one loads when the tab is shown, any other when it is chosen.
+  Quitting or turning the panel off closes the pages and keeps the tabs. Turning the setting off forgets them, and so does Delete Cookies
+  and Data. The privacy notes in Settings say so.
 - **The address field** takes an address, or words to search with Google, DuckDuckGo or Bing †. What is typed is only sent with Return, so
   there are no suggestions. Pasted commands such as `javascript:` are searched for and never run.
 - **Only secure connections †:** plain `http` addresses are opened with `https`, except on this Mac (`localhost`). A form that would be sent
@@ -384,6 +387,12 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   permission it already has (`AEDeterminePermissionToAutomateTarget` without asking), takes only an https address, and writes a picture only,
   in the temporary folder, under a name of its own. **Not checked:** a cover address that answers with far more than 5 MB is read whole before
   it is refused; the address comes from the Spotify app.
+- 2026-12-15 09:01, from 38fd95c up to the commit that added this line (Keep tabs). `scripts/security-check.sh` on a copy: nothing failed.
+  Underlay now writes the open tabs' web addresses and titles to its settings (`~/Library/Preferences/local.underlay.Underlay.plist`, readable
+  only by the user: `-rw-------`). What it reads back is only web addresses (a saved `javascript:` or `file:` one is dropped, tested), at most
+  100, titles cut to 200 characters; a restored tab loads through the same decisions as a typed address. Turning the setting off and Delete
+  Cookies and Data remove the list. **Not checked:** another app of the user's writing a list into Underlay's settings, which it could do with
+  any setting.
 
 ### VS Code
 

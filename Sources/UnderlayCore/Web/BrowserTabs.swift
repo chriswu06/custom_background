@@ -55,3 +55,36 @@ public struct ClosedTabs: Equatable, Sendable {
 
     public mutating func removeAll() { addresses = [] }
 }
+
+/// The tabs open when Underlay quits, for the next start: each one's address and title, and which was chosen. No history.
+public struct SavedTabs: Codable, Equatable, Sendable {
+    public struct Tab: Codable, Equatable, Sendable {
+        public let address: URL
+        public let title: String
+
+        public init(address: URL, title: String) {
+            self.address = address
+            self.title = title
+        }
+    }
+
+    public static let limit = 100
+    public private(set) var tabs: [Tab]
+    public private(set) var selected: Int?
+
+    /// Only web addresses are kept; titles are cut short.
+    public init(tabs: [Tab], selected: Int?) {
+        let kept = tabs.filter { ["https", "http"].contains($0.address.scheme?.lowercased()) }.prefix(Self.limit)
+            .map { Tab(address: $0.address, title: String($0.title.prefix(200))) }
+        self.tabs = Array(kept)
+        self.selected = selected.flatMap { kept.isEmpty ? nil : min(max($0, 0), kept.count - 1) }
+    }
+
+    /// Nothing, for anything that isn't a list saved by `data`.
+    public init(_ data: Data?) {
+        let read = data.flatMap { try? JSONDecoder().decode(SavedTabs.self, from: $0) }
+        self.init(tabs: read?.tabs ?? [], selected: read?.selected)
+    }
+
+    public var data: Data? { try? JSONEncoder().encode(self) }
+}

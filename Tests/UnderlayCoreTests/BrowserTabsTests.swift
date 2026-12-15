@@ -60,4 +60,25 @@ struct BrowserTabsTests {
         #expect(closed.pop()?.lastPathComponent == "24")
         #expect(closed.addresses.first?.lastPathComponent == "5")
     }
+
+    @Test func savedTabsComeBackAsTheyWere() {
+        let saved = SavedTabs(tabs: [.init(address: URL(string: "https://a.example/x")!, title: "A"),
+                                     .init(address: URL(string: "https://b.example/")!, title: "B")], selected: 1)
+        #expect(SavedTabs(saved.data) == saved)
+        #expect(SavedTabs(saved.data).selected == 1)
+    }
+
+    @Test func onlyWebAddressesAreSavedAndTheChoiceStaysInside() {
+        let saved = SavedTabs(tabs: [.init(address: URL(string: "file:///etc/hosts")!, title: "F"),
+                                     .init(address: URL(string: "https://a.example/")!, title: String(repeating: "t", count: 500))], selected: 7)
+        #expect(saved.tabs.map(\.address.host) == ["a.example"])
+        #expect(saved.tabs.first?.title.count == 200)
+        #expect(saved.selected == 0)
+    }
+
+    @Test func aBrokenListIsNoTabs() {
+        #expect(SavedTabs(Data("nonsense".utf8)).tabs.isEmpty)
+        #expect(SavedTabs(nil).selected == nil)
+        #expect(SavedTabs(Data(#"{"tabs":[{"address":"javascript:alert(1)","title":"x"}],"selected":0}"#.utf8)).tabs.isEmpty)
+    }
 }

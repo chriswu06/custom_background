@@ -266,6 +266,8 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   the tab, it shows the picture of FaceTime's window and no other, and keeps nothing.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
+- The Browser keeps no history. While "Keep tabs when Underlay quits" is on, it saves the address and title of each open tab in its settings
+  on this Mac, to open them again; turning it off, or Delete Cookies and Data, forgets them.
 - The Controls tab changes this Mac's own settings only when you click, and sends nothing anywhere. Its Bluetooth, brightness and Night Shift
   switches use macOS's private parts, as Control Center does, so a macOS update could stop them. Each change is read back: one that didn't
   happen turns the switch into a link to System Settings, and the brightness slider into the brightness keys' steps, until the next macOS

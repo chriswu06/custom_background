@@ -26,6 +26,8 @@ final class BrowserPanel: PanelContent {
         if let page = model.page?.front, page.window != nil { view.window?.makeFirstResponder(page) } else { model.focusCount += 1 }
     }
 
+    func didShow() { model.loadSelectedIfNeeded() }
+
     func shutDown() { model.shutDown() }
 
     static func settingsView(context: PanelContext) -> AnyView? { AnyView(BrowserSettingsView(model: model(context))) }
@@ -128,6 +130,10 @@ private struct BrowserView: View {
             message("The page could not be loaded", failure) { Button("Try Again", action: model.reload).buttonStyle(.borderedProminent) }
         } else if let page = model.page {
             WebPageView(page: page.stack).id(ObjectIdentifier(page))
+        } else if model.selected?.hasAddress == true {
+            // A kept tab, which loads once it is seen.
+            ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .task { model.loadSelectedIfNeeded() }
         } else {
             message("Nothing is open", "Type an address or what you are looking for, and press Return.") {}
         }
@@ -223,15 +229,20 @@ private struct BrowserSettingsView: View {
             SettingsNote("For what you type in the address field if it isn’t an address. It is only sent when you press Return.")
         }
         Section {
+            Toggle("Keep tabs when Underlay quits", isOn: $model.keepsTabs).disabled(model.isDemo)
+        } footer: {
+            SettingsNote("Underlay saves the address and title of each open tab, in its own settings on this Mac, and opens them again at the next start. It keeps no history and no list of closed tabs. Turning this off forgets the saved tabs.")
+        }
+        Section {
             Button("Delete Cookies and Data…", role: .destructive) { asksToDelete = true }.disabled(model.isDeleting || model.isDemo)
         } footer: {
-            SettingsNote("Pages keep their cookies and sign-ins in macOS’s web storage for Underlay, apart from Safari, Gmail and Slack. Underlay keeps no list of the pages you visit.")
+            SettingsNote("Pages keep their cookies and sign-ins in macOS’s web storage for Underlay, apart from Safari, Gmail and Slack. Underlay keeps no history of the pages you visit; only the open tabs, while Keep Tabs is on.")
         }
         .alert("Delete what pages stored?", isPresented: $asksToDelete) {
             Button("Delete", role: .destructive) { model.deleteData() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The open tabs are closed, and you are signed out of the sites you used in the Browser panel.")
+            Text("The open tabs are closed and forgotten, and you are signed out of the sites you used in the Browser panel.")
         }
     }
 }

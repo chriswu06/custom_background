@@ -20,12 +20,15 @@ final class BrowserTab: Identifiable {
     /// The address that was asked for last, for another try.
     @ObservationIgnored fileprivate var asked: URL?
 
+    /// A saved tab has one before its page is made.
+    var hasAddress: Bool { current != nil }
+
     /// What the tab strip calls it.
     var name: String { !title.isEmpty ? title : current?.host() ?? "New Tab" }
 }
 
-/// The tabs of the browser panel. The panel and its settings share it. Tabs live only while Underlay runs: it keeps no list of
-/// the pages the user visits, so the tabs and the closed ones are gone when it quits.
+/// The tabs of the browser panel. The panel and its settings share it. While Keep Tabs is on, the open tabs' addresses and
+/// titles are saved for the next start, and nothing else: no history, and not the closed tabs. A saved tab loads once it is chosen.
 @MainActor @Observable
 final class BrowserModel {
     static let shared = BrowserModel(isDemo: false), demo = BrowserModel(isDemo: true)
@@ -49,6 +52,13 @@ final class BrowserModel {
     /// Goes up when the address field should have the keyboard.
     var focusCount = 0
     var search: WebSearch { didSet { defaults.set(search.rawValue, forKey: "browser.search") } }
+    /// Asked for 2026-12-15 ("Keep my tabs"), so on unless turned off.
+    var keepsTabs: Bool {
+        didSet {
+            defaults.set(keepsTabs, forKey: "browser.keepsTabs")
+            if keepsTabs { save() } else { defaults.removeObject(forKey: Self.savedKey) }
+        }
+    }
 
     var page: BrowserPage? { selected?.page }
     var url: URL? { selected?.url }
@@ -64,11 +74,41 @@ final class BrowserModel {
     @ObservationIgnored private var order = TabOrder<UUID>()
     @ObservationIgnored private var all: [UUID: BrowserTab] = [:]
     @ObservationIgnored private var closed = ClosedTabs()
+    private static let savedKey = "browser.openTabs"
 
     private init(isDemo: Bool) {
         self.isDemo = isDemo
         defaults = isDemo ? UserDefaults() : .standard
         search = defaults.string(forKey: "browser.search").flatMap(WebSearch.init) ?? .google
+        keepsTabs = defaults.object(forKey: "browser.keepsTabs") as? Bool ?? true
+        if !isDemo, keepsTabs { restore() }
+    }
+
+    private func restore() {
+        let saved = SavedTabs(defaults.data(forKey: Self.savedKey))
+        for item in saved.tabs {
+            let tab = BrowserTab()
+            tab.current = item.address
+            tab.title = item.title
+            all[tab.id] = tab
+            order.add(tab.id)
+        }
+        if let index = saved.selected, order.ids.indices.contains(index) { order.select(order.ids[index]) }
+        // Nothing loads before the panel is shown.
+        sync(loads: false)
+    }
+
+    /// The open tabs, for the next start.
+    private func save() {
+        guard !isDemo, keepsTabs else { return }
+        let items = tabs.compactMap { tab in (tab.current ?? tab.url).map { SavedTabs.Tab(address: $0, title: tab.title) } }
+        defaults.set(SavedTabs(tabs: items, selected: selected.flatMap { chosen in tabs.firstIndex { $0 === chosen } }).data, forKey: Self.savedKey)
+    }
+
+    /// A saved tab, or one whose page was closed with the panel, loads when it is chosen and shown.
+    func loadSelectedIfNeeded() {
+        guard let tab = selected, tab.page == nil, tab.failure == nil, let address = tab.current else { return }
+        load(URLRequest(url: address), in: tab)
     }
 
     // MARK: Addresses
@@ -172,24 +212,35 @@ final class BrowserModel {
     }
 
     /// After a change of the order or the choice: the strip, the address field and the keyboard follow.
-    private func sync() {
+    private func sync(loads: Bool = true) {
         let before = selected
         tabs = order.ids.compactMap { all[$0] }
         selected = order.selected.flatMap { all[$0] }
         canReopen = !closed.addresses.isEmpty
+        save()
         guard selected !== before else { return }
         isTyping = false
         typed = selected?.current?.absoluteString ?? ""
         notice = nil
-        if let page = selected?.page { Task { page.webView.window?.makeFirstResponder(page.front) } }
+        if let page = selected?.page { Task { page.webView.window?.makeFirstResponder(page.front) } } else if loads { loadSelectedIfNeeded() }
     }
 
+    /// At quit, or when the panel is turned off: every page closes. Kept tabs stay, to load again when chosen; otherwise they go.
     func shutDown() {
-        for tab in all.values { tab.page?.close() }
+        for tab in all.values {
+            tab.page?.close()
+            tab.page = nil
+            tab.isLoading = false
+            tab.progress = 0
+        }
+        if !keepsTabs || isDemo { removeAllTabs() }
+        notice = nil
+    }
+
+    private func removeAllTabs() {
         all = [:]
         order = TabOrder()
         closed.removeAll()
-        notice = nil
         sync()
         typed = ""
     }
@@ -199,6 +250,8 @@ final class BrowserModel {
         guard !isDemo, !isDeleting else { return }
         isDeleting = true
         shutDown()
+        removeAllTabs()
+        defaults.removeObject(forKey: Self.savedKey)
         Task {
             await WKWebsiteDataStore(forIdentifier: Self.store).removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
             isDeleting = false
@@ -233,9 +286,14 @@ final class BrowserModel {
             if let url = tab.url, url.scheme != "about" {
                 tab.current = url
                 if tab === selected, !isTyping { typed = url.absoluteString }
+                save()
             }
         }
-        tab.title = view?.title ?? ""
+        let title = view?.title ?? ""
+        if title != tab.title {
+            tab.title = title
+            save()
+        }
         tab.isLoading = view?.isLoading ?? false
         tab.progress = view?.estimatedProgress ?? 0
         tab.canGoBack = view?.canGoBack ?? false
