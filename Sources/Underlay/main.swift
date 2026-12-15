@@ -4,6 +4,8 @@ import UnderlayCore
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     let demo = CommandLine.arguments.contains("--demo")
+    // A picture of the demo is taken beside a running Underlay; anything else hands over to it.
+    if snapshotPath(CommandLine.arguments) == nil { OneUnderlay.handOver() }
     // Info.plist starts Underlay without a Dock icon, so turning it off shows none even for a moment.
     app.setActivationPolicy(DockIcon.policy(shows: !demo && AppSettings().showsInDock))
     let delegate = AppDelegate(demo: demo,

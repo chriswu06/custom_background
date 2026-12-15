@@ -351,14 +351,18 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   only when exactly one conversation is selected and its newest text is the one shown. A broken, an empty and a 100 000 × 100 000 wallpaper give no picture in 0.01 s,
   and Underlay keeps its usual colors. The Clock keeps only time zone names that macOS knows. Found: the README didn't say what Spotify and the wallpaper are used for;
   now it does. **Not checked:** muting against a Messages window that changes while it is pressed, and the Dock icon with Stage Manager.
-- 2026-12-15 08:20, from 0f2827c up to the commit that added this line (the calls alert and card, the look of each tab, the Dock icon off, the
+- 2026-12-15 07:54, from 0f2827c up to the commit that added this line (the calls alert and card, the look of each tab, the Dock icon off, the
   Controls tab). `scripts/security-check.sh` on a copy: nothing failed. Controls starts no program: Finder is opened again by its fixed path.
   It opens only System Settings links written into Underlay. It writes other apps' preferences only under fixed keys, with values from its
   own switches and sliders, and a screenshot folder the user picks in an Open panel. The Dock script holds numbers and fixed words only
   (tested). Bluetooth is asked for at the first click on its switch (NSBluetoothAlwaysUsageDescription added; listed in Settings →
   Permissions with Automation). The demo has its own made-up Mac and the offline card does nothing to Wi-Fi in it. Not checked: any change
   on a real Mac (none was made), and what the private Bluetooth, brightness and Night Shift functions do on a later macOS.
-
+- 2026-12-15 08:06, from 4596d00 up to the commit that added this line (one Underlay at a time; the Clock's figures). `scripts/security-check.sh`
+  on a copy: nothing failed. A second Underlay now posts a distributed notification, `<bundle id>.reopen`, and quits; the running one
+  then goes to Translucent. Any program may post it, and all it does is what opening the app already does, so it carries nothing and
+  nothing is read from it. A `--demo --snapshot` copy doesn't hand over, so the check's own copies still start beside a running Underlay
+  (tested: the lab stayed Hidden). **Not checked:** an update by Sparkle, whose relaunch should find the old Underlay already gone.
 
 ### VS Code
 
@@ -814,7 +818,9 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
     same box moves to the bottom, so it keeps the keyboard.
   - Notes: an empty list shows three paper slips and a New Note button; Habits shows a week filling up and five habits to add with
     a click.
-  - Clock: a dial with hands, the second hand in brass in Front; each city has a small dial, cream by day and dark blue by night.
+  - Clock: the time in large figures, as before, with the colon in brass and, in Front, a ruler of sixty ticks under it that fills
+    in brass with the seconds (the user liked the figures but found them plain; a dial in their place didn't keep them). Each city has a
+    small dial, cream by day and dark blue by night.
   - Journal and News are set in the system's serif, New York: the journal's text and the day's name, the news' section names with a
     red rule under them, and the headlines. During a work round News shows a folded paper.
   - Focus: the ring is tomato red. A work round's label has a dot, filled while it runs, instead of a target; today's rounds are

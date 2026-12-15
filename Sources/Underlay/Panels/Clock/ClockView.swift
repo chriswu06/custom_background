@@ -21,10 +21,10 @@ struct ClockView: View {
             }
             TimelineView(schedule) { context in
                 GeometryReader { space in
-                    let dial = min(space.size.width * 0.36, (space.size.height - 220) * 0.78, 330)
+                    let size = min(space.size.width * 0.2, space.size.height * 0.3, 210)
                     VStack(spacing: 0) {
                         Spacer(minLength: 12)
-                        face(context.date, dial: max(dial, 90))
+                        face(context.date, size: max(size, 54))
                         Spacer(minLength: 12)
                         bottom(context.date)
                             .frame(maxWidth: 820)
@@ -50,25 +50,40 @@ struct ClockView: View {
 
     // MARK: Here
 
-    /// The dial, and under it the time in figures and the day.
-    private func face(_ date: Date, dial: CGFloat) -> some View {
+    /// The time in large figures with brass separators, a ruler of the minute's seconds under it in Front, and the day.
+    private func face(_ date: Date, size: CGFloat) -> some View {
         let reading = ClockReading(date, style: style, zone: .current)
-        return VStack(spacing: 14) {
-            ClockDial(date: date, zone: .current, showsSeconds: ticksEverySecond)
-                .frame(width: dial, height: dial)
-                .accessibilityHidden(true)
-            VStack(spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(reading.time).font(.system(size: 30, weight: .semibold, design: .rounded)).contentTransition(.numericText())
-                    if let period = reading.period { Text(period).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.secondary) }
+        return VStack(spacing: size * 0.1) {
+            HStack(alignment: .firstTextBaseline, spacing: size * 0.08) {
+                Text(Self.figures(reading.time))
+                    .font(.system(size: size, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText())
+                if let period = reading.period {
+                    Text(period).font(.system(size: size * 0.24, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
                 }
-                .monospacedDigit()
-                Text(date.formatted(style.weekday(.wide).month(.wide).day()))
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
             }
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            if ticksEverySecond {
+                SecondsRuler(second: Calendar.current.component(.second, from: date))
+                    .frame(width: size * 2.4, height: max(size * 0.1, 8))
+                    .accessibilityHidden(true)
+            }
+            Text(date.formatted(style.weekday(.wide).month(.wide).day()))
+                .font(.system(size: max(size * 0.16, 15), weight: .semibold, design: .rounded))
+                .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The figures, with what stands between them (a colon, or a point in some languages) in brass.
+    private static func figures(_ time: String) -> AttributedString {
+        var text = AttributedString(time)
+        for run in text.characters.indices where !text.characters[run].isNumber {
+            text[run..<text.characters.index(after: run)].foregroundColor = PanelID.clock.tint
+        }
+        return text
     }
 
     // MARK: Other places
@@ -150,5 +165,25 @@ struct ClockView: View {
     private func add(_ id: String) {
         model.add(id)
         state.isAdding = false
+    }
+}
+
+/// Sixty ticks, longer at every fifth, filled in brass up to the current second.
+private struct SecondsRuler: View {
+    let second: Int
+
+    var body: some View {
+        Canvas { context, size in
+            let step = size.width / 59
+            for tick in 0..<60 {
+                let x = CGFloat(tick) * step
+                let height = tick % 5 == 0 ? size.height : size.height * 0.5
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: size.height - height))
+                line.addLine(to: CGPoint(x: x, y: size.height))
+                let shading: GraphicsContext.Shading = tick <= second ? .color(PanelID.clock.tint) : .color(.primary.opacity(0.18))
+                context.stroke(line, with: shading, lineWidth: tick % 5 == 0 ? 2 : 1.25)
+            }
+        }
     }
 }

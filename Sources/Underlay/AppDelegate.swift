@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let geometry = settings.geometry
+        if snapshotPath == nil { OneUnderlay.listen { [weak self] in self?.reopen() } }
         if demo {
             let tasks = TaskStore(service: DemoTaskService(now: Date(), geometry: geometry), geometry: geometry)
             let store = CalendarStore(service: DemoCalendarService(now: Date(), geometry: geometry), geometry: geometry,
@@ -144,9 +145,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// A click on the Dock icon brings the background back, whatever the window was showing.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        controller?.visibility = .translucent
+        reopen()
         return false
     }
+
+    /// A click on the running app, or a second Underlay handing over: back to Translucent.
+    private func reopen() { controller?.visibility = .translucent }
 
     @objc func openSettingsFromMenu(_ sender: Any?) { showSettings() }
 
