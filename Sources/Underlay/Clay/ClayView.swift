@@ -49,6 +49,8 @@ final class ClayView: NSView {
         // The window is glass over the desktop already: Clay is glass over what is in the window.
         glass.blendingMode = .withinWindow
         glass.state = .active
+        // Mostly clear: what is behind him shows through, only a little frosted.
+        glass.alphaValue = ClayGlass.frost
         for view in [stillView, glass, glassFace] as [NSView] {
             view.frame = bounds
             view.autoresizingMask = [.width, .height]
@@ -67,6 +69,7 @@ final class ClayView: NSView {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.seasonChanged() }
         }
+        RiveLog.logger = ClayRiveLogger()
         watchDropFolder()
         loadRive()
     }
@@ -121,6 +124,7 @@ final class ClayView: NSView {
         let moves = !DecorationView.isStill && !isDisplayAsleep
         // Glass needs a Rive file that knows how; otherwise he is glass but still.
         let plays = moves && rive != nil && (!isGlass || rive?.hasGlass == true)
+        if rive != nil { explain(plays: plays, moves: moves, isGlass: isGlass) }
         rive?.set(ClayRive.Property.glass, isGlass)
         riveView?.isHidden = !plays
         riveView?.isPaused = !plays
@@ -138,6 +142,21 @@ final class ClayView: NSView {
             stopTimers()
         }
         hiddenSince = nil
+    }
+
+    private var lastReason: String?
+
+    /// Says once in Clay's log why a file that loaded isn't playing, so that a file that seems to show nothing has an answer.
+    private func explain(plays: Bool, moves: Bool, isGlass: Bool) {
+        let reason: String? = if plays { nil }
+            else if isDisplayAsleep { "the display is asleep" }
+            else if !moves { "Reduce Motion or Low Power Mode is on, so Clay keeps still and shows his picture" }
+            else if isGlass { "Underlay is in Translucent and the file has no boolean \(ClayRive.Property.glass) in its view model Clay, so the glass picture shows; Front plays the file" }
+            else { nil }
+        guard reason != lastReason else { return }
+        lastReason = reason
+        if let reason { Self.log.notice("Clay's Rive file isn't playing: \(reason, privacy: .public).") }
+        else { Self.log.notice("Clay's Rive file is playing.") }
     }
 
     private func showGlass() {
@@ -271,6 +290,7 @@ final class ClayView: NSView {
         riveView?.removeFromSuperview()
         riveView = nil
         rive = loaded
+        lastReason = "a new file"
         if let loaded {
             let view = RiveUIView(rive: loaded.rive, delegate: self, isPaused: true)
             view.isOpaque = false
@@ -285,6 +305,29 @@ final class ClayView: NSView {
         }
         stopTimers()
         update()
+    }
+}
+
+/// Rive's runtime says nothing unless it is given a logger: without one, a file that loads but can't be drawn fails silently.
+/// Its messages go to Clay's log, readable (unlike Rive's own system logger, whose messages are private).
+private struct ClayRiveLogger: RiveLog.Logger {
+    func notice(tag: RiveLog.Tag, _ message: @escaping () -> String) {}
+    func debug(tag: RiveLog.Tag, _ message: @escaping () -> String) {
+        ClayView.log.debug("Rive \(String(describing: tag), privacy: .public): \(message(), privacy: .public)")
+    }
+    func trace(tag: RiveLog.Tag, _ message: @escaping () -> String) {}
+    func info(tag: RiveLog.Tag, _ message: @escaping () -> String) {}
+    func error(tag: RiveLog.Tag, error: (any Error)?, _ message: @escaping () -> String) {
+        ClayView.log.error("Rive \(String(describing: tag), privacy: .public): \(message(), privacy: .public)\(error.map { " (\($0.localizedDescription))" } ?? "", privacy: .public)")
+    }
+    func warning(tag: RiveLog.Tag, _ message: @escaping () -> String) {
+        ClayView.log.warning("Rive \(String(describing: tag), privacy: .public): \(message(), privacy: .public)")
+    }
+    func fault(tag: RiveLog.Tag, _ message: @escaping () -> String) {
+        ClayView.log.fault("Rive \(String(describing: tag), privacy: .public): \(message(), privacy: .public)")
+    }
+    func critical(tag: RiveLog.Tag, _ message: @escaping () -> String) {
+        ClayView.log.critical("Rive \(String(describing: tag), privacy: .public): \(message(), privacy: .public)")
     }
 }
 

@@ -21,10 +21,11 @@ import Testing
     }
 
     @Test func glassOnTheDesktopOnlyByDefault() {
-        #expect(ClayStyle.glassOnDesktop.isGlass(inFront: false) == true)
-        #expect(ClayStyle.glassOnDesktop.isGlass(inFront: true) == false)
-        #expect(ClayStyle.glass.isGlass(inFront: true) == true)
-        #expect(ClayStyle.solid.isGlass(inFront: false) == false)
+        #expect(ClayStyle.shown.isGlass(inFront: false) == true)
+        #expect(ClayStyle.shown.isGlass(inFront: true) == false)
+        // The styles of earlier builds count as shown.
+        #expect(ClayStyle(rawValue: "solid") == nil)
+        #expect(ClayStyle(rawValue: "mixed") == .shown)
         #expect(ClayStyle.off.isGlass(inFront: true) == nil)
     }
 

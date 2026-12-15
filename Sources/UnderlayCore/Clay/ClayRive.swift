@@ -50,31 +50,18 @@ public enum ClayRive {
     }
 }
 
-/// How Clay looks, from Settings → Appearance.
+/// Whether Clay is shown, from Settings → Appearance. How he looks is not a choice: glass in Translucent, where everything on the
+/// desktop is glass, and solid in Front. Earlier builds offered "solid" and "glass" too; those read as `shown`.
 public enum ClayStyle: String, CaseIterable, Identifiable, Sendable {
-    /// Glass on the desktop, in Translucent, where everything is glass; his usual self in Front.
-    case glassOnDesktop = "mixed"
-    case solid
-    case glass
+    case shown = "mixed"
     case off
 
     public var id: Self { self }
 
-    public var title: String {
-        switch self {
-        case .glassOnDesktop: "Glass on the desktop"
-        case .solid: "Always solid"
-        case .glass: "Always glass"
-        case .off: "Off"
-        }
-    }
-
     /// Nil: no Clay. `inFront` is whether the window is in Front rather than Translucent.
     public func isGlass(inFront: Bool) -> Bool? {
         switch self {
-        case .glassOnDesktop: !inFront
-        case .solid: false
-        case .glass: true
+        case .shown: !inFront
         case .off: nil
         }
     }

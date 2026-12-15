@@ -117,7 +117,7 @@ public final class AppSettings {
 
     /// Clay, Underlay's mole, at the bottom corner of the window.
     public var clay: ClayStyle {
-        get { defaults.string(forKey: Key.clay).flatMap(ClayStyle.init(rawValue:)) ?? .glassOnDesktop }
+        get { defaults.string(forKey: Key.clay).flatMap(ClayStyle.init(rawValue:)) ?? .shown }
         set { defaults.set(newValue.rawValue, forKey: Key.clay) }
     }
 
