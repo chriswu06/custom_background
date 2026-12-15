@@ -144,13 +144,48 @@ struct SiteContent: View {
 struct WebPageView: NSViewRepresentable {
     let page: NSView
 
-    func makeNSView(context: Context) -> NSView { NSView() }
+    func makeNSView(context: Context) -> PageHost { PageHost() }
 
-    func updateNSView(_ view: NSView, context: Context) {
-        guard page.superview !== view else { return }
-        page.frame = view.bounds
+    func updateNSView(_ host: PageHost, context: Context) { host.page = page }
+
+    static func dismantleNSView(_ host: PageHost, coordinator: ()) { host.leave() }
+}
+
+/// Holds a page while it is on screen. SwiftUI may make the holder of a page's new place before it takes down the old one, or the
+/// other way round (two tabs side by side becoming one, for instance), so the holder in a window takes the page whenever it doesn't
+/// have it, and one that is taken down hands the page to another holder of it that is still shown.
+@MainActor
+final class PageHost: NSView {
+    private static let all = NSHashTable<PageHost>.weakObjects()
+
+    var page: NSView? {
+        didSet { if page !== oldValue { take() } }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        Self.all.add(self)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        take()
+    }
+
+    func leave() {
+        Self.all.remove(self)
+        guard let page, page.superview === self else { return }
+        page.removeFromSuperview()
+        Self.all.allObjects.first { $0.page === page && $0.window != nil }?.take()
+    }
+
+    private func take() {
+        guard let page, window != nil, page.superview !== self else { return }
+        page.frame = bounds
         page.autoresizingMask = [.width, .height]
-        view.addSubview(page)
+        addSubview(page)
     }
 }
 

@@ -42,7 +42,7 @@ private struct BrowserView: View {
         VStack(spacing: 0) {
             PanelHeader(title: model.title.isEmpty ? "Browser" : model.title, overlay: overlay)
             controls
-            if model.tabs.count > 1 { TabStrip(model: model, isShown: isShown).opacity(overlay.isInteractive ? 1 : 0) }
+            if model.places.count > 1 || model.shownPair != nil { TabStrip(model: model, isShown: isShown).opacity(overlay.isInteractive ? 1 : 0) }
             if let notice = model.notice { PanelNoticeRow(text: notice) { model.notice = nil } }
             content
         }
@@ -86,6 +86,7 @@ private struct BrowserView: View {
             }
             button("safari", "Open in Browser", isOn: model.url != nil) { if let url = model.url { model.openOutside(url) } }
             button("plus", "New Tab", key: "t", isOn: true, action: model.newTab)
+            button("rectangle.split.2x1", "Open New Tab Beside", isOn: model.canSplit, action: model.newTabBeside)
             shortcuts
         }
         .buttonStyle(.borderless)
@@ -101,10 +102,10 @@ private struct BrowserView: View {
             Button("") { model.closeSelected() }.keyboardShortcut("w").disabled(model.selected == nil)
             Button("") { model.reopenClosed() }.keyboardShortcut("t", modifiers: [.command, .shift]).disabled(!model.canReopen)
             ForEach(1...9, id: \.self) { number in
-                Button("") { model.select(number: number) }.keyboardShortcut(KeyEquivalent(Character("\(number)"))).disabled(model.tabs.count < 2)
+                Button("") { model.select(number: number) }.keyboardShortcut(KeyEquivalent(Character("\(number)"))).disabled(model.places.count < 2)
             }
-            Button("") { model.selectNeighbor(after: true) }.keyboardShortcut(.tab, modifiers: .control).disabled(model.tabs.count < 2)
-            Button("") { model.selectNeighbor(after: false) }.keyboardShortcut(.tab, modifiers: [.control, .shift]).disabled(model.tabs.count < 2)
+            Button("") { model.selectNeighbor(after: true) }.keyboardShortcut(.tab, modifiers: .control).disabled(model.places.count < 2)
+            Button("") { model.selectNeighbor(after: false) }.keyboardShortcut(.tab, modifiers: [.control, .shift]).disabled(model.places.count < 2)
         }
         .disabled(!isShown)
         .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
@@ -126,29 +127,11 @@ private struct BrowserView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let failure = model.failure {
-            message("The page could not be loaded", failure) { Button("Try Again", action: model.reload).buttonStyle(.borderedProminent) }
-        } else if let page = model.page {
-            WebPageView(page: page.stack).id(ObjectIdentifier(page))
-        } else if model.selected?.hasAddress == true {
-            // A kept tab, which loads once it is seen.
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .task { model.loadSelectedIfNeeded() }
+        if let pair = model.shownPair {
+            SplitPages(model: model, first: pair.first, second: pair.second, isInteractive: overlay.isInteractive)
         } else {
-            message("Nothing is open", "Type an address or what you are looking for, and press Return.") {}
+            BrowserPageContent(model: model, tab: model.selected)
         }
-    }
-
-    private func message(_ title: String, _ text: String, @ViewBuilder controls: () -> some View) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "globe").font(.system(size: 34)).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(title).font(.title3.weight(.semibold))
-            Text(text).foregroundStyle(.secondary).textSelection(.enabled).frame(maxWidth: 440).fixedSize(horizontal: false, vertical: true)
-            controls()
-        }
-        .multilineTextAlignment(.center)
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -161,19 +144,42 @@ private struct TabStrip: View {
         ScrollViewReader { scroller in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    ForEach(Array(model.tabs.enumerated()), id: \.element.id) { index, tab in
-                        TabChip(tab: tab, number: index + 1, isChosen: tab === model.selected,
-                                choose: { model.select(tab) }, close: { model.close(tab) })
-                            .id(tab.id)
+                    ForEach(Array(model.places.enumerated()), id: \.element.id) { index, place in
+                        switch place {
+                        case .single(let tab):
+                            chip(tab, number: index + 1).id(place.id)
+                        case .pair(let first, let second):
+                            HStack(spacing: 0) {
+                                chip(first, number: index + 1)
+                                Rectangle().fill(.primary.opacity(0.2)).frame(width: 1, height: 16).accessibilityHidden(true)
+                                chip(second, number: index + 1)
+                            }
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.primary.opacity(0.14)))
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Side by side: \(first.name) and \(second.name)")
+                            .id(place.id)
+                        }
                     }
                 }
                 .padding(.horizontal, PanelMetrics.sidePadding)
             }
-            .onChange(of: model.selected?.id) { _, id in if let id { withAnimation(.smooth(duration: 0.2)) { scroller.scrollTo(id) } } }
+            .onChange(of: model.selected?.id) { _, id in
+                // A pair is found by its left side.
+                let place = model.shownPair?.first.id ?? id
+                if let place { withAnimation(.smooth(duration: 0.2)) { scroller.scrollTo(place) } }
+            }
         }
         .frame(height: 30)
         .padding(.bottom, 6)
         .disabled(!isShown)
+    }
+
+    private func chip(_ tab: BrowserTab, number: Int) -> some View {
+        TabChip(tab: tab, number: number, isChosen: tab === model.selected,
+                choose: { model.select(tab) }, close: { model.close(tab) },
+                showBeside: model.canShowBesideCurrent(tab) ? { model.showBesideCurrent(tab) } : nil,
+                openBeside: model.isPaired(tab) ? nil : { model.openNewTab(beside: tab) },
+                separate: model.isPaired(tab) ? { model.separate(tab) } : nil)
     }
 }
 
@@ -183,6 +189,10 @@ private struct TabChip: View {
     let isChosen: Bool
     let choose: () -> Void
     let close: () -> Void
+    /// The menu's side by side items, where they apply.
+    var showBeside: (() -> Void)?
+    var openBeside: (() -> Void)?
+    var separate: (() -> Void)?
     @State private var isHovered = false
 
     var body: some View {
@@ -211,6 +221,10 @@ private struct TabChip: View {
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(named: "Choose", choose)
         .contextMenu {
+            if let showBeside { Button("Show Beside Current Tab", action: showBeside) }
+            if let openBeside { Button("Open New Tab Beside", action: openBeside) }
+            if let separate { Button("Separate Tabs", action: separate) }
+            if showBeside != nil || openBeside != nil || separate != nil { Divider() }
             Button("Close Tab", action: close)
             if let url = tab.url { Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url.absoluteString, forType: .string) } }
         }

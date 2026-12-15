@@ -27,6 +27,18 @@ final class BrowserTab: Identifiable {
     var name: String { !title.isEmpty ? title : current?.host() ?? "New Tab" }
 }
 
+/// A place on the strip: one tab, or two side by side.
+@MainActor
+enum BrowserPlace: @MainActor Identifiable {
+    case single(BrowserTab), pair(BrowserTab, BrowserTab)
+
+    var id: UUID {
+        switch self {
+        case .single(let tab), .pair(let tab, _): tab.id
+        }
+    }
+}
+
 /// The tabs of the browser panel. The panel and its settings share it. While Keep Tabs is on, the open tabs' addresses and
 /// titles are saved for the next start, and nothing else: no history, and not the closed tabs. A saved tab loads once it is chosen.
 @MainActor @Observable
@@ -42,6 +54,21 @@ final class BrowserModel {
     /// In their order on the strip.
     private(set) var tabs: [BrowserTab] = []
     private(set) var selected: BrowserTab?
+    /// The strip's places, a pair counting as one.
+    private(set) var places: [BrowserPlace] = []
+    /// The chosen tab and its partner, left to right, when the chosen tab is one side of a pair.
+    private(set) var shownPair: (first: BrowserTab, second: BrowserTab)?
+    /// The left side's share of the shown pair's width.
+    var divider: Double {
+        get { shownDivider }
+        set {
+            guard let selected else { return }
+            order.setDivider(newValue, for: selected.id)
+            shownDivider = order.pair(of: selected.id)?.divider ?? 0.5
+            save()
+        }
+    }
+    private var shownDivider = 0.5
     private(set) var canReopen = false
     private(set) var isDeleting = false
     var notice: String?
@@ -93,7 +120,12 @@ final class BrowserModel {
             all[tab.id] = tab
             order.add(tab.id)
         }
-        if let index = saved.selected, order.ids.indices.contains(index) { order.select(order.ids[index]) }
+        let ids = order.ids
+        for pair in saved.pairs where ids.indices.contains(pair.first + 1) {
+            order.pair(ids[pair.first + 1], beside: ids[pair.first])
+            order.setDivider(pair.divider, for: ids[pair.first])
+        }
+        if let index = saved.selected, ids.indices.contains(index) { order.select(ids[index]) }
         // Nothing loads before the panel is shown.
         sync(loads: false)
     }
@@ -101,14 +133,24 @@ final class BrowserModel {
     /// The open tabs, for the next start.
     private func save() {
         guard !isDemo, keepsTabs else { return }
-        let items = tabs.compactMap { tab in (tab.current ?? tab.url).map { SavedTabs.Tab(address: $0, title: tab.title) } }
-        defaults.set(SavedTabs(tabs: items, selected: selected.flatMap { chosen in tabs.firstIndex { $0 === chosen } }).data, forKey: Self.savedKey)
+        // Tabs without an address aren't saved, so the places are counted among the saved ones.
+        let kept = tabs.filter { ($0.current ?? $0.url) != nil }
+        let items = kept.map { SavedTabs.Tab(address: ($0.current ?? $0.url)!, title: $0.title) }
+        let pairs = order.pairs.compactMap { pair in
+            kept.firstIndex { $0.id == pair.first }.flatMap { index in
+                kept.indices.contains(index + 1) && kept[index + 1].id == pair.second ? SavedTabs.Pair(first: index, divider: pair.divider) : nil
+            }
+        }
+        defaults.set(SavedTabs(tabs: items, selected: selected.flatMap { chosen in kept.firstIndex { $0 === chosen } }, pairs: pairs).data,
+                     forKey: Self.savedKey)
     }
 
-    /// A saved tab, or one whose page was closed with the panel, loads when it is chosen and shown.
+    /// A saved tab, or one whose page was closed with the panel, loads when it is chosen and shown; so does the other side of its pair.
     func loadSelectedIfNeeded() {
-        guard let tab = selected, tab.page == nil, tab.failure == nil, let address = tab.current else { return }
-        load(URLRequest(url: address), in: tab)
+        for tab in [shownPair?.first, shownPair?.second, selected].compactMap(\.self) {
+            guard tab.page == nil, tab.failure == nil, let address = tab.current else { continue }
+            load(URLRequest(url: address), in: tab)
+        }
     }
 
     // MARK: Addresses
@@ -148,8 +190,10 @@ final class BrowserModel {
     func goBack() { page?.webView.goBack() }
     func goForward() { page?.webView.goForward() }
 
-    func reload() {
-        guard let tab = selected else { return }
+    func reload() { if let selected { reload(selected) } }
+
+    /// A side's own Try Again.
+    func reload(_ tab: BrowserTab) {
         if tab.failure != nil, let asked = tab.asked { load(URLRequest(url: asked), in: tab) } else { tab.page?.webView.reload() }
     }
 
@@ -182,7 +226,50 @@ final class BrowserModel {
     }
 
     func select(_ tab: BrowserTab) {
+        guard tab !== selected else { return }
         order.select(tab.id)
+        sync()
+    }
+
+    // MARK: Side by side
+
+    /// A new page can open beside the chosen tab, unless it is already one side of a pair.
+    var canSplit: Bool { !isDeleting && selected.map { order.pair(of: $0.id) == nil } ?? false }
+
+    /// The split button: an empty tab on the right of the chosen one, with the keyboard in the address field.
+    func newTabBeside() {
+        guard canSplit else { return }
+        let tab = BrowserTab()
+        all[tab.id] = tab
+        guard order.addBeside(tab.id) else { all[tab.id] = nil; return }
+        sync()
+        focusCount += 1
+    }
+
+    /// "Open New Tab Beside" on a tab of the strip.
+    func openNewTab(beside tab: BrowserTab) {
+        guard order.pair(of: tab.id) == nil else { return }
+        select(tab)
+        newTabBeside()
+    }
+
+    /// "Show Beside Current Tab": `tab` moves to the right of the chosen one, which stays chosen.
+    func canShowBesideCurrent(_ tab: BrowserTab) -> Bool {
+        guard let selected, tab !== selected else { return false }
+        return order.pair(of: tab.id) == nil && order.pair(of: selected.id) == nil
+    }
+
+    func showBesideCurrent(_ tab: BrowserTab) {
+        guard canShowBesideCurrent(tab), let selected, order.pair(tab.id, beside: selected.id) else { return }
+        sync()
+        loadSelectedIfNeeded()
+    }
+
+    func isPaired(_ tab: BrowserTab) -> Bool { order.pair(of: tab.id) != nil }
+
+    /// "Separate Tabs": both stay, side by side on the strip.
+    func separate(_ tab: BrowserTab) {
+        order.separate(tab.id)
         sync()
     }
 
@@ -216,13 +303,24 @@ final class BrowserModel {
         let before = selected
         tabs = order.ids.compactMap { all[$0] }
         selected = order.selected.flatMap { all[$0] }
+        places = order.places.compactMap { place in
+            switch place {
+            case .single(let id): all[id].map(BrowserPlace.single)
+            case .pair(let pair): all[pair.first].flatMap { first in all[pair.second].map { .pair(first, $0) } }
+            }
+        }
+        let pair = selected.flatMap { order.pair(of: $0.id) }
+        shownPair = pair.flatMap { pair in all[pair.first].flatMap { first in all[pair.second].map { (first, $0) } } }
+        shownDivider = pair?.divider ?? 0.5
         canReopen = !closed.addresses.isEmpty
         save()
         guard selected !== before else { return }
         isTyping = false
         typed = selected?.current?.absoluteString ?? ""
         notice = nil
-        if let page = selected?.page { Task { page.webView.window?.makeFirstResponder(page.front) } } else if loads { loadSelectedIfNeeded() }
+        if let page = selected?.page { Task { page.webView.window?.makeFirstResponder(page.front) } }
+        // Both sides of a pair, once it is shown.
+        if loads { loadSelectedIfNeeded() }
     }
 
     /// At quit, or when the panel is turned off: every page closes. Kept tabs stay, to load again when chosen; otherwise they go.
