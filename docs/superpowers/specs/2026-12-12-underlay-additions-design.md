@@ -320,7 +320,7 @@ the switch in System Settings still shows "on", but for the old build, and turni
 self-signed certificate "Underlay Local Signing" if the Keychain has it, and macOS then ties the permission to that certificate. Releases stay without
 one, as it means nothing on another Mac. With the key on "Always Allow", any program running as the user can sign something as Underlay and get
 its permissions. Only the app itself is signed with it since 2026-12-14, not Sparkle and no test copy, so a key that asks each time asks once per build.
-The user decides about that in Keychain Access.
+The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs/releasing.md`.
 
 **Nobody else gets Underlay's permissions (2026-12-14).** Full Disk Access is for Messages and Calls only. Three ways around that are closed:
 - *Code inside the app:* the hardened runtime keeps other programs from loading code into Underlay, and a library constraint in its signature lets macOS

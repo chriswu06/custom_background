@@ -83,6 +83,21 @@ Run this in Terminal, with the Mac unlocked. macOS may ask for your Mac password
 
 On another Mac, save the key from the password manager in a file, run `generate_keys -f FILE`, and delete the file.
 
+## Once: macOS asks before this Mac's signing certificate is used
+
+`scripts/build-app.sh` signs builds for this Mac with the certificate "Underlay Local Signing", so that permissions outlast a new build. With its key
+on "Always Allow", any program running as you could sign something as Underlay and get Underlay's permissions. So macOS should ask each time:
+
+1. Open Keychain Access: in Terminal, `open "/System/Library/CoreServices/Applications/Keychain Access.app"`.
+2. In the sidebar choose **login**, then the **Keys** tab at the top (on older versions: Category **Keys**).
+3. Double-click the private key **Underlay Local Signing** and open its **Access Control** tab.
+4. Choose **Confirm before allowing access** and turn on **Ask for Keychain password**.
+5. In the list **Always allow access by these applications**, select **codesign** and click **−**. Leave the list empty.
+6. Click **Save Changes** and type your Mac password.
+
+From then on each build of the app asks once: type your Mac password and click **Allow**, never **Always Allow**. A build while nobody is at the Mac
+waits for that question. Copies for trying something (`APP=/some/folder/Underlay.app scripts/build-app.sh`) are never signed with it and never ask.
+
 ## Each time
 
 1. Raise `CFBundleShortVersionString` in `Info.plist`, write what is new in `docs/releases/VERSION.md`, commit and push.
