@@ -10,6 +10,16 @@ struct NotificationsPage: View {
     var body: some View {
         Form {
             permission
+            if model.alerts.permission != .unavailable {
+                Section {
+                    LabeledContent("How alerts look") {
+                        Button("Send a Test Alert") { model.alerts.show(Self.testAlert) }
+                            .disabled(model.alerts.permission == .refused)
+                    }
+                } footer: {
+                    SettingsNote("Shows one Mac alert from Underlay now, with its icon and sound. Clicking it opens the calendar.")
+                }
+            }
             ForEach(NoticeKind.allCases.filter(model.isOffered), content: section)
             Section {
                 LabeledContent("Calendar, Messages, Phone and other apps") {
@@ -30,6 +40,11 @@ struct NotificationsPage: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+    }
+
+    private static var testAlert: Notice {
+        Notice(id: "test-\(UUID().uuidString)", kind: .calendar, title: "Underlay", body: "This is how Underlay's alerts look.",
+               date: .now, target: .panel(.calendar, item: nil))
     }
 
     @ViewBuilder private var permission: some View {
