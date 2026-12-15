@@ -15,8 +15,12 @@ struct ConversationView: View {
     var body: some View {
         if let conversation = model.open {
             VStack(spacing: 0) {
-                Text(model.title(conversation)).font(.headline).lineLimit(1).padding(.vertical, 6)
-                    .help(conversation.people.map(model.names.title).joined(separator: "\n"))
+                HStack(spacing: 6) {
+                    Text(model.title(conversation)).font(.headline).lineLimit(1)
+                        .help(conversation.people.map(model.names.title).joined(separator: "\n"))
+                    if model.canMute { AlertsButton(model: model, conversation: conversation) }
+                }
+                .padding(.vertical, 6)
                 if let problem = model.changeProblem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
                 if let problem = model.problem { ErrorBannerView(message: problem.advice, dismiss: model.dismissProblem) }
                 if let problem = model.fileProblem { ErrorBannerView(message: problem, dismiss: model.dismissProblem) }
@@ -498,5 +502,42 @@ private struct FilePicture: View {
     static func picture(of file: URL, size: CGFloat) async -> CGImage? {
         let request = QLThumbnailGenerator.Request(fileAt: file, size: CGSize(width: size, height: size), scale: 2, representationTypes: .thumbnail)
         return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage
+    }
+}
+
+/// Hides or shows the conversation's alerts in Messages, and so on the user's other devices too.
+private struct AlertsButton: View {
+    let model: MessagesModel
+    let conversation: Conversation
+
+    var body: some View {
+        if model.muting == conversation.id {
+            ProgressView().controlSize(.small).accessibilityLabel(conversation.isMuted ? "Showing alerts" : "Hiding alerts")
+        } else {
+            Button { model.setAlerts(hidden: !conversation.isMuted, for: conversation.id) } label: {
+                Image(systemName: conversation.isMuted ? "bell.slash.fill" : "bell").font(.callout.weight(.semibold))
+                    .foregroundStyle(conversation.isMuted ? Color.orange : .secondary)
+                    .frame(width: 22, height: 22).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(model.muting != nil || model.changing != nil)
+            .help(conversation.isMuted ? "Alerts are hidden in Messages. Click to show them again." : "Hide alerts for this conversation in Messages, on all your devices")
+            .accessibilityLabel(conversation.isMuted ? "Show Alerts" : "Hide Alerts")
+        }
+    }
+}
+
+/// The same in the menu of a conversation in the list.
+struct AlertsMenuItem: View {
+    let model: MessagesModel
+    let conversation: Conversation
+
+    var body: some View {
+        if model.canMute {
+            Button(conversation.isMuted ? "Show Alerts" : "Hide Alerts", systemImage: conversation.isMuted ? "bell" : "bell.slash") {
+                model.setAlerts(hidden: !conversation.isMuted, for: conversation.id)
+            }
+            .disabled(model.muting != nil || model.changing != nil)
+        }
     }
 }

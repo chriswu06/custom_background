@@ -271,6 +271,11 @@ What is marked † is the builder's choice.
 
 - **Conversations:** the newest first, with search by name †. Several chats with the same number are one line †. Junk is left out and muted
   ones are marked, as in Messages. A muted one gives no alert.
+- **Muting** (asked for 2026-12-14): the bell beside the open conversation's name, and Hide Alerts / Show Alerts in a conversation's right-click menu,
+  press Messages' own command on that conversation through Accessibility, while Messages stays hidden. So it holds on the user's other devices too.
+  The list of muted conversations belongs to Messages and syncs over iCloud, so Underlay never writes it. Messages is first shown the conversation's
+  newest text, as for reactions: finding it there proves the selected conversation is the right one. It counts once Messages' list says so; if another
+  conversation changed instead, that one is put back and nothing counts as done.
 - **Unread:** there is no way to tell Messages that a text was read. Underlay's own mark goes when the conversation was open here, and
   comes back after a restart; in Messages the text stays unread.
 - **Sending** is confirmed by the text appearing in the database. If it doesn't within 30 seconds, the panel says that it may not have been sent.

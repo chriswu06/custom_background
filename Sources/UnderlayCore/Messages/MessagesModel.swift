@@ -33,6 +33,8 @@ public final class MessagesModel {
     public private(set) var changing: ChatMessage.ID?
     /// Why the last reaction or edit didn't work.
     public private(set) var changeProblem: MessageChangeError?
+    /// The conversation whose alerts are being hidden or shown in Messages.
+    public private(set) var muting: Conversation.ID?
     /// The text being edited.
     public private(set) var editing: ChatMessage.ID?
     public var editedText = ""
@@ -329,7 +331,7 @@ public final class MessagesModel {
     @discardableResult
     private func change(_ id: ChatMessage.ID, _ work: (any MessageChanging, MessagePlace) async throws(MessageChangeError) -> Void,
                         isDone: (ChatMessage) -> Bool) async -> Bool {
-        guard changing == nil, let changer, let conversation = open, let messages, let place = MessagePlace(id, in: messages) else { return false }
+        guard changing == nil, muting == nil, let changer, let conversation = open, let messages, let place = MessagePlace(id, in: messages) else { return false }
         changing = id
         changeProblem = nil
         defer { changing = nil }
@@ -348,5 +350,49 @@ public final class MessagesModel {
         version = nil
         await look()
         return true
+    }
+
+    // MARK: Alerts
+
+    /// Muting happens in Messages itself, so it holds on the user's other devices too.
+    public var canMute: Bool { changer != nil }
+
+    public func setAlerts(hidden: Bool, for id: Conversation.ID) { Task { await changeAlerts(hidden: hidden, id) } }
+
+    /// Counts only once Messages' list of muted conversations says so. If another one changed instead, that is put back.
+    func changeAlerts(hidden: Bool, _ id: Conversation.ID) async {
+        guard muting == nil, changing == nil, let changer, let conversation = conversations.first(where: { $0.id == id }), conversation.isMuted != hidden else { return }
+        if openID != id { open(id) }
+        muting = id
+        changeProblem = nil
+        defer { muting = nil }
+        do throws(MessageChangeError) {
+            guard let place = await newestPlace(in: conversation), let before = try? await source.conversations() else { throw .notFound }
+            try await changer.setAlerts(hidden: hidden, showing: place)
+            let end = ContinuousClock.now + min(patience, .seconds(10))
+            while true {
+                if let now = try? await source.conversations() {
+                    let wrong = now.filter { found in found.id != id && before.first { $0.id == found.id }.map { $0.isMuted != found.isMuted } == true }
+                    if !wrong.isEmpty {
+                        for other in wrong { if let place = await newestPlace(in: other) { try? await changer.setAlerts(hidden: !other.isMuted, showing: place) } }
+                        throw .notFound
+                    }
+                    if now.first(where: { $0.id == id })?.isMuted == hidden { break }
+                }
+                guard ContinuousClock.now < end else { throw .unconfirmed }
+                try? await Task.sleep(for: pause / 2)
+            }
+        } catch {
+            if openID == id { changeProblem = error }
+        }
+        version = nil
+        await look()
+    }
+
+    /// The newest text there, which Messages shows when the conversation is opened.
+    private func newestPlace(in conversation: Conversation) async -> MessagePlace? {
+        guard let page = try? await source.messages(in: conversation, limit: Self.pageSize),
+              let newest = page.messages.last(where: { $0.content == .text && !$0.text.isEmpty }) else { return nil }
+        return MessagePlace(newest.id, in: page.messages)
     }
 }

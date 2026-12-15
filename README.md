@@ -92,7 +92,8 @@ opens that line in VS Code. Project folders are added in Settings → Panels →
 **Journal.** One page per day. ‹ Today › moves by a day, and the date opens a month to choose from. It saves by itself. ⌘F searches the page.
 
 **Messages.** ↑ and ↓ go through the conversations. Return sends, ⇧Return starts a new line. The paperclip, dropping or pasting attaches files. A right-click on a text, or the smiley beside it,
-reacts to it or edits it. New conversations, and marking texts as read, are done in the Messages app, which the button at the top opens.
+reacts to it or edits it. The bell beside a conversation's name, or a right-click on it in the list, hides or shows its alerts. That
+happens in Messages itself, so it also holds on your iPhone, and Underlay then gives no alert for it either. New conversations, and marking texts as read, are done in the Messages app, which the button at the top opens.
 
 **Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field.
 

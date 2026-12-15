@@ -8,6 +8,7 @@ private let sam = "+15550100001"
 private actor FakeChanger: MessageChanging {
     private(set) var reactions: [(kind: MessageReaction.Kind, id: String)] = []
     private(set) var edits: [(id: String, text: String)] = []
+    private(set) var alerts: [(hidden: Bool, id: String)] = []
     private var error: MessageChangeError?
     private var onChange: (@Sendable () -> Void)?
 
@@ -26,6 +27,14 @@ private actor FakeChanger: MessageChanging {
         edits.append((place.id, text))
         if let error { throw error }
         onChange?()
+    }
+
+    func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError) {
+        alerts.append((hidden, place.id))
+        if let error { throw error }
+        onChange?()
+        // Only the first time, as the undo of a wrong one must not do it again.
+        onChange = nil
     }
 }
 
@@ -188,5 +197,83 @@ private actor FakeChanger: MessageChanging {
         #expect(model.openID == "group/G-chat9")
         model.move(2)
         #expect(model.openID == "person/+15550100004")
+    }
+}
+
+/// Hiding alerts in Messages: the fake writes Messages' list of muted conversations, as Messages would.
+@MainActor @Suite struct MutingTests {
+    private let lab = FakeMessages()
+    private let changer = FakeChanger()
+    private let list = FileManager.default.temporaryDirectory.appending(path: "underlay-muted-\(UUID().uuidString).plist")
+    private let model: MessagesModel
+    private let samID = "person/\(sam)", lenaID = "person/+15550100002"
+
+    init() async {
+        model = MessagesModel(source: MessagesFile(path: lab.file.path, mutedList: list), sender: DemoMessages(now: .now), changer: changer,
+                              pause: .milliseconds(10), patience: .milliseconds(80))
+        lab.chat(1, [sam])
+        lab.chat(2, ["+15550100002"])
+        lab.message(1, "hello", from: sam)
+        lab.message(1, "see you", from: sam)
+        lab.message(2, "hi Lena")
+        await model.look()
+    }
+
+    private func muted(_ ids: [String]) -> @Sendable () -> Void {
+        { [list] in
+            let until = Dictionary(uniqueKeysWithValues: ids.map { ($0, 64_092_211_200.0) })
+            try! PropertyListSerialization.data(fromPropertyList: ["CKDNDListKey": until], format: .binary, options: 0).write(to: list)
+        }
+    }
+
+    private func isMuted(_ id: String) -> Bool { model.conversations.first { $0.id == id }!.isMuted }
+
+    @Test func hidesAndShowsAlerts() async {
+        defer { try? FileManager.default.removeItem(at: list) }
+        #expect(model.canMute && !isMuted(samID))
+        await changer.prepare(nil, muted(["U-1"]))
+        await model.changeAlerts(hidden: true, samID)
+        #expect(isMuted(samID) && !isMuted(lenaID) && model.changeProblem == nil && model.muting == nil)
+        // Messages is shown the conversation's newest text, which tells it apart from the others.
+        #expect(await changer.alerts.map(\.id) == ["M2"])
+        #expect(model.openID == samID)
+        await changer.prepare(nil, muted([]))
+        await model.changeAlerts(hidden: false, samID)
+        #expect(!isMuted(samID) && model.changeProblem == nil)
+        #expect(await changer.alerts.map(\.hidden) == [true, false])
+    }
+
+    @Test func nothingToDoIfItIsSoAlready() async {
+        await model.changeAlerts(hidden: false, samID)
+        #expect(await changer.alerts.isEmpty)
+    }
+
+    @Test func saysWhenItFailed() async {
+        defer { try? FileManager.default.removeItem(at: list) }
+        await changer.prepare(.notOffered)
+        await model.changeAlerts(hidden: true, samID)
+        #expect(model.changeProblem == .notOffered && model.muting == nil)
+        // Messages took it, but its list never says so.
+        await changer.prepare()
+        await model.changeAlerts(hidden: true, samID)
+        #expect(model.changeProblem == .unconfirmed && !isMuted(samID))
+    }
+
+    @Test func theWrongConversationIsPutBack() async {
+        defer { try? FileManager.default.removeItem(at: list) }
+        // Messages muted Lena instead; showing Lena's newest text puts that back.
+        await changer.prepare(nil, muted(["U-2"]))
+        await model.changeAlerts(hidden: true, samID)
+        #expect(model.changeProblem == .notFound)
+        #expect(await changer.alerts.map { "\($0.hidden) \($0.id)" } == ["true M2", "false M3"])
+    }
+
+    @Test func aConversationWithoutTextIsLeftAlone() async {
+        lab.chat(3, ["+15550100003"])
+        lab.message(3, nil, from: "+15550100003", ["date_retracted": 5])
+        await model.look()
+        await model.changeAlerts(hidden: true, "person/+15550100003")
+        let alerts = await changer.alerts
+        #expect(model.changeProblem == .notFound && alerts.isEmpty)
     }
 }

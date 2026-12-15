@@ -123,6 +123,13 @@ public actor DemoMessages: MessagesSource, MessageSending, MessageChanging {
         }
     }
 
+    public func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError) {
+        try? await Task.sleep(for: .milliseconds(400))
+        guard let chat = chats.firstIndex(where: { $0.messages.contains { $0.id == place.id } }) else { throw .notFound }
+        chats[chat].conversation.isMuted = hidden
+        changes += 1
+    }
+
     private func change(_ id: ChatMessage.ID, _ change: (inout ChatMessage) -> Void) async throws(MessageChangeError) {
         try? await Task.sleep(for: .milliseconds(400))
         for chat in chats.indices {

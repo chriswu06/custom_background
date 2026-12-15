@@ -148,6 +148,7 @@ private struct PinnedConversation: View {
         .accessibilityLabel(title)
         .accessibilityValue(["pinned", unread > 0 ? "\(unread) unread" : "", conversation.isMuted ? "muted" : ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .contextMenu { AlertsMenuItem(model: model, conversation: conversation) }
         .id(conversation.id)
     }
 
@@ -191,6 +192,7 @@ private struct ConversationRow: View {
         .accessibilityLabel(title)
         .accessibilityValue([unread > 0 ? "\(unread) unread" : "", conversation.isMuted ? "muted" : "", summary].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .contextMenu { AlertsMenuItem(model: model, conversation: conversation) }
         .id(conversation.id)
     }
 

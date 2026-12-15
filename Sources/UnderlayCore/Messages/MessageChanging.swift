@@ -15,11 +15,13 @@ public enum MessageChangeError: Error, Equatable, Sendable {
     case unconfirmed
 }
 
-/// Reacts to texts and edits them.
+/// Reacts to texts and edits them, and hides the alerts of conversations.
 public protocol MessageChanging: Sendable {
     /// The same reaction again takes it back.
     func react(_ kind: MessageReaction.Kind, to place: MessagePlace) async throws(MessageChangeError)
     func edit(_ place: MessagePlace, to text: String) async throws(MessageChangeError)
+    /// In the conversation of the text at `place`, which proves that Messages shows that one.
+    func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError)
 }
 
 /// What tells a text apart from the others in the window of Messages, which shows no number for it.

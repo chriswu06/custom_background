@@ -2,8 +2,9 @@ import AppKit
 import ApplicationServices
 import UnderlayCore
 
-/// Reacts and edits in the Messages app through Accessibility, as there is no other way. Messages offers a command for each
-/// reaction on every text in its window. They work while it is hidden. Only for an edit it has to come to the front for a moment.
+/// Reacts, edits and hides alerts in the Messages app through Accessibility, as there is no other way. Messages offers a command for each
+/// reaction on every text in its window, and Hide Alerts or Show Alerts on each conversation in its list. They work while it is hidden.
+/// Only for an edit it has to come to the front for a moment.
 struct MessagesControl: MessageChanging {
     func react(_ kind: MessageReaction.Kind, to place: MessagePlace) async throws(MessageChangeError) {
         guard let command = kind.command else { throw .notOffered }
@@ -15,6 +16,10 @@ struct MessagesControl: MessageChanging {
             try window.press("Edit", on: place)
             try window.write(text, insteadOf: place.text)
         }
+    }
+
+    func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError) {
+        try await perform { window throws(MessageChangeError) in try window.setAlerts(hidden: hidden, showing: place) }
     }
 
     private static let queue = DispatchQueue(label: "MessagesControl", qos: .userInitiated)
@@ -66,6 +71,28 @@ private struct MessagesWindow {
         guard let text else { throw .notFound }
         guard let action = actions(of: text).first(where: { $0.hasPrefix("Name:\(command)\n") }) else { throw .notOffered }
         guard AXUIElementPerformAction(text, action as CFString) == .success else { throw .failed }
+    }
+
+    /// On the conversation that is selected in the list, once its text at `place` is in view: so it is the right one.
+    func setAlerts(hidden: Bool, showing place: MessagePlace) throws(MessageChangeError) {
+        if find(place) == nil {
+            open(place)
+            guard wait(6, { find(place) }) != nil else { throw .notFound }
+        }
+        var rows: [AXUIElement] = []
+        walk { element, parent in
+            guard let parent, string(parent, kAXIdentifierAttribute) == "ConversationList", value(element, kAXSelectedAttribute) as? Bool == true else { return }
+            rows.append(element)
+        }
+        guard rows.count == 1, let row = rows.first else { throw .notFound }
+        let names = actions(of: row)
+        let command = hidden ? "Hide Alerts" : "Show Alerts", opposite = hidden ? "Show Alerts" : "Hide Alerts"
+        guard let action = names.first(where: { $0.hasPrefix("Name:\(command)\n") }) else {
+            // Already so.
+            if names.contains(where: { $0.hasPrefix("Name:\(opposite)\n") }) { return }
+            throw .notOffered
+        }
+        guard AXUIElementPerformAction(row, action as CFString) == .success else { throw .failed }
     }
 
     /// In the field that Messages opens for an edit. It only sends what was typed, so after the text is set a letter is typed and deleted.
@@ -187,9 +214,9 @@ private struct MessagesWindow {
 extension MessageChangeError {
     var advice: String {
         switch self {
-        case .notPermitted: "To react and edit, Underlay needs to control the Messages app. Turn it on in System Settings → Privacy & Security → Accessibility, then try again. If it is on there already, choose Ask Again… in Underlay’s Settings → Permissions."
+        case .notPermitted: "To react, edit and mute, Underlay needs to control the Messages app. Turn it on in System Settings → Privacy & Security → Accessibility, then try again. If it is on there already, choose Ask Again… in Underlay’s Settings → Permissions."
         case .notAvailable: "The Messages app couldn’t be opened."
-        case .notFound: "Underlay couldn’t tell for sure which text this is in Messages, so it changed nothing. Do it in Messages."
+        case .notFound: "Underlay couldn’t tell for sure which text or conversation this is in Messages, so it changed nothing. Do it in Messages."
         case .notOffered: "Messages doesn’t offer this for this text."
         case .failed: "Messages didn’t do it. Try it in Messages."
         case .unconfirmed: "Messages didn’t confirm it. Look there before you try again."
