@@ -1,24 +1,27 @@
 import Foundation
 
-/// Where words from the address field are looked up.
+/// Where words from the address field are looked up. Brave Search unless the user chose another in Settings; a choice
+/// that is no longer offered (Bing, before 2026-12-15) also counts as Brave.
 public enum WebSearch: String, CaseIterable, Identifiable, Sendable {
-    case google, duckDuckGo, bing
+    case brave, google, duckDuckGo
+
+    public static let standard = WebSearch.brave
 
     public var id: Self { self }
 
     public var title: String {
         switch self {
+        case .brave: "Brave Search"
         case .google: "Google"
         case .duckDuckGo: "DuckDuckGo"
-        case .bing: "Bing"
         }
     }
 
     public func url(for words: String) -> URL? {
         let page = switch self {
+        case .brave: "https://search.brave.com/search"
         case .google: "https://www.google.com/search"
         case .duckDuckGo: "https://duckduckgo.com/"
-        case .bing: "https://www.bing.com/search"
         }
         // "+" would be read as a space.
         guard let words = words.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }

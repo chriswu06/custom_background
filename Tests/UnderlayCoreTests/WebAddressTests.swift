@@ -23,6 +23,9 @@ import Testing
     @Test func nothingTyped() {
         #expect(WebAddress.url(typed: " \n", search: .google) == nil)
         #expect(WebSearch.allCases.allSatisfy { $0.url(for: "a b")?.query()?.hasSuffix("q=a%20b") == true })
+        #expect(WebSearch.standard == .brave)
+        #expect(WebSearch.brave.url(for: "mole")?.absoluteString == "https://search.brave.com/search?q=mole")
+        #expect(WebSearch(rawValue: "bing") == nil)
     }
 
     @Test func whereAPageMayGo() {

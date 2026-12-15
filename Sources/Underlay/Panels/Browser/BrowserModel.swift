@@ -79,7 +79,7 @@ final class BrowserModel {
     private init(isDemo: Bool) {
         self.isDemo = isDemo
         defaults = isDemo ? UserDefaults() : .standard
-        search = defaults.string(forKey: "browser.search").flatMap(WebSearch.init) ?? .google
+        search = defaults.string(forKey: "browser.search").flatMap(WebSearch.init) ?? .standard
         keepsTabs = defaults.object(forKey: "browser.keepsTabs") as? Bool ?? true
         if !isDemo, keepsTabs { restore() }
     }
