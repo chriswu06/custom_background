@@ -43,6 +43,7 @@ final class CallsPanel: PanelContent {
     /// Calls ring whichever tab is open, so the alert is watched while the tab is turned on.
     static func follow(isOn: Bool, context: PanelContext) {
         CallAlertWatch.shared.run(isOn && !context.isDemo)
+        CallMonitor.shared.watchOthers(isOn && !context.isDemo)
     }
 
     static func settingsView(context: PanelContext) -> AnyView? { AnyView(CallsSettingsView(monitor: .shared, isDemo: context.isDemo)) }

@@ -67,6 +67,12 @@ final class PanelHost {
         // Over everything, panels included: they are added below the decoration.
         let callCard = NSHostingView(rootView: CallAlertCard(watch: .shared, overlay: context.overlay))
         CallAlertWatch.shared.onOpen = { [context] in context.show(.calls) }
+        CallAlertWatch.shared.onAdopt = { [context] in
+            context.show(.calls)
+            CallMonitor.shared.follow("FaceTime", .faceTimeVideo,
+                                      stage: .init(stepBack: context.stepBack, comeBack: { context.show(.calls) },
+                                                   isWatching: { context.overlay.isInteractive && context.overlay.panel == .calls }))
+        }
         CallAlertWatch.shared.onAnswered = { [context] call in
             context.show(.calls)
             // A phone call has no window. FaceTime's is kept out of view as for a call started here, its picture in the tab.

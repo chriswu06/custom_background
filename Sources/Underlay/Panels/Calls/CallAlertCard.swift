@@ -5,10 +5,15 @@ import UnderlayCore
 struct CallAlertCard: View {
     let watch: CallAlertWatch
     let overlay: OverlayState
+    var monitor = CallMonitor.shared
 
     var body: some View {
         Group {
-            if let call = watch.call, overlay.isInteractive { card(call) }
+            if let call = watch.call, overlay.isInteractive {
+                card(call)
+            } else if monitor.hasOtherCall, overlay.isInteractive {
+                other
+            }
         }
         .animation(.smooth(duration: 0.3), value: watch.call)
         .animation(.smooth(duration: 0.2), value: watch.problem)
@@ -50,6 +55,24 @@ struct CallAlertCard: View {
         .glassCard(28)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(call.stage == .ringing ? "Incoming call from \(call.caller)" : "Call with \(call.caller)")
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    /// A FaceTime call started or answered in FaceTime itself: it can be followed in the Calls tab, like one started here.
+    private var other: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "video.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 40, height: 40).background(Circle().fill(Color.green.gradient)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FaceTime call").font(.system(size: 16, weight: .bold, design: .rounded))
+                Text("In FaceTime’s own window").font(.callout).foregroundStyle(.secondary)
+            }
+            Button("Bring into Underlay") { watch.onAdopt() }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+        }
+        .padding(.vertical, 12).padding(.leading, 14).padding(.trailing, 16)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .glassCard(28)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 

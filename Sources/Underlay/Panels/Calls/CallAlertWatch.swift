@@ -21,6 +21,8 @@ final class CallAlertWatch {
     var onAnswered: (RingingCall) -> Void = { _ in }
     /// A click on Underlay's alert itself.
     var onOpen: () -> Void = {}
+    /// Bring a FaceTime call that was started in FaceTime into the Calls tab.
+    var onAdopt: () -> Void = {}
 
     private var task: Task<Void, Never>?
 

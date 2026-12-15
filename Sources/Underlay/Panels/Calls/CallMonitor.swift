@@ -17,6 +17,28 @@ final class CallMonitor {
     nonisolated static let apps = ["com.apple.FaceTime", "com.apple.mobilephone"]
     nonisolated private static let carrier = "com.apple.avconferenced"
 
+    /// A FaceTime call that Underlay doesn't follow, such as one started in FaceTime itself.
+    private(set) var hasOtherCall = false
+    @ObservationIgnored private var others: Task<Void, Never>?
+
+    /// Looks every two seconds, while the Calls tab is turned on, whether FaceTime carries a call that isn't followed here.
+    func watchOthers(_ isOn: Bool) {
+        others?.cancel()
+        others = nil
+        hasOtherCall = false
+        guard isOn else { return }
+        others = Task { [weak self] in
+            while !Task.isCancelled {
+                let sound = await Task.detached { Self.listen() }.value
+                let faceTime = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.FaceTime").isEmpty
+                guard let self else { return }
+                let other = self.call == nil && faceTime && sound.isTalking
+                if other != self.hasOtherCall { self.hasOtherCall = other }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
     /// Whether FaceTime's picture is wanted in the panel. macOS asks for a permission, so the user turns it on.
     var showsVideo = UserDefaults.standard.bool(forKey: "calls.showsVideo") { didSet { UserDefaults.standard.set(showsVideo, forKey: "calls.showsVideo") } }
     let mirror = CallMirror()
