@@ -49,14 +49,19 @@ struct AppearancePage: View {
             }
             Section {
                 Toggle("Clay", isOn: Binding(get: { model.clay == .shown }, set: { model.clay = $0 ? .shown : .off }))
-                LabeledContent("Animation") {
-                    Button("Show Clay’s Folder") {
+            } footer: {
+                SettingsNote("Clay, Underlay’s mole, stands at the bottom corner of the window in the season’s outfit. In Translucent he turns to glass, like everything on the desktop, and in Front he is solid. He takes no clicks. Nothing moves with Reduce Motion or in Low Power Mode.")
+            }
+            Section {
+                Toggle("Play animations from Clay’s folder", isOn: $model.clayFolder).disabled(model.clay == .off)
+                LabeledContent("Clay’s folder") {
+                    Button("Show in Finder") {
                         try? FileManager.default.createDirectory(at: ClayRive.dropFolder, withIntermediateDirectories: true)
                         NSWorkspace.shared.open(ClayRive.dropFolder)
                     }
                 }
             } footer: {
-                SettingsNote("Clay, Underlay’s mole, stands at the bottom corner of the window in the season’s outfit. In Translucent he turns to glass, like everything on the desktop, and in Front he is solid. He takes no clicks. A \(ClayRive.fileName) put in Clay’s folder plays at once, in place of the one inside Underlay; take it out to go back. Nothing moves with Reduce Motion or in Low Power Mode.")
+                SettingsNote("For animating Clay. While this is on, a \(ClayRive.fileName) put in Clay’s folder plays at once, in place of the one inside Underlay; take it out to go back. Underlay reads that file with its own permissions, so only turn this on while you are trying your own animations.")
             }
             Section {
                 Picker("Clock", selection: $model.clock) {

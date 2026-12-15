@@ -39,14 +39,25 @@ public enum ClayRive {
         }
     }
 
-    /// The folder where a `clay.riv` that the user drops in is found, before the one inside the app.
+    /// The folder where a `clay.riv` that the user drops in is found, before the one inside the app, while Settings → Appearance →
+    /// "Play Animations from Clay's Folder" is on. Off by default: any program of the user's can write there, and Rive's parser (which
+    /// can also run scripts in a file) would read it inside Underlay, with Underlay's permissions.
     public static let dropFolder = URL.homeDirectory.appending(path: "Library/Application Support/Underlay/Clay", directoryHint: .isDirectory)
 
-    /// The file to play: the user's, then the app's own. Nil: Clay is shown as a still picture.
-    public static func file(in dropFolder: URL, bundled: URL?, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }) -> URL? {
-        let dropped = dropFolder.appending(path: fileName, directoryHint: .notDirectory)
-        if exists(dropped) { return dropped }
+    /// The file to play: the user's, if the folder is in use, then the app's own. Nil: Clay is shown as a still picture.
+    public static func file(in dropFolder: URL?, bundled: URL?, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }) -> URL? {
+        if let dropped = dropFolder?.appending(path: fileName, directoryHint: .notDirectory), exists(dropped) { return dropped }
         return bundled.flatMap { exists($0) ? $0 : nil }
+    }
+
+    /// Bigger files are not read. Clay with every outfit is about 3 MB.
+    public static let largestFile = 20 * 1024 * 1024
+
+    /// Why a dropped file isn't read, or nil if it may be: not a link to somewhere else, and not too big.
+    public static func refusal(isLink: Bool, size: Int) -> String? {
+        if isLink { return "it is a link to another file; put the file itself in Clay's folder." }
+        if size > largestFile { return "it is larger than \(largestFile / 1024 / 1024) MB." }
+        return nil
     }
 }
 

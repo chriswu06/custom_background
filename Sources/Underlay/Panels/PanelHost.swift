@@ -63,7 +63,7 @@ final class PanelHost {
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
         decoration = DecorationView(choice: settings.decorations)
         floor = DecorationView(choice: settings.decorations, kind: .floor)
-        clay = ClayView(style: settings.clay, decorations: settings.decorations)
+        clay = ClayView(style: settings.clay, decorations: settings.decorations, usesFolder: settings.clayFolder)
         clay.translatesAutoresizingMaskIntoConstraints = false
         for scene in [decoration, floor] { scene.translatesAutoresizingMaskIntoConstraints = false }
         for back in [backdrop, falling, edge] {
@@ -227,6 +227,7 @@ final class PanelHost {
         for scene in [decoration, floor] { scene.choice = settings.decorations }
         clay.decorations = settings.decorations
         clay.style = settings.clay
+        clay.usesFolder = settings.clayFolder
         updateDecoration()
     }
 

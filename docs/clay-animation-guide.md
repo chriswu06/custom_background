@@ -159,7 +159,9 @@ the file which with `glass`.
 
 ## Trying a file in Underlay
 
-1. In Underlay, Settings → Appearance → **Show Clay's Folder** (it is `~/Library/Application Support/Underlay/Clay`).
+1. In Underlay, Settings → Appearance, turn on **Play animations from Clay's folder**, and click **Show in Finder** next to Clay's folder
+   (it is `~/Library/Application Support/Underlay/Clay`). The setting is off by default, because Underlay reads that file with its own
+   permissions; turn it off again when you're done. Links and files over 20 MB are refused.
 2. Save or copy your export there as `clay.riv`. Underlay plays it within a second, without a restart, and goes back to its own
    when you remove it. Saving a new version replaces it at once.
 3. Read what Underlay found, in Terminal:

@@ -14,6 +14,8 @@ final class ClayView: NSView {
     nonisolated static let log = Logger(subsystem: "local.underlay.Underlay", category: "clay")
 
     var style: ClayStyle { didSet { if style != oldValue { update() } } }
+    /// Whether a file in Clay's folder is played. Off: the folder isn't watched or read.
+    var usesFolder: Bool { didSet { if usesFolder != oldValue { watchDropFolder(); loadRive() } } }
     var decorations: Decorations { didSet { if decorations != oldValue { seasonChanged() } } }
     /// Where the window is; nil while it is invisible.
     var place: Place? { didSet { if place != oldValue { update() } } }
@@ -37,8 +39,9 @@ final class ClayView: NSView {
     private var isDisplayAsleep = false
     private var isHovered = false
 
-    init(style: ClayStyle, decorations: Decorations) {
+    init(style: ClayStyle, decorations: Decorations, usesFolder: Bool) {
         self.style = style
+        self.usesFolder = usesFolder
         self.decorations = decorations
         season = ClayArt.season(decorations)
         super.init(frame: .zero)
@@ -244,6 +247,7 @@ final class ClayView: NSView {
     private func watchDropFolder() {
         watches.forEach { $0.cancel() }
         watches = []
+        guard usesFolder else { return }
         let folder = ClayRive.dropFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: ClayRive.fileName)
@@ -270,17 +274,19 @@ final class ClayView: NSView {
 
     private func loadRive() {
         loading?.cancel()
-        guard let url = ClayRive.file(in: ClayRive.dropFolder, bundled: ClayArt.bundledRive) else { show(nil); return }
+        guard let url = ClayRive.file(in: usesFolder ? ClayRive.dropFolder : nil, bundled: ClayArt.bundledRive) else { show(nil); return }
         let season = season
+        // Which file, without the path: it has the user's name in it.
+        let which = url == ClayArt.bundledRive ? "the \(ClayRive.fileName) inside Underlay" : "the \(ClayRive.fileName) in Clay's folder"
         loading = Task { [weak self] in
             do {
                 let loaded = try await LoadedRive.load(url, season: season)
                 guard !Task.isCancelled else { return }
-                Self.log.notice("Clay plays \(url.path(percentEncoded: false), privacy: .public). \(loaded.report, privacy: .public)")
+                Self.log.notice("Clay plays \(which, privacy: .public). \(loaded.report, privacy: .public)")
                 self?.show(loaded)
             } catch {
                 guard !Task.isCancelled else { return }
-                Self.log.error("Clay's Rive file \(url.path(percentEncoded: false), privacy: .public) can't be played: \(error.localizedDescription, privacy: .public)")
+                Self.log.error("Clay can't play \(which, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 self?.show(nil)
             }
         }
@@ -333,7 +339,13 @@ private struct ClayRiveLogger: RiveLog.Logger {
 
 private enum ClayFileError: LocalizedError {
     case noStateMachine
-    var errorDescription: String? { "its artboard has no state machine; Underlay plays the one named Clay." }
+    case refused(String)
+    var errorDescription: String? {
+        switch self {
+        case .noStateMachine: "its artboard has no state machine; Underlay plays the one named Clay."
+        case .refused(let why): why
+        }
+    }
 }
 
 extension ClayView: RiveUIViewDelegate {
@@ -362,6 +374,8 @@ private final class LoadedRive {
     private static var worker: Worker?
 
     static func load(_ url: URL, season: Season) async throws -> LoadedRive {
+        let facts = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .fileSizeKey])
+        if let why = ClayRive.refusal(isLink: facts.isSymbolicLink == true, size: facts.fileSize ?? 0) { throw ClayFileError.refused(why) }
         let data = try Data(contentsOf: url)
         let worker: Worker
         if let shared = Self.worker { worker = shared } else { worker = try await Worker(); Self.worker = worker }

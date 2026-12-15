@@ -12,6 +12,15 @@ import Testing
         #expect(ClayRive.file(in: drop, bundled: bundled, exists: { $0 == bundled }) == bundled)
         #expect(ClayRive.file(in: drop, bundled: bundled, exists: { _ in false }) == nil)
         #expect(ClayRive.file(in: drop, bundled: nil, exists: { $0 != bundled }) != nil)
+        // With Clay's folder off, only the app's own.
+        #expect(ClayRive.file(in: nil, bundled: bundled, exists: { _ in true }) == bundled)
+        #expect(ClayRive.file(in: nil, bundled: nil, exists: { _ in true }) == nil)
+    }
+
+    @Test func refusesLinksAndHugeFiles() {
+        #expect(ClayRive.refusal(isLink: false, size: 3_000_000) == nil)
+        #expect(ClayRive.refusal(isLink: true, size: 10) != nil)
+        #expect(ClayRive.refusal(isLink: false, size: ClayRive.largestFile + 1) != nil)
     }
 
     @Test func seasonsHaveFixedNumbers() {

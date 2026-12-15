@@ -20,6 +20,7 @@ public final class AppSettings {
         static let weekStart = "weekStart"
         static let decorations = "decorations"
         static let clay = "clay"
+        static let clayFolder = "clayFolder"
         static let backgroundShows = "backgroundShows"
         /// "showsInDock" was on by default until 2026-12-15; a new name, so that it is off for everyone now.
         static let showsInDock = "showsDockIcon"
@@ -119,6 +120,12 @@ public final class AppSettings {
     public var clay: ClayStyle {
         get { defaults.string(forKey: Key.clay).flatMap(ClayStyle.init(rawValue:)) ?? .shown }
         set { defaults.set(newValue.rawValue, forKey: Key.clay) }
+    }
+
+    /// Whether a `clay.riv` in Clay's folder plays in place of the one inside Underlay. For animators; off by default (see `ClayRive.dropFolder`).
+    public var clayFolder: Bool {
+        get { defaults.bool(forKey: Key.clayFolder) }
+        set { defaults.set(newValue, forKey: Key.clayFolder) }
     }
 
     /// How the calendar shows weeks, dates and times right now.

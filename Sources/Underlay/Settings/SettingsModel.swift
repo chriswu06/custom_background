@@ -55,6 +55,7 @@ final class SettingsModel {
         weekStart = settings.weekStart
         decorations = settings.decorations
         clay = settings.clay
+        clayFolder = settings.clayFolder
         showsInDock = settings.showsInDock
         shortcuts = settings.shortcuts
         panelOrder = PanelList.completed(settings.panelOrder)
@@ -74,6 +75,7 @@ final class SettingsModel {
     var weekStart: WeekStart { didSet { settings.weekStart = weekStart; onCalendarChange() } }
     var decorations: Decorations { didSet { settings.decorations = decorations; controller.reloadDecoration() } }
     var clay: ClayStyle { didSet { settings.clay = clay; controller.reloadDecoration() } }
+    var clayFolder: Bool { didSet { settings.clayFolder = clayFolder; controller.reloadDecoration() } }
     var showsInDock: Bool { didSet { settings.showsInDock = showsInDock; DockIcon.set(shows: showsInDock) } }
 
     private func applyTheme() {

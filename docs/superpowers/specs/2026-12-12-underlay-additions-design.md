@@ -394,6 +394,15 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   100, titles cut to 200 characters; a restored tab loads through the same decisions as a typed address. Turning the setting off and Delete
   Cookies and Data remove the list. **Not checked:** another app of the user's writing a list into Underlay's settings, which it could do with
   any setting.
+- 2026-12-15 16:30, from 5eadb37 up to the commit that added this line (Clay with the Rive runtime, his glass, Brave Search as the Browser's
+  default). `scripts/security-check.sh` on a copy: nothing failed; rive-ios 6.32.0 is the newest, with no reports, and the app's library
+  constraint now allows exactly this Rive runtime besides Sparkle. Rive starts no program and downloads nothing by itself here: files are
+  loaded from data, with no loader for hosted assets. **Found and fixed:** a `clay.riv` in `~/Library/Application Support/Underlay/Clay`,
+  which any program of the user's can write, was parsed inside Underlay, with Full Disk Access, and Rive can run scripts in a file. That
+  folder is now read only while Settings → Appearance → "Play animations from Clay's folder" is on (off by default, tested), a link there or
+  a file over 20 MB is refused (tested), and Clay's log names the file without its path, which held the user's name. **Not checked:** a
+  crafted `.riv` against Rive's parser; the file inside the app is covered by the app's signature. Brave Search only receives what is typed
+  in the address field after Return, as Google did.
 
 ### VS Code
 

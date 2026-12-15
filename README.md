@@ -103,7 +103,7 @@ happens in Messages itself, so it also holds on your iPhone, and Underlay then g
 Windows that a page opens, such as a sign-in or a message, lie over the page inside the tab, with Close at the top; Back closes them too. Adding or switching a Google account in Gmail or Drive ends in the tab itself.
 Settings → Panels signs out and deletes their data. Maps is Waze.
 
-**Browser.** ⌘L goes to the address field, which also searches.
+**Browser.** ⌘L goes to the address field, which also searches, with Brave Search unless you choose Google or DuckDuckGo in Settings.
 
 **GitHub.** "Overview" lists reviews, your pull requests, builds and issues. "GitHub" is the whole website, with its own sign-in. A click in the overview opens the page there.
 
