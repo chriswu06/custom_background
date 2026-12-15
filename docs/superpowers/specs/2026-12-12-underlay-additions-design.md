@@ -765,6 +765,10 @@ Underlay makes its own notifications from what its panels see. It can't read oth
   Spotify's https address, at most 5 MB, written unchanged to a file named for its kind, which macOS moves into its own storage. The alert
   waits for it at most 2 seconds, and goes without it otherwise. Spotify's artwork rules ask for it whole and untouched: the bytes are not
   changed, and macOS shows the square cover as it is.
+- **Clay on every alert** (asked for 2026-12-15: "Notifications should show Clay"): the icon of each Mac alert is the app icon, which is
+  Clay. Every alert without a picture of its own (all but a song with its cover), a ringing call included, also carries Clay's round face
+  (`Assets/Clay/icons/notification/clay-face-256.png`, in the app as `Resources/Clay/face.png`). As with a cover, a copy goes to the
+  temporary folder, since macOS moves the attached file into its own storage. Seasonal faces †.
 
 - **Settings:** a page of its own, Notifications †. Each kind has a switch, and below it separate toggles for the feed and
   for Mac alerts. A kind whose panel does not exist yet or is turned off is not offered †.

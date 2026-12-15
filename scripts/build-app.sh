@@ -35,6 +35,8 @@ cp Sources/Underlay/Support/AppIcon.icns "$CONTENTS/Resources/"
 # Clay: his still pictures, his menu bar glyphs and, once there is one, his animation. See Sources/Underlay/Clay.
 mkdir -p "$CONTENTS/Resources/Clay"
 cp -R Assets/Clay/still Assets/Clay/menubar "$CONTENTS/Resources/Clay/"
+# His round face, for notifications that have no picture of their own. See Sources/Underlay/Notifications/ClayFace.swift.
+cp Assets/Clay/icons/notification/clay-face-256.png "$CONTENTS/Resources/Clay/face.png"
 if [ -f Assets/Clay/rive/clay.riv ]; then cp Assets/Clay/rive/clay.riv "$CONTENTS/Resources/Clay/"; fi
 # Updates compare this number, so it has to grow with every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$CONTENTS/Info.plist"
