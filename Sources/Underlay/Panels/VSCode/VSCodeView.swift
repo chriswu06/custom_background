@@ -99,7 +99,7 @@ struct VSCodeView: View {
                             outputText(failure)
                             ScrollView { outputText(failure) }.defaultScrollAnchor(.bottom)
                         }
-                        .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.06)))
+                        .glassCard(7, isRaised: false)
                     }
                     .frame(maxWidth: 560, maxHeight: 160, alignment: .top)
                 }

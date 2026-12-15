@@ -76,7 +76,7 @@ struct NotesView: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 28)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 7))
+        .glassCard(8, isRaised: false)
     }
 
     private var list: some View {

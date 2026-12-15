@@ -170,7 +170,7 @@ private struct CurrentCall: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.primary.opacity(0.08), in: .rect(cornerRadius: 10))
+        .glassCard(10)
         .padding(.horizontal, PanelMetrics.sidePadding)
         .padding(.vertical, 6)
     }

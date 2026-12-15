@@ -268,7 +268,7 @@ private struct NewsSources: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(isChosen ? AnyShapeStyle(Color.accentColor.opacity(0.14)) : AnyShapeStyle(.primary.opacity(0.05))))
+            .glassCard(9, tint: isChosen ? .accentColor : .clear, isRaised: false)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

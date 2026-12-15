@@ -41,7 +41,7 @@ struct AppearancePage: View {
                     Text("Off").tag(Decorations.off)
                 }
             } footer: {
-                SettingsNote("Shown in Front, on the tabs and along the bottom edge. They never cover anything or take a click. Nothing moves with Reduce Motion or in Low Power Mode.")
+                SettingsNote("Shown in Front: on the tabs, along the bottom edge and on the top edge of the window. They never cover anything or take a click. Nothing moves with Reduce Motion or in Low Power Mode.")
             }
             Section {
                 Picker("Clock", selection: $model.clock) {

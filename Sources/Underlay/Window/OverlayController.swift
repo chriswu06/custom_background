@@ -91,7 +91,9 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host.view.frame = effect.bounds
         host.view.autoresizingMask = [.width, .height]
         effect.addSubview(host.view)
-        panel.contentView = effect
+        let frame = WindowFrame(glass: effect)
+        panel.contentView = frame
+        host.showRim = { [weak frame] in frame?.season = $0 }
         panel.delegate = self
         panel.onCancel = { [weak self] in
             guard let self, visibility == .front, !host.handleCancel() else { return }
@@ -304,6 +306,8 @@ final class OverlayState {
     var panel = PanelID.calendar
     /// The scenery in Front, for panels that join in; nil without decorations.
     var season: Season?
+    /// The colors of Front's glass: those of the season shown, or else today's.
+    var palette = GlassPalette.today
     /// The panels to switch between, in order.
     var panels: [PanelID] = [.calendar]
     /// Those of them that have an icon in a window this wide.

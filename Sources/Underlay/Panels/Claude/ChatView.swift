@@ -79,8 +79,7 @@ struct ChatView: View {
             ChatInput(text: Bindable(chat).draft, placeholder: "Message", submit: chat.send) { model.input = $0 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(.background.opacity(0.5), in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                .glassCard(12, isRaised: false)
             if chat.activity == .idle {
                 roundButton("arrow.up.circle.fill", "Send", isOn: chat.canSend, action: chat.send)
             } else {
@@ -155,6 +154,6 @@ private struct ProblemView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .glassCard(10)
     }
 }

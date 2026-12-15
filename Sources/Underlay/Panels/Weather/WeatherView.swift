@@ -106,7 +106,7 @@ struct WeatherView: View {
     }
 
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
-        content().background(RoundedRectangle(cornerRadius: 14).fill(.primary.opacity(0.06)))
+        content().glassCard(16)
     }
 
     private var hours: some View {
@@ -286,7 +286,7 @@ private struct CitySearch: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 7).fill(.primary.opacity(0.06)))
+                        .glassCard(8, isRaised: false)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

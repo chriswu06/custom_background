@@ -122,14 +122,20 @@ struct WeekView: View {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 let isToday = geometry.calendar.isDateInToday(day)
                 VStack(spacing: 2) {
-                    Text(day.formatted(geometry.dateStyle.weekday(.abbreviated)).uppercased())
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(isToday ? Color.red : .secondary)
+                    Text(day.formatted(geometry.dateStyle.weekday(.abbreviated)))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(isToday ? AnyShapeStyle(Color.today) : AnyShapeStyle(.secondary))
                     Text(day.formatted(geometry.dateStyle.day()))
-                        .font(.title3.weight(.medium))
+                        .font(.system(size: 19, weight: isToday ? .bold : .semibold, design: .rounded))
                         .foregroundStyle(isToday ? Color.white : .primary)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(isToday ? Color.red : .clear))
+                        .frame(width: 34, height: 34)
+                        .background {
+                            if isToday {
+                                Circle().fill(LinearGradient(colors: [Color(hex: "#FFAA4C"), .today], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 1))
+                                    .shadow(color: Color.today.opacity(0.5), radius: 6, y: 2)
+                            }
+                        }
                 }
                 .frame(width: dayWidth)
             }
@@ -139,6 +145,9 @@ struct WeekView: View {
 }
 
 extension Color {
+    /// Today, and the line that shows the time now.
+    static let today = Color(hex: "#FF4D6A")
+
     init(hex: String, opacity: Double = 1) {
         let rgb = hexToRGB(hex) ?? (0.26, 0.52, 0.96)
         self.init(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: opacity)

@@ -699,6 +699,10 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
   is never covered. A few pieces fall faintly behind the panel's content. With only one panel turned on there are no tabs, and the
   top strip is gone; with decorations off, both are.
 - **Never in the way:** it takes no clicks, the window's drag handle works as before, and VoiceOver skips it.
+- **On the window's top edge** (asked for 2026-12-14: small and quiet): a few things rest on the top edge of the whole window, standing
+  still: low heaps of snow with an icicle or two in winter, blossoms with a leaf in spring, drops of dew that catch the sun in summer,
+  fallen leaves in fall. About one every 150 to 190 points, never on the round corners. The glass starts 7 points lower to give them room,
+  only in Front and only while decorations are on.
 - **When it moves:** the tabs are only visible in Front, so that is the only mode with decorations. In Translucent and
   Invisible nothing is drawn and no timer runs. It also stops while the display sleeps. With Reduce Motion or Low Power
   Mode on, the scene stands still. Few pieces, slow movement, 12 to 15 pictures a second; macOS moves
@@ -707,6 +711,20 @@ Added 2026-12-12 at the user's request: small drawn scenes on top of the panel t
   September to November. Swapped if the Mac's region lies south of the equator. It changes at midnight without a restart.
 - **Setting:** Appearance → Seasonal decorations: Follow the date (default), Winter, Spring, Summer, Fall, Off.
 - Everything is drawn by Underlay in code, so there are no pictures to license, and it fits light and dark.
+
+## The look of Front
+
+Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolder text and lines, more color.
+
+- **Colors of the season:** three soft lights glow through Front's glass, in the colors of the season shown (or of today's, with
+  decorations off): winter ice blue, indigo and violet; spring mint, pink and lilac; summer amber, coral and teal; fall orange, red and
+  plum. They are fainter in light mode and gone with Reduce Transparency.
+- **The band and its line:** the band at the top fades downward, and the line below it is a gradient of the season's first two colors
+  with a soft glow. A thin rim, brighter at the top, runs around the window.
+- **Type:** panel titles are 20-point bold rounded; weekday names bold; day numbers rounded, bold for today, which sits on a warm disc.
+- **Tabs:** the row of tabs lies on its own piece of glass; the chosen tab is a pill in the season's gradient.
+- **Cards:** notes, habits, weather, calls, the news sources, message attachments and the fields to type in are all the same kind of
+  glass: lit from above, a thin rim, a soft shadow. Events are glass chips in their calendar's color.
 
 ## Settings
 

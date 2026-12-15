@@ -120,7 +120,7 @@ struct ConversationView: View {
                             .buttonStyle(.plain).help("Don’t send it").accessibilityLabel("Remove \(file.lastPathComponent)")
                     }
                     .padding(6)
-                    .background(.primary.opacity(0.08), in: .rect(cornerRadius: 10))
+                    .glassCard(10)
                 }
             }
             .padding(.horizontal, 16)
@@ -142,8 +142,7 @@ struct ConversationView: View {
                 .id(conversation.id)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(.background.opacity(0.5), in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                .glassCard(12, isRaised: false)
             Button(action: model.send) { Image(systemName: "arrow.up.circle.fill").font(.system(size: 24)) }
                 .buttonStyle(.borderless)
                 .foregroundStyle(model.canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))

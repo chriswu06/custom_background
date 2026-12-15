@@ -37,10 +37,10 @@ struct TimeGridView: View {
             ForEach(0..<24, id: \.self) { hour in
                 HStack(alignment: .top, spacing: 0) {
                     Text(hourLabel(hour))
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: gutter - 6, alignment: .trailing)
                         .offset(y: hour == 0 ? 0 : -6)
-                    Rectangle().fill(.primary.opacity(0.12)).frame(height: 1)
+                    Rectangle().fill(.primary.opacity(0.16)).frame(height: 1)
                         .padding(.leading, 6)
                 }
                 .padding(.top, lineInset)
@@ -170,10 +170,11 @@ struct TimeGridView: View {
             if let index = days.firstIndex(where: { geometry.calendar.isDate($0, inSameDayAs: now) }) {
                 let y = CGFloat(geometry.minutesFromMidnight(now)) / 60 * hourHeight
                 ZStack(alignment: .topLeading) {
-                    Rectangle().fill(Color.red).frame(width: dayWidth, height: 1)
-                        .offset(x: gutter + CGFloat(index) * dayWidth, y: y)
-                    Circle().fill(Color.red).frame(width: 8, height: 8)
-                        .offset(x: gutter + CGFloat(index) * dayWidth - 4, y: y - 3.5)
+                    Capsule().fill(Color.today).frame(width: dayWidth, height: 2)
+                        .shadow(color: Color.today.opacity(0.6), radius: 3)
+                        .offset(x: gutter + CGFloat(index) * dayWidth, y: y - 0.5)
+                    Circle().fill(Color.today).frame(width: 10, height: 10).overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                        .offset(x: gutter + CGFloat(index) * dayWidth - 5, y: y - 4.5)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }

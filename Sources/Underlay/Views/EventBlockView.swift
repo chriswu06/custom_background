@@ -17,9 +17,10 @@ struct EventBlockView: View {
     var body: some View {
         let color = Color(hex: store.colorHex(for: event))
         let needsAction = event.myResponse == .needsAction
-        let shape = RoundedRectangle(cornerRadius: 4)
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         label
-            .padding(.horizontal, 4)
+            .padding(.leading, needsAction ? 5 : 7)
+            .padding(.trailing, 4)
             .padding(.vertical, inset)
             // minHeight 0 keeps the block at the height it is given when its text is taller.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
@@ -29,10 +30,17 @@ struct EventBlockView: View {
                 if needsAction {
                     shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 } else {
-                    shape.fill(color.opacity(0.85))
+                    // A piece of colored glass: lit from above, with a firmer bar of its color at the left.
+                    shape.fill(LinearGradient(colors: [color.opacity(0.97), color.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+                        .overlay(alignment: .top) {
+                            LinearGradient(colors: [.white.opacity(0.26), .clear], startPoint: .top, endPoint: .bottom).frame(maxHeight: 14)
+                        }
+                        .overlay(alignment: .leading) { Rectangle().fill(color).overlay(Color.black.opacity(0.28)).frame(width: 3) }
+                        .overlay { shape.strokeBorder(.white.opacity(0.3), lineWidth: 1) }
                 }
             }
             .clipShape(shape)
+            .background { if !needsAction, !isGhost { shape.fill(color.opacity(0.5)).blur(radius: 4).offset(y: 2) } }
             .opacity(event.myResponse == .declined ? 0.45 : 1)
             .contentShape(shape)
     }

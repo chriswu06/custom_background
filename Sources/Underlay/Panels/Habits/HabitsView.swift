@@ -106,7 +106,7 @@ private struct HabitRow: View {
             if isOpen { HabitHistory(habit: habit, model: model).padding(.top, 6).padding(.bottom, 14) }
         }
         .padding(.horizontal, HabitColumns.padding)
-        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 12))
+        .glassCard(12)
         .contentShape(.rect)
         .contextMenu {
             Button(isOpen ? "Hide History" : "Show History", action: toggleHistory)

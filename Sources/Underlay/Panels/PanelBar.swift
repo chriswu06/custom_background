@@ -30,7 +30,7 @@ struct PanelHeader<Controls: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.title3.weight(.semibold)).lineLimit(1)
+            Text(title).font(.system(size: 20, weight: .bold, design: .rounded)).lineLimit(1)
             Spacer()
             controls.opacity(overlay.isInteractive ? 1 : 0)
         }
@@ -90,11 +90,10 @@ struct PanelBar: View {
                 .help("Tab wheel")
                 .accessibilityLabel("Tab wheel")
                 HStack(spacing: 0) {
-                    ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), favorites: favorites, select: select) }
+                    ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), palette: overlay.palette, favorites: favorites, select: select) }
                     if !overlay.row.more.isEmpty { MoreTabs(ids: overlay.row.more, badge: badge, select: select) }
                 }
-                .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.07)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)))
+                .background(TabGlass())
             }
             NoticeBell(feed: notices, overlay: overlay)
             Button(action: openSettings) {
@@ -148,6 +147,7 @@ private struct PanelTab: View {
     let id: PanelID
     let isSelected: Bool
     let badge: TabBadge
+    let palette: GlassPalette
     let favorites: TabFavorites
     let select: (PanelID) -> Void
     @State private var isPointedAt = false
@@ -155,11 +155,22 @@ private struct PanelTab: View {
     var body: some View {
         Button { select(id) } label: {
             Image(systemName: id.symbolName)
-                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.75)))
+                .fontWeight(isSelected ? .semibold : .medium)
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.78)))
+                .shadow(color: isSelected ? .black.opacity(0.25) : .clear, radius: 1, y: 0.5)
                 .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
-                .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.12 : 0)))
-                    .padding(2))
+                .background {
+                    let pill = RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    if isSelected {
+                        // In the light of the glass.
+                        pill.fill(palette.gradient)
+                            .overlay(pill.strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                            .shadow(color: palette.colors[1].opacity(0.55), radius: 5, y: 1)
+                            .padding(2)
+                    } else {
+                        pill.fill(.primary.opacity(isPointedAt ? 0.12 : 0)).padding(2)
+                    }
+                }
                 .overlay(alignment: .topTrailing) { if let text = badge.text { BadgeLabel(text: text).allowsHitTesting(false) } }
                 .contentShape(Rectangle())
         }
@@ -199,4 +210,17 @@ struct WindowDragHandle: NSViewRepresentable {
 
     func makeNSView(context: Context) -> HandleView { HandleView() }
     func updateNSView(_ view: HandleView, context: Context) {}
+}
+
+/// The bar of tabs: a strip of clearer glass, lit from above.
+private struct TabGlass: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous), isDark = scheme == .dark
+        shape.fill(isDark ? AnyShapeStyle(.white.opacity(0.08)) : AnyShapeStyle(.white.opacity(0.5)))
+            .overlay(shape.strokeBorder(LinearGradient(colors: isDark ? [.white.opacity(0.3), .white.opacity(0.08)] : [.white, .black.opacity(0.1)],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: .black.opacity(isDark ? 0.25 : 0.08), radius: 4, y: 1)
+    }
 }
