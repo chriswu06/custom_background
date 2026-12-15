@@ -3,7 +3,7 @@
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
 widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes, Spotify
 and the calculator were added later the same day.** **Clay as an assistant, a first launch with Clay and an add-on marketplace were added
-to the plans 2026-12-15, not yet approved in detail.** Request: `2026-12-12-underlay-additions-request.md`.
+to the plans 2026-12-15, not yet approved in detail; later that day Free and Pro was decided and a scalability review added.** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
@@ -937,10 +937,20 @@ circle with Clay's face that is always within reach, and by a keyboard shortcut.
   Terminal and Claude tabs are for that.
 - **What it sees:** only what is asked, plus which tab is on screen. No screen reading and no message content unless the question needs it,
   and then only the thread it needs. Nothing is kept beyond the card's short history.
-- **Where the thinking happens:** today's Claude tab uses the user's own `claude` command, because Anthropic's terms do not let an app offer its
-  own Claude.ai login (see the first table). The agent starts the same way, with Underlay's actions given to it as a local MCP server. Without
-  Claude Code, Clay says how to get it. **Open:** what someone without Claude Code gets after the public release: their own API key, or a
-  service Underlay runs and pays for, which would make the agent a Pro feature.
+- **Where the thinking happens** (decided 2026-12-15): two steps, and never a server of Underlay's.
+  - **Simple choices on the Mac,** with Apple's on-device model (the Foundation Models framework of macOS 26): which of Underlay's actions a
+    request means, filling in its parts ("lunch with Sam Friday at noon" into an event), short answers about what is on screen. Free of cost,
+    works offline, and nothing leaves the Mac. On a Mac without Apple Intelligence, everything goes to the second step.
+  - **Harder ones with Claude, on the user's own key:** anything the on-device model is unsure of or can't do (several steps, writing, a
+    question about the world). **Claude Haiku 5.5** (`claude-haiku-5-5`) by default, **Claude Sonnet 5.5** (`claude-sonnet-5-5`) for hard ones:
+    planning several actions, a long text, or when Haiku's answer asks for a step it can't take. The user pastes their own Anthropic API key in
+    Settings; it is kept in the Keychain and sent only to `api.anthropic.com`. **No key of the developer's ever ships in the app** or in its
+    repository (`scripts/security-check.sh` already looks for `sk-ant-` keys). Without a key, Clay does only what runs on the Mac and says so.
+  - The card says which step answered, with a small Mac or Claude mark, and Settings can keep everything on the Mac.
+  - Underlay's actions are tools in both steps; the rules of "What it can do" hold for both.
+  - This is separate from the Claude tab, which keeps using the user's own `claude` command and Claude Duet's web page (checked 2026-12-15:
+    it has no API key of its own and calls no API itself).
+- **Pro** (decided 2026-12-15): the agent is part of Pro, which comes after the launch (see Free and Pro). Until then it is not offered.
 - **Clay's moods:** the rig's poses show the state: listening while the card is open, thinking while the answer comes, a nod when an action is
   done, a raised paw when it waits for a click. With Reduce Motion they are stills. VoiceOver reads the card, not the poses.
 
@@ -1019,12 +1029,62 @@ Asked for 2026-12-15; it was not in the plans before. Plan only. What the user d
   sign-ins, tokens or anything written in a tab. Installing one shows it first, and the old layout is kept for one-click undo.
 - **Pro tabs in a layout:** for a free user, each Pro tab is a locked tile in its place, with the tab's name, a short preview of it (pictures or a
   few seconds of it moving) and "Unlock with Pro". The rest of the layout applies as usual.
-- **Needs first:** signing and notarization, the first public release, author accounts and a server for listing, review and downloads. The free
-  and Pro split is not defined in the plans yet; it has to be decided before locked tiles can be built. **Open:** whether add-ons can be sold,
+- **Needs first:** signing and notarization, the first public release, author accounts and a server for listing, review and downloads, and
+  Pro (see Free and Pro) before locked tiles. **Open:** whether add-ons can be sold,
   and the share for authors.
 
 *Considered and not chosen:* tabs as native plugins loaded into the app. They would be faster, but macOS cannot limit what code loaded into
 Underlay reaches, so they would get all of its permissions.
+
+## Free and Pro
+
+Decided 2026-12-15.
+
+- **Launch: fully free.** Every tab and every feature of the first public release is free, with no account and no time limit.
+- **Pro, later: a one-time purchase,** not a subscription. It is led by **Clay's seasonal outfits** (the spring coat and sprout, summer hat,
+  fall coat and beanie, winter coat, scarf and beanie, and more over time) and includes **the agent** (see Clay, the assistant).
+- **Proposed †:** the four outfits Clay wears at launch stay free, as nothing free at launch is taken away; Pro adds new outfits (holidays,
+  weather, the user's own colors) and the agent. **Open:** whether instead the seasonal outfits move to Pro once it exists.
+- **Costs stay with the user:** the agent's harder steps use the user's own Claude key, so Pro pays for no server time; its price pays for
+  the outfits, the agent's work on the Mac and the app.
+- **Proposed †:** the purchase is checked on the Mac with a signed license file, which works offline; a small server only issues and restores
+  licenses (see Scalability review). Locked Pro tiles in shared layouts (see the marketplace) show what Pro adds. A Pro outfit seen in a
+  shared layout or the first-launch tour is shown, not hidden, with "Part of Pro".
+- **Open:** the price; whether the Mac App Store is a second way to buy it (Apple's purchase there, a license file outside it).
+
+## Scalability review (after the first few releases)
+
+Asked for 2026-12-15. Plan only: a review, written up with what it finds and what to change, before the marketplace and Pro are built.
+Scheduled after the first few public releases, so that it rests on real use and not on guesses.
+
+**Code**
+
+- **Adding tabs:** how much a new tab costs today (the panel interface, its settings, permissions, shortcuts, notifications, tests, the
+  security check) and what a template or checklist would save. Whether `PanelHost` and the settings window grow with each tab or stay flat;
+  start-up time and memory with every tab on, and with tabs that are off costing nothing.
+- **Add-ons from other people:** whether the panel interface can be the one tabs by others use, in their own process, with the list of what
+  they reach (see the marketplace). What must never be public: anything with Underlay's permissions. Versioning the interface so that an
+  add-on keeps working across releases.
+- **Linux and Windows without a rewrite:** what is shared already (`UnderlayCore` has no AppKit) and what is Mac-only (the window and modes,
+  Messages, Calls, Controls, Spotify's scripting, Apple's on-device model). Options to weigh: Swift on Linux and Windows for the core with a
+  native shell on each; or the core as a library behind a cross-platform shell. Which tabs make sense there at all. The goal is one core and
+  thin shells, not a second app.
+
+**Servers**
+
+- **Update feed:** today Sparkle's appcast on GitHub Releases. Whether it holds with many users and several platforms, and staged rollouts.
+- **Marketplace:** listing, review, signing and downloads; a CDN for the files; what happens to installed add-ons if the server is down (they
+  keep working).
+- **Pro licenses:** issuing and restoring only; checking stays on the Mac, so Underlay never needs the server to start.
+- **Any Claude service:** none. Claude runs on each user's own key, sent from their Mac to Anthropic. The review confirms that nothing has
+  crept in that routes Claude through a server of Underlay's.
+
+**Costs**
+
+- What each server costs per user per month at 1,000, 10,000 and 100,000 users, and which costs grow with use (downloads) or not (licenses).
+- Claude costs nothing to Underlay, as it stays on each user's own key; the on-device model costs nothing to anyone. The review checks that
+  this still holds, and what a user typically spends on their own key with Haiku 5.5 and Sonnet 5.5.
+- Google's verification for the calendar sign-in, Apple's Developer ID and notarization as fixed yearly costs.
 
 ## Approaches considered
 
@@ -1059,4 +1119,6 @@ Each part gets its own task plan when it starts, and works on its own when it en
 11. **Clay, the assistant,** once his rig works in the app. Underlay's actions as tools first, then the card, then the circle and Clay in Front.
 12. **First launch with Clay,** together with the landing page and before the first public release, after the assistant so the tour can end on it.
 13. **Add-on marketplace,** after the first public release: themes and layouts first, as they are data only; tabs by others last, once review
-    is in place. Locked Pro tiles wait for the free and Pro split.
+    is in place. Locked Pro tiles come with Pro.
+14. **Scalability review,** after the first few releases and before the marketplace and Pro are built.
+15. **Pro,** a one-time purchase: Clay's seasonal outfits and the agent (11), with a license server that only issues and restores.
