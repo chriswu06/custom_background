@@ -103,7 +103,7 @@ happens in Messages itself, so it also holds on your iPhone, and Underlay then g
 Windows that a page opens, such as a sign-in or a message, lie over the page inside the tab, with Close at the top; Back closes them too. Adding or switching a Google account in Gmail or Drive ends in the tab itself.
 Settings → Panels signs out and deletes their data. Maps is Waze.
 
-**Browser.** ⌘L goes to the address field, which also searches, with Brave Search unless you choose Google or DuckDuckGo in Settings.
+**Browser.** ⌘L goes to the address field, which also searches, with Brave Search unless you choose Google or DuckDuckGo in Settings. To see two pages side by side, right-click a tab and choose Show Beside Current Tab, or click the split button beside + for a new page on the right. The side you last clicked is the one the address field acts on; drag the line between them to resize.
 
 **GitHub.** "Overview" lists reviews, your pull requests, builds and issues. "GitHub" is the whole website, with its own sign-in. A click in the overview opens the page there.
 
@@ -165,7 +165,7 @@ In a panel:
 | Journal | ⌘F finds, ⌘G next, ⇧⌘G the one before |
 | Apps, Files | Letters search, ↑ ↓, Return opens |
 | Messages | ↑ ↓ conversations, Return sends, ⇧Return new line |
-| Browser | ⌘L address, ⌘T new tab, ⌘W close tab, ⌘⇧T reopen it, ⌘1–⌘9 and ⌃Tab choose a tab |
+| Browser | ⌘L address, ⌘T new tab, ⌘W close tab (or the active side of two), ⌘⇧T reopen it, ⌘1–⌘9 and ⌃Tab choose a tab (two side by side count as one) |
 | News | ⌘[ or Esc back to the headlines |
 | Focus | Space starts and pauses |
 | Habits | 1 to 8 tick a habit for today |

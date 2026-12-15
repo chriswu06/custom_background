@@ -266,12 +266,21 @@ Asked for 2026-12-13: a tab with back, forward and an address bar. What is marke
   menu. ⌘W closes the chosen tab and chooses its right neighbor, or else its left one; ⌘⇧T reopens the last closed one at its address
   (the last 20 are kept, without their history); ⌘1 to ⌘8 choose by place and ⌘9 the last; ⌃Tab and ⌃⇧Tab go round. A link from another tab
   of Underlay opens in a tab of its own. Translucent shows the chosen tab's page, as before.
+- **Side by side** (asked for 2026-12-15: "two pages can show next to each other in a split view"; design in
+  `2026-12-15-browser-split-view-design.md`): two tabs share the page area. **Show Beside Current Tab** in a tab's right-click menu pairs it
+  with the chosen tab, on its right; the split button beside + and **Open New Tab Beside** open an empty page on the right, with the keyboard
+  in the address field. A pair is one chip on the strip. The side last clicked is active, with a faint outline: the address field, the
+  buttons and ⌘W act on it. The divider drags, keeping each side at least 320 pt, and a double-click makes it half and half; narrower than
+  that, only the active side shows. Closing one side leaves the other as a normal tab; **Separate Tabs** splits the pair. ⌘1–⌘9 and ⌃Tab
+  count a pair as one place. New tabs go after the pair. Translucent shows both pages. Two pages per pair, no split inside a split. Keep
+  Tabs saves the pairs and the divider's place.
 - **Keep tabs when Underlay quits** (Settings → Panels → Browser; asked 2026-12-15, "Keep my tabs", so on unless turned off): the open tabs'
   addresses (web ones only, at most 100) and titles, and which was chosen, in Underlay's settings, written at each change. No history and no
   closed tabs. At the next start they come back without loading; the chosen one loads when the tab is shown, any other when it is chosen.
   Quitting or turning the panel off closes the pages and keeps the tabs. Turning the setting off forgets them, and so does Delete Cookies
   and Data. The privacy notes in Settings say so.
-- **The address field** takes an address, or words to search with Google, DuckDuckGo or Bing †. What is typed is only sent with Return, so
+- **The address field** takes an address, or words to search with Brave Search (the default since 2026-12-15), Google or DuckDuckGo, chosen
+  in Settings → Panels → Browser. What is typed is only sent with Return, so
   there are no suggestions. Pasted commands such as `javascript:` are searched for and never run.
 - **Only secure connections †:** plain `http` addresses are opened with `https`, except on this Mac (`localhost`). A form that would be sent
   over a connection that isn't secure is not sent.
