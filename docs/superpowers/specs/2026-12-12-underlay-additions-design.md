@@ -1120,8 +1120,9 @@ Scheduled after the first few public releases, so that it rests on real use and 
 
 ## Clay game: Mold (after launch)
 
-Asked for 2026-12-15; the backend, the concept, the modes, friends, profile, results screen, 3D, scoring, ages and the first shapes were
-decided later that day. Plan only; nothing is built. What the user decided comes first; what is marked † is proposed and not yet approved.
+Asked for 2026-12-15; the backend, the concept, the modes, friends, profile, results screens, 3D, scoring, ages, the shapes, the Clay
+achievement and the 3D assets were decided later that day. Plan only; nothing is built. What the user decided comes first; what is
+marked † is proposed and not yet approved.
 
 **Decided**
 
@@ -1130,25 +1131,40 @@ decided later that day. Plan only; nothing is built. What the user decided comes
   score is how closely the clay matches the shape.
 - **In 3D:** one lump of clay on a turntable that the player can spin. The background is **Clay's bedroom**, and objects from his room
   double as shapes.
-- **Scoring, the same in every mode, out of 100:**
+  - **Spin:** drag on the background or the turntable's rim, two fingers turning on a trackpad, or ← and →. While a round runs, the board
+    takes ← and → as a text field does, so they don't switch tabs.
+  - **The shapes are things in his room:** the mug and the teapot on the desk, the rubber duck by the bath, the bell, the snowman and the
+    star on the windowsill in winter, a donut on a plate. Later shapes come with new objects in the room, and seasonal ones with the
+    decorations.
+  - **"Clay himself"** is a small clay figure of Clay on a shelf; its target is a simple 3D model of his shape, made for Mold, not his
+    2D rig.
+- **3D assets:** the simple shapes (ball, cube, donut and the like) are **generated in code**; the bedroom, the harder shapes and Clay are
+  **modeled in Blender** by Chris or a hired artist.
+- **Scoring, the same in every mode, out of 100,** shown as the accuracy in percent:
   - **Shape match, 70 points:** how much of the target's volume the clay fills, minus the clay outside it.
   - **Outline match, 30 points:** how well the clay's silhouette matches the target's from the front, the side and the top.
   - **Time left breaks ties only;** it never adds to the score.
-- **The first shapes,** each Daily going from easy to hard across its five:
+  - **70 and 30 are a starting value, not fixed.** After each round the player is asked **"Did this score feel right?"** with a thumbs up
+    or down. **Every few weeks new weights are fitted from that feedback, offline,** and everyone switches to them together **at the start
+    of a new season,** so that scores within a season stay comparable. **No live machine-learning model.**
+- **The shape library:** the Daily picks its five from the library automatically, and new shapes are added in batches. **About 50 shapes
+  before launch.** The first ones:
   - **Easy:** ball, cube, donut, mug, heart.
   - **Medium:** apple, mushroom, snowman, star, bell.
   - **Hard:** cat, rubber duck, teapot, Clay himself.
+- **The Clay achievement:** a score over 90% on the Clay shape unlocks a **special Clay outfit**, and a **star on the Mold home page** goes
+  from an empty outline to filled yellow.
 - **Modes:**
   - **Daily:** released at midnight in each player's own time zone. Everyone gets the same five shapes for that date, 60 seconds per shape,
-    and compares scores.
+    and compares scores. The five are **two easy, two medium and one hard,** in that order.
     - The shapes belong to the date, not to the hour: someone in Tokyo and someone in New York sculpt the same five on the same date, hours
       apart.
     - **One scored attempt per account per date,** whatever the time zone, so changing the Mac's time zone can bring the shapes a few hours
       early but never gives a second try. Then practice on the same shapes, unscored.
   - **1v1:** two players sculpt the same shape side by side, best of five, 60 seconds per shape.
   - **Multiplayer:** 2 to 8 players sculpt the same shape, 60 seconds per shape, ranked after each round. **Five rounds;** each round's
-    place earns points, and after the fifth the points decide the final places. Each player sees the others' lumps small, updated about
-    once a second.
+    place earns points, **n for first place, n − 1 for second, down to 1 for last,** where n is the number of players; after the fifth the
+    points decide the final places. Each player sees the others' lumps small, updated about once a second.
   - **Endless:** untimed practice, one shape after another.
   - **Scored modes (Daily, 1v1, Multiplayer) use the basic tools for everyone.** Pro's smoothing tool is available only in Endless.
 - **No account for Daily and Endless.** They work on the Mac alone. A Daily played before signing in still counts if the player signs in
@@ -1157,7 +1173,15 @@ decided later that day. Plan only; nothing is built. What the user decided comes
   - **No minimum age to play Daily and Endless without an account.**
   - **Accounts and the online parts** (friends, 1v1, Multiplayer, leaderboards) need **13 and up in the US** and **16 and up in the EU and
     the UK, or the country's lower GDPR age where it differs.** It is checked with a **birthdate at sign-up.**
-  - **Needs a legal check before launch.**
+  - **The check:** at sign-up, the birthdate, and the country, filled in from the Mac's region and changeable. The age needed comes from a
+    table in the app and on Supabase: 13 in the US; 16 in the EU unless the country set a lower age under GDPR (between 13 and 15 in
+    several of them); 13 in the UK, whose UK GDPR age is 13, which "the lower age where it differs" gives.
+  - **Only whether the player is old enough is kept, and the year of birth,** so that they can join when they are; not the full birthdate.
+  - **Too young:** no account, a friendly note that Daily and Endless are there without one, and the Mac doesn't offer sign-up again for a
+    day, so a second birthdate isn't simply tried at once.
+  - **Players under 18 start on "friend code only"** for who can add them.
+  - **Needs a legal check before launch,** which confirms the age table and covers the US children's privacy law (COPPA), GDPR's rule for
+    children's consent and the UK's Children's Code, and whether online features need more for players from 13 to 17.
 - **Friends:** added by username or friend code. A player sees which friends are online, invites them into a 1v1 or a multiplayer match,
   and has a daily leaderboard of friends only.
   - **Online** means the friend's Mold tab is open; otherwise their profile says when they last played.
@@ -1169,8 +1193,11 @@ decided later that day. Plan only; nothing is built. What the user decided comes
 - **A Mold start page in Underlay, as its tab:** Daily, 1v1, Multiplayer, Endless, Friends, Leaderboard.
 - **Game settings:** sound, match invites, notifications, and who can add you or see your scores.
 - **Sign-in with Apple, Google or an emailed link, only for the online parts.**
-- **Results screen:** a big animated FINISH banner, then the places revealed from last to first, each with that player's Clay in his
-  outfit beside their sculpture, the scores counting up, and the winner effects. Time left breaks ties.
+- **Results screens:**
+  - **Solo:** the FINISH banner, then the accuracy in percent.
+  - **Multiplayer:** the FINISH banner, then everyone's accuracy in percent, then the points fly to each player and the standings reorder.
+  - At the end of a match, the places are revealed from last to first, each with that player's Clay in his outfit beside their sculpture,
+    the scores counting up, and the winner effects. Time left breaks ties.
   - **Original art only:** inspired by the finish screens of kart-racing games, with nothing copied.
   - **With Reduce Motion** the banner and the places appear at once, still, and the scores show their final numbers.
 - **Leaderboards, and effects for winners.**
@@ -1195,15 +1222,6 @@ decided later that day. Plan only; nothing is built. What the user decided comes
   client is then a thin shell, in line with "Linux and Windows without a rewrite" in the scalability review.
 - **Accounts:** through Supabase Auth with Apple, Google or an emailed link; never Underlay's Google sign-in. Nothing from Underlay's tabs
   (calendar, messages, notes, clipboard) ever goes to Supabase. Deleting the account deletes the player's rows.
-- **The age check:**
-  - At sign-up: the birthdate, and the country, filled in from the Mac's region and changeable. The age needed comes from a table in the
-    app and on Supabase: 13 in the US; 16 in the EU unless the country set a lower age under GDPR (between 13 and 15 in several of them);
-    13 in the UK, whose UK GDPR age is 13, which "the lower age where it differs" gives. The legal check confirms the table.
-  - Only whether the player is old enough is kept, and the year of birth, so that they can join when they are; not the full birthdate.
-  - Too young: no account, a friendly note that Daily and Endless are there without one, and the Mac doesn't offer sign-up again for a
-    day, so a second birthdate isn't simply tried at once.
-  - The legal check also covers the US children's privacy law (COPPA), GDPR's rule for children's consent and the UK's Children's Code,
-    and whether online features need more for players from 13 to 17 (for example friends' requests only by code, as below).
 - **Profile:** shows Clay in his outfit and clay color, wins in 1v1 and Multiplayer, the current and longest daily streak, the best Daily
   total, the best score on a single shape, and the shelf for Pro players. What others see follows "who can see your scores".
 - **Game settings** (the gear on the start page, also under Settings → Panels → Mold):
@@ -1211,25 +1229,24 @@ decided later that day. Plan only; nothing is built. What the user decided comes
   - **Match invites:** from friends, or from nobody.
   - **Notifications:** a friend's invite, a friend passing your Daily score, a new Daily at midnight. They go through Underlay's notices,
     as a kind of their own in Settings → Notifications, so the bell and Mac alerts work as for the other tabs.
-  - **Who can add you:** everyone, people with your friend code only, or nobody. Players under 18 start on "friend code only".
+  - **Who can add you:** everyone, people with your friend code only, or nobody (under 18: "friend code only" at first, as decided).
   - **Who can see your scores:** everyone, friends, or only you. With "only you", your scores count for nobody else's leaderboard either.
   - **Show me online:** on or off; off, friends never see you online.
 - **Game Center as an extra only:** on Apple systems it may add its achievements and invite friends from it, but every friend, score and
   match lives in Supabase, so Windows players are equal.
-- **Clay's bedroom:**
-  - Drawn for Mold: his bed, a desk, a window with the season outside, shelves. The board, a turntable with the lump, stands on his desk;
-    Clay, in the player's outfit, sits beside it and reacts as the score rises.
-  - The shapes are things in his room: the mug and the teapot on the desk, the rubber duck by the bath, the bell, the snowman and the star
-    on the windowsill in winter, a donut on a plate. The round's target glows faintly in its place in the room, then appears as a
-    see-through ghost on the turntable, the size the clay should reach.
-  - "Clay himself" is a small clay figure of Clay on a shelf; its target is a simple 3D model of his shape, made for Mold, not his
-    2D rig.
-  - Later shapes come with new objects in the room, and seasonal ones with the decorations.
+- **Clay's bedroom:** his bed, a desk, a window with the season outside, shelves. The board, a turntable with the lump, stands on his desk;
+  Clay, in the player's outfit, sits beside it and reacts as the score rises. The round's target glows faintly in its place in the room,
+  then appears as a see-through ghost on the turntable, the size the clay should reach.
+- **3D assets in practice:**
+  - Generated in code: the ball, cube, donut, heart and other shapes made of simple forms, from a few numbers each, so they cost no artist
+    time and come out the same on every system.
+  - From Blender: the bedroom, the harder shapes and Clay, exported as glTF (`.glb`). Whoever models them, the work is original and
+    Underlay owns it or has a written license for it; a hired artist's contract says so.
+  - Each target, whether generated or modeled, is turned into the scoring grid once, when it is added to the library, and that grid is
+    what everyone is scored against; the model is only for drawing.
 - **The round in 3D:**
   - The lump starts as a ball in the middle of the turntable, with the same amount of clay for every shape, set so that every target can
     be filled.
-  - **Spin:** drag on the background or the turntable's rim, two fingers turning on a trackpad, or ← and →. While a round runs, the board
-    takes ← and → as a text field does, so they don't switch tabs.
   - **Push** presses the surface in where it is dragged, **pinch** draws a point out of it (two fingers on a trackpad, or ⌥ and drag),
     **stretch** pulls a whole side longer (⇧ and drag). On Windows and with a mouse, the same with keys held; touch later.
   - Three small views in a corner show the clay's silhouette against the target's from the front, the side and the top, as the outline
@@ -1239,15 +1256,41 @@ decided later that day. Plan only; nothing is built. What the user decided comes
     every system, so that a replay of the same gestures gives the same clay and the same score to the last digit. That lets an Edge
     Function check a result. It is drawn smooth over the grid, so it looks like clay, not cubes.
 - **Scoring in detail:**
-  - On the same grid: *inside* is the clay inside the target, *outside* the clay outside it. Shape match = 70 × (inside − outside) ÷ the
-    target's volume, never below 0. Filling the target exactly gives 70; clay spilling over costs as much as clay missing.
-  - Outline match: for the front, the side and the top, the overlap of the clay's and the target's silhouettes as a share of both
-    together; the three averaged, times 30.
-  - The two added and rounded to a whole number, 0 to 100. A Daily's total is the five added, 0 to 500.
+  - On the same grid: *inside* is the clay inside the target, *outside* the clay outside it. The shape part = (inside − outside) ÷ the
+    target's volume, never below 0. Filling the target exactly gives 1; clay spilling over costs as much as clay missing.
+  - The outline part: for the front, the side and the top, the overlap of the clay's and the target's silhouettes as a share of both
+    together; the three averaged, 0 to 1.
+  - The score = the shape weight × the shape part + the outline weight × the outline part, the weights adding up to 100 (70 and 30 at
+    first), rounded to a whole number. A Daily's total is the five added, 0 to 500.
+  - Each result keeps its two parts and the season's weights, so a score never changes after it is given, and new weights can be tried on
+    every past round.
   - Nothing is moved or scaled for the player: the target stands on the turntable, so placing the clay is part of it.
+- **Feedback and new weights:**
+  - The question comes after each round, small under the accuracy, and can be skipped; one tap answers it. Only signed-in players' answers
+    are sent, with the round's two parts, so nothing goes out from Daily or Endless without an account. Endless answers count too.
+  - Every few weeks a script on Chris's Mac (not in the app or on Supabase) reads the answers and tries weights from 50/50 to 90/10, and
+    picks the pair whose scores best tell thumbs up from thumbs down. A person looks at the result before it is used; if the gain is small,
+    the weights stay.
+  - **Seasons of about six weeks,** the same for the 1v1 rating, start at local midnight with the Daily. New weights are set for the next
+    season ahead of time, and the start page says when scores were rescaled. Leaderboards and best scores are per season; the profile
+    keeps each season's best.
+- **The Clay achievement:**
+  - Counts in every mode, Endless included: it rewards sculpting Clay well, not speed. "Over 90%" means 91 or more. A round in which
+    Pro's smoothing was used doesn't count for it, so it can't be bought.
+  - With an account it is checked like any result (the gestures replayed by an Edge Function) and kept with the profile; without one it is
+    kept on the Mac and its gestures are sent for checking at sign-in, so it carries over.
+  - The special outfit is earned, not bought: free players who earn it wear it too, and others see it in matches with "Earned in Mold".
+    It is the one outfit that only this unlocks.
+  - The star sits beside Clay at the top of the start page; when earned it fills yellow with a short sparkle (still with Reduce Motion),
+    and its help text says how it was earned. Before that, its help text says "Score over 90% on Clay".
+  - Under new weights a score can change meaning, but the achievement, once earned, stays.
+- **Shape library:**
+  - Shapes are data, not code: a name, a difficulty, the object's place in the bedroom, the model, and the scoring grid. New batches come
+    from Supabase Storage, so they need no app update; the app keeps the shapes it has for offline play.
+  - About 50 shapes before launch, roughly a third of each difficulty, and new batches of about ten after.
+  - A new batch can be played in Endless at once, and can come in a Daily from the next season.
 - **Daily:**
-  - Each date's five are **two easy, two medium and one hard,** in that order. They are picked ahead of time so that no shape comes two
-    days running and the same five never repeat; with the first fourteen shapes repeats are otherwise unavoidable, and new shapes widen it.
+  - Each date's five are picked by `pg_cron` ahead of time so that no shape comes back within a week and the same five never repeat.
   - As time zones span about 26 hours, a date is open somewhere for up to about 50 hours, so its shapes reach clients a day ahead, sealed:
     a client opens them at local midnight. The Edge Function accepts a result for a date only while that date is open somewhere on Earth.
   - The client sends its gestures, not just a score, to an Edge Function, which replays them with the shared rules and writes the result
@@ -1279,11 +1322,16 @@ decided later that day. Plan only; nothing is built. What the user decided comes
     shows one as a notice with Join and Decline.
 - **Leaderboards:**
   - Daily, for each date: everyone and friends only, by total score with time left for ties. Friends only is shown first.
-  - 1v1: a rating (Glicko-2) with seasons that reset it softly every few months. Multiplayer: wins and average place per season.
+  - 1v1: a rating (Glicko-2), reset softly each season. Multiplayer: wins and average place per season.
   - Players whose scores are "only you" are left out of every board but their own.
 - **Results screen, more:**
-  - After every 1v1 and Multiplayer match, and after the Daily's fifth shape. The FINISH banner sweeps in with a short sound; each
-    sculpture turns slowly beside its Clay. In the Daily, the place is among friends so far, and then among everyone.
+  - Solo is the Daily and Endless: after each shape, FINISH and its accuracy; after the Daily's fifth, also the total and the place among
+    friends so far, and then among everyone.
+  - 1v1 uses the Multiplayer screen, with a round won flying to the winner instead of points.
+  - Multiplayer after each round: FINISH, then everyone's accuracy counting up beside their Clay and sculpture, then each player's points
+    fly from their accuracy to their name in the standings, which slide into their new order. Equal points place higher with more time
+    left in all; after the fifth round the final places follow, last to first.
+  - The FINISH banner sweeps in with a short sound; each sculpture turns slowly beside its Clay.
   - Original art means: the banner, its lettering, the podium, the sounds and the motion are made for Mold. The finish screens of
     kart-racing games are the inspiration for how it feels (the banner, places revealed one by one, the count-up); no character, logo,
     font, sound, layout or other asset of any game is copied or imitated closely.
@@ -1307,8 +1355,9 @@ decided later that day. Plan only; nothing is built. What the user decided comes
     rule: scored modes use the basic tools for everyone, so no advantage can be bought.
 - **Supabase:**
   - **Tables** in its Postgres, roughly: players (beside Supabase Auth's own users) with username, friend code, settings, year of birth and
-    whether they are old enough; friendships, requests and blocks; invites; shapes; daily dates and their five shapes; daily results;
-    matches with their players, rounds and gestures; ratings; outfits and clay colors worn; shelf sculptures; licenses checked; reports.
+    whether they are old enough; friendships, requests and blocks; invites; shapes; seasons and their weights; daily dates and their five
+    shapes; daily results; matches with their players, rounds and gestures; each result's two parts; score feedback; ratings; outfits and
+    clay colors worn, and achievements; shelf sculptures; licenses checked; reports.
     Every table has row level security: a player reads what is theirs, their friends' and the leaderboards, as far as each player's
     settings allow, and writes only their profile, settings, friend requests and invites.
   - **Edge Functions** for what must be trusted: the age check at sign-up, checking a Daily result or a round, matchmaking and rooms,
@@ -1333,12 +1382,13 @@ decided later that day. Plan only; nothing is built. What the user decided comes
   - Pro licenses (see Free and Pro) can be issued and restored by an Edge Function in the same project, or stay apart so the game never
     touches them.
 - **Privacy:** the game settings say what Supabase keeps (username, year of birth and whether old enough, friend list, scores, matches,
-  outfit and clay color, shelf sculptures, the time zone's offset for the Daily) and that nothing else from Underlay goes there. Daily and
+  outfit and clay color, achievements, shelf sculptures, answers to "Did this score feel right?", the time zone's offset for the Daily)
+  and that nothing else from Underlay goes there. Daily and
   Endless without an account send nothing at all.
 
 **Open**
 
-- The points for each place in Multiplayer.
+- How the special Clay outfit looks.
 - How the 3D clay is drawn on each system, and the grid's size, once a replay's time in an Edge Function is measured.
 - The Supabase region. How the Edge Functions (TypeScript on Deno) run the shared rules: the Swift rules compiled to WebAssembly, or the
   rules written a second time in TypeScript with tests that both give the same results.
@@ -1348,7 +1398,7 @@ decided later that day. Plan only; nothing is built. What the user decided comes
 - Windows, web or phone first after the Mac.
 
 **Needs first:** the first public release, Clay's rig working in the app, Pro and its licenses (for Pro outfits, the shelf, colors and
-tools in the game), the 3D models of the first fourteen shapes and the bedroom, and the legal check of the ages.
+tools in the game), about 50 shapes with their models and the bedroom, and the legal check of the ages.
 
 ## Approaches considered
 
@@ -1388,7 +1438,7 @@ Each part gets its own task plan when it starts, and works on its own when it en
 15. **Pro,** a one-time purchase: new outfits for Clay (the four launch outfits stay free) and the agent (11), with a license server that
     only issues and restores.
 16. **Clay game, Mold,** after Pro, so Pro outfits can show in it: the 3D clay, its gestures and the score as shared code that gives the
-    same result on every system, with Clay's bedroom, the first fourteen shapes, and Endless and the Daily offline first, as they need no
-    account; then Supabase with accounts and the age check (after the legal check), the profile, the game settings and the Daily
-    leaderboards; then friends and invites; then 1v1, then Multiplayer, with the results screen; then
-    outfits, clay colors, smoothing, the shelf and winner effects; then a client for Windows.
+    same result on every system, with Clay's bedroom, the shapes made in code and then the modeled ones, and Endless and the Daily offline
+    first, as they need no account; then Supabase with accounts and the age check (after the legal check), the profile, the game
+    settings, the Daily leaderboards and the score feedback; then friends and invites; then 1v1, then Multiplayer, with the results
+    screens; then the Clay achievement, outfits, clay colors, smoothing, the shelf and winner effects; then a client for Windows.
