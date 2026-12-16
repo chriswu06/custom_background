@@ -16,6 +16,10 @@ final class PanelHost {
     /// The panels made so far.
     private var panels: [PanelID: any PanelContent] = [:]
     private let bar: NSHostingView<PanelBar>
+    /// The small row of tab icons of the slide-out panel, in place of the bar.
+    private let slideBar: NSHostingView<SlideBar>
+    /// The window is the slide-out panel at the right edge of the screen.
+    private(set) var isSliding = false
     private let barWidth: NSLayoutConstraint
     /// Behind the bar, over the panels.
     private let decoration: DecorationView
@@ -59,6 +63,11 @@ final class PanelHost {
         bar.sizingOptions = []
         bar.isHidden = true
         bar.translatesAutoresizingMaskIntoConstraints = false
+        var selectInSlide: (PanelID) -> Void = { _ in }
+        slideBar = NSHostingView(rootView: SlideBar(overlay: context.overlay, notices: notices, select: { selectInSlide($0) }))
+        slideBar.sizingOptions = []
+        slideBar.isHidden = true
+        slideBar.translatesAutoresizingMaskIntoConstraints = false
         barWidth = bar.widthAnchor.constraint(equalToConstant: 0)
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
         decoration = DecorationView(choice: settings.decorations)
@@ -72,7 +81,7 @@ final class PanelHost {
             back.isHidden = true
         }
         falling.alphaValue = 0.4
-        [backdrop, falling, decoration, floor, clay, bar, edge].forEach(view.addSubview)
+        [backdrop, falling, decoration, floor, clay, bar, slideBar, edge].forEach(view.addSubview)
         // Over everything, panels included: they are added below the decoration.
         let callCard = NSHostingView(rootView: CallAlertCard(watch: .shared, overlay: context.overlay))
         CallAlertWatch.shared.onOpen = { [context] in context.show(.calls) }
@@ -109,6 +118,10 @@ final class PanelHost {
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bar.heightAnchor.constraint(equalToConstant: PanelMetrics.headerHeight),
             barWidth,
+            slideBar.topAnchor.constraint(equalTo: view.topAnchor),
+            slideBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            slideBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            slideBar.heightAnchor.constraint(equalToConstant: SlideBar.height),
             decoration.topAnchor.constraint(equalTo: view.topAnchor),
             decoration.heightAnchor.constraint(equalToConstant: DecorationView.height),
             decoration.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.cornerRoom),
@@ -126,6 +139,7 @@ final class PanelHost {
         updateState()
         follow()
         stack.onResize = { [weak self] in self?.updateRow() }
+        selectInSlide = { [weak self] in self?.showSlide($0) }
     }
 
     /// What the button beside the panel icons does.
@@ -139,6 +153,7 @@ final class PanelHost {
     /// Front: the panel with its icons. Nothing has the keyboard yet.
     func showFront(_ id: PanelID?) {
         let id = list.resolve(id)
+        endSlide()
         show(id)
         bar.isHidden = false
         updateDecoration()
@@ -149,12 +164,37 @@ final class PanelHost {
 
     /// The other modes: the calendar, or a calm tab if the user wants that. `isVisible` is false when nothing is on screen.
     func showBackground(isVisible: Bool) {
+        endSlide()
         beginVisit(nil)
         closePopovers()
         show(isVisible ? list.background(after: settings.lastPanel, shows: settings.backgroundShows) : .calendar)
         bar.isHidden = true
         isBackgroundVisible = isVisible
         updateDecoration()
+    }
+
+    /// The slide-out panel: this tab, the last one used there, or Claude at first, with the small row of icons over it. A tab
+    /// that is for writing gets the keyboard.
+    func showSlide(_ id: PanelID? = nil) {
+        let id = list.resolve(id ?? settings.slidePanel)
+        isSliding = true
+        show(id)
+        bar.isHidden = true
+        slideBar.isHidden = false
+        isBackgroundVisible = true
+        updateRow()
+        updateDecoration()
+        settings.slidePanel = id
+        beginVisit(id)
+        view.window?.makeFirstResponder(nil)
+        if let panel = panels[id], panel.isForWriting, panel.takesLetters { Task { _ = await focusField(of: panel) } }
+    }
+
+    private func endSlide() {
+        guard isSliding else { return }
+        isSliding = false
+        slideBar.isHidden = true
+        updateRow()
     }
 
     /// The tab on screen in Front, until it counts as used. Passing by another one on the way doesn't.
@@ -237,10 +277,10 @@ final class PanelHost {
         let isFront = !bar.isHidden
         barTop.constant = strip
         for (content, top) in tops {
-            // What isn't on screen keeps its size meanwhile.
+            // What isn't on screen keeps its size meanwhile. The slide-out panel has its row of icons above, and no scenery.
             let hasRoom = isFront || content !== contentView(state.panel)
-            top.constant = hasRoom ? strip : 0
-            bottoms[content]?.constant = hasRoom ? -floorHeight : 0
+            top.constant = isSliding ? SlideBar.height : hasRoom ? strip : 0
+            bottoms[content]?.constant = isSliding ? 0 : hasRoom ? -floorHeight : 0
         }
         decoration.isShown = isFront && strip > 0
         floor.isShown = isFront
@@ -248,14 +288,14 @@ final class PanelHost {
         let palette = wallpaperPalette ?? GlassPalette.of(decoration.choice.current ?? Decorations.date.current ?? .winter)
         if state.palette != palette { state.palette = palette }
         backdrop.palette = palette
-        backdrop.bandHeight = strip + PanelMetrics.headerHeight
-        backdrop.isHidden = !isFront
+        backdrop.bandHeight = isSliding ? SlideBar.height + PanelMetrics.headerHeight : strip + PanelMetrics.headerHeight
+        backdrop.isHidden = !isFront && !isSliding
         edge.isHidden = !isFront
         falling.season = isFront && !DecorationView.isStill ? decoration.choice.current : nil
 
         showRim?(isFront ? decoration.choice.current : nil)
         clay.lights = palette.lights
-        clay.place = isFront ? .front : isBackgroundVisible ? .desktop : nil
+        clay.place = isSliding ? nil : isFront ? .front : isBackgroundVisible ? .desktop : nil
     }
 
     // MARK: Notices
@@ -315,7 +355,8 @@ final class PanelHost {
         let row = list.row(slots: Int((view.bounds.width - others) / PanelMetrics.iconWidth), current: state.panel)
         if state.row != row { state.row = row }
         let icons = list.ids.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
-        let width = CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
+        // The slide-out panel's headers have the whole width: its icons are in a row of their own.
+        let width = isSliding ? 0 : CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
         guard width != state.barWidth else { return }
         state.barWidth = width
         decoration.standWidth = state.barWidth - Self.cornerRoom

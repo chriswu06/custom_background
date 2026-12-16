@@ -26,7 +26,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
     let host: PanelHost
 
     var visibility: OverlayVisibility = .invisible {
-        didSet { applyVisibility(from: oldValue) }
+        didSet {
+            // Any change of mode ends the slide-out panel at once.
+            endSlide()
+            applyVisibility(from: oldValue)
+        }
     }
 
     init(settings: AppSettings, notices: NoticeCenter, isDemo: Bool, openSettings: @escaping (SettingsModel.Page, PanelID?) -> Void,
@@ -97,8 +101,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host.showRim = { [weak frame] in frame?.season = $0 }
         panel.delegate = self
         panel.onCancel = { [weak self] in
-            guard let self, visibility == .front, !host.handleCancel() else { return }
-            visibility = .translucent
+            guard let self, visibility == .front || isSliding, !host.handleCancel() else { return }
+            if isSliding { slideAway() } else { visibility = .translucent }
         }
         _ = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             MainActor.assumeIsolated { self?.handleKey(event) ?? false } ? nil : event
@@ -118,6 +122,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reloadDecoration() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+            MainActor.assumeIsolated { self?.otherAppActivated(pid) }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -144,6 +153,119 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) { if isBelow { panel.level = .floating } }
+
+    // MARK: Slide-out panel
+
+    /// The slide-out panel is on screen, or on its way in or out.
+    private(set) var isSliding = false
+    /// On its way out, where the shortcut brings it back.
+    private var isLeaving = false
+    /// While it is shown: a click that goes to another app.
+    private var outsideClicks: Any?
+    /// Counts the slides, so that one that ended early doesn't finish after the next began.
+    private var slideCount = 0
+
+    /// The shortcut of the slide-out panel. In Front it leaves Front; on a half of the screen it gives Underlay's half the keyboard.
+    func toggleSlide() {
+        if visibility == .front {
+            if isHalf { comeBack() } else { visibility = .translucent }
+        } else if isSliding, !isLeaving {
+            slideAway()
+        } else {
+            slideIn()
+        }
+    }
+
+    /// From the right edge of the screen with the pointer, over any app, also one in full screen. Like the tab wheel, it takes the
+    /// keyboard without making Underlay the active app, so that the app below stays as it was.
+    private func slideIn() {
+        guard NSApp.modalWindow == nil else { return NSSound.beep() }
+        let pointer = NSEvent.mouseLocation
+        guard let screen = (NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main)?.visibleFrame else { return }
+        let wasShown = isSliding
+        isSliding = true
+        isLeaving = false
+        slideCount += 1
+        dropCheck?.cancel()
+        host.context.overlay.isInteractive = true
+        host.showSlide()
+        panel.isHalf = true
+        panel.ignoresMouseEvents = false
+        panel.hasShadow = true
+        panel.alphaValue = 1
+        panel.level = SwitcherPanel.level
+        // Called back on its way out, it turns around where it is.
+        if !wasShown { move(to: slideOutFrame(in: screen, isOut: false), animated: false) }
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        move(to: slideOutFrame(in: screen), animated: true)
+        // Only clicks meant for other apps come here; the click itself goes on to them.
+        if outsideClicks == nil {
+            outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+                MainActor.assumeIsolated { self?.slideAway() }
+            }
+        }
+    }
+
+    /// Another app came to the front, with ⌘⇥ or the Dock for instance.
+    private func otherAppActivated(_ pid: pid_t?) {
+        if pid != ProcessInfo.processInfo.processIdentifier { slideAway() }
+    }
+
+    /// Back out past the right edge; then Translucent or Invisible is as it was.
+    func slideAway() {
+        guard isSliding, !isLeaving else { return }
+        isLeaving = true
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        outsideClicks = nil
+        let count = slideCount
+        let screen = NSScreen.screens.first { $0.visibleFrame.intersects(panel.frame) }?.visibleFrame ?? panel.frame
+        if panel.isKeyWindow { panel.resignKey() }
+        move(to: slideOutFrame(in: screen, isOut: false), animated: true) { [weak self] in
+            guard let self, isSliding, slideCount == count else { return }
+            endSlide()
+            applyVisibility(from: visibility)
+        }
+    }
+
+    /// Without the way out, for a change of mode while it is shown.
+    private func endSlide() {
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        outsideClicks = nil
+        guard isSliding else { return }
+        isSliding = false
+        isLeaving = false
+        slideCount += 1
+    }
+
+    private func move(to frame: CGRect, animated: Bool, then done: @escaping @MainActor () -> Void = {}) {
+        isSettingFrame = true
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            panel.setFrame(frame, display: true)
+            isSettingFrame = false
+            return done()
+        }
+        NSAnimationContext.runAnimationGroup { animation in
+            animation.duration = 0.22
+            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().setFrame(frame, display: true)
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                self?.isSettingFrame = false
+                done()
+            }
+        }
+    }
+
+    /// A click in another app takes the keyboard from it, and it goes. Underlay's own windows, such as a popover, a question
+    /// or Settings, may have it meanwhile.
+    func windowDidResignKey(_ notification: Notification) {
+        guard isSliding else { return }
+        Task { @MainActor [weak self] in
+            guard let self, isSliding, !isLeaving, NSApp.keyWindow == nil, !panel.isKeyWindow, NSApp.modalWindow == nil, panel.attachedSheet == nil else { return }
+            slideAway()
+        }
+    }
 
     /// Goes to Front on this panel.
     func open(_ id: PanelID) {
@@ -231,7 +353,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     /// Saves only what the user drags. macOS also moves windows itself when a display goes away.
     func windowDidMove(_ notification: Notification) {
-        guard !isSettingFrame, visibility == .front, Self.isMouseDown else { return }
+        guard !isSettingFrame, !isSliding, visibility == .front, Self.isMouseDown else { return }
         dropCheck?.cancel()
         dropCheck = Task { [weak self] in
             // A window drag sends no mouse-up, so wait for the button.
@@ -241,11 +363,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
         }
     }
 
-    func windowDidEndLiveResize(_ notification: Notification) { settle() }
+    func windowDidEndLiveResize(_ notification: Notification) { if !isSliding { settle() } }
 
     /// A half that macOS moved, such as with a display that changed, goes back to its place.
     func windowDidResize(_ notification: Notification) {
-        if !isSettingFrame, isHalf, !Self.isMouseDown { revalidateFrame() }
+        if !isSettingFrame, !isSliding, isHalf, !Self.isMouseDown { revalidateFrame() }
     }
 
     /// Forgets the user's position and size.
@@ -277,8 +399,16 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     /// True if the key switched panels or a panel used it.
     private func handleKey(_ event: NSEvent) -> Bool {
+        guard event.window === panel else { return false }
+        // The slide-out panel leaves the keys to its tab, but for Esc, which a text view would keep: as in Front, the first one
+        // only leaves the field, or belongs to a terminal or a web page.
+        if isSliding {
+            guard event.keyCode == 53, Shortcut.Modifiers(event.modifierFlags).isEmpty else { return false }
+            if !host.handleCancel() { slideAway() }
+            return true
+        }
         // Editors, Settings and popovers have windows of their own.
-        visibility == .front && event.window === panel && host.handleKey(event)
+        return visibility == .front && host.handleKey(event)
     }
 
     private static var isMouseDown: Bool { NSEvent.pressedMouseButtons & 1 != 0 }
@@ -297,6 +427,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// Places the panel from the saved frame without saving the result, so that a display that is
     /// away for a while does not overwrite the user's choice.
     private func revalidateFrame() {
+        guard !isSliding else { return }
         let frame = isHalf ? frontFrame(placement, saved: settings.panelFrame, screens: Self.visibleFrames())
                            : panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames())
         guard frame != panel.frame else { return }

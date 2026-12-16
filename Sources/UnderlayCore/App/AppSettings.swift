@@ -29,6 +29,7 @@ public final class AppSettings {
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
         static let frontPlacement = "frontPlacement"
+        static let slidePanel = "slidePanel"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -153,6 +154,12 @@ public final class AppSettings {
         set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.disabledPanels) }
     }
 
+    /// The tab the slide-out panel shows; Claude until another is chosen there.
+    public var slidePanel: PanelID {
+        get { defaults.string(forKey: Key.slidePanel).flatMap(PanelID.init(rawValue:)) ?? .claude }
+        set { defaults.set(newValue.rawValue, forKey: Key.slidePanel) }
+    }
+
     /// The panel Front returns to.
     public var lastPanel: PanelID? {
         get { defaults.string(forKey: Key.lastPanel).flatMap(PanelID.init(rawValue:)) }
@@ -266,4 +273,15 @@ public func frontFrame(_ placement: FrontPlacement, saved: CGRect?, screens: [CG
     return placement == .leftHalf
         ? CGRect(x: screen.minX, y: screen.minY, width: middle - screen.minX, height: screen.height)
         : CGRect(x: middle, y: screen.minY, width: screen.maxX - middle, height: screen.height)
+}
+
+public enum SlideOut {
+    /// Narrower, panels would have no room for their controls.
+    public static let narrowest: CGFloat = 420
+}
+
+/// The slide-out panel: about a third of `screen` (a visible frame), along its right edge, or just past that edge while out of sight.
+public func slideOutFrame(in screen: CGRect, isOut: Bool = true) -> CGRect {
+    let width = min(max((screen.width / 3).rounded(), SlideOut.narrowest), screen.width)
+    return CGRect(x: isOut ? screen.maxX - width : screen.maxX, y: screen.minY, width: width, height: screen.height)
 }

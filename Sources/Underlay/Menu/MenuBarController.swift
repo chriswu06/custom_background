@@ -16,6 +16,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let openCapture: () -> Void
     private let wheelItem = NSMenuItem(title: "Tab Wheel", action: #selector(showWheel), keyEquivalent: "")
     private let captureItem = NSMenuItem(title: "Quick Capture", action: #selector(showCapture), keyEquivalent: "")
+    private let slideItem = NSMenuItem(title: "Slide-Out Panel", action: #selector(showSlide), keyEquivalent: "")
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var visibilityItems: [OverlayVisibility: NSMenuItem] = [:]
     /// Where the choice of light or dark is kept, as in Settings → Appearance.
@@ -57,6 +58,8 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         menu.addItem(wheelItem)
         captureItem.target = self
         menu.addItem(captureItem)
+        slideItem.target = self
+        menu.addItem(slideItem)
         menu.addItem(.separator())
         for state in OverlayVisibility.allCases {
             let item = NSMenuItem(title: state.title, action: #selector(selectVisibility(_:)), keyEquivalent: "")
@@ -125,6 +128,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         for (theme, item) in themeItems { item.state = settings?.theme == theme ? .on : .off }
         for (placement, item) in placementItems { item.state = controller.placement == placement ? .on : .off }
         showKeys(of: .capture, on: captureItem)
+        showKeys(of: .slide, on: slideItem)
     }
 
     private func showKeys(of role: PanelShortcuts.Role?, on item: NSMenuItem) {
@@ -171,6 +175,9 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     @objc private func showWheel() { openWheel() }
 
     @objc private func showCapture() { openCapture() }
+
+    /// After the menu has closed, so that it can take the keyboard.
+    @objc private func showSlide() { Task { controller.toggleSlide() } }
 
     @objc private func resetPosition() { controller.resetPosition() }
 

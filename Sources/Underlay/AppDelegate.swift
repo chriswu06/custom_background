@@ -103,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .wheel: HotKey(shortcuts[.wheel], onRelease: { switcher.releaseWheel() }) { switcher.pressWheel() },
             .palette: HotKey(shortcuts[.palette]) { switcher.pressPalette() },
             .capture: HotKey(shortcuts[.capture]) { capture.toggle() },
+            .slide: HotKey(shortcuts[.slide]) { [weak controller] in controller?.toggleSlide() },
         ]
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
                                       sources: sources, leaveBy: leaveBy, hotKeys: hotKeys,

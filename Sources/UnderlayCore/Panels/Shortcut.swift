@@ -48,10 +48,10 @@ public struct Shortcut: Codable, Equatable, Sendable {
 
 public struct PanelShortcuts: Codable, Equatable, Sendable {
     public enum Role: String, CaseIterable, Codable, Identifiable, Sendable {
-        case cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture
+        case cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide
 
         /// These work in every app.
-        public static let global: [Role] = [.cycle, .wheel, .palette, .capture]
+        public static let global: [Role] = [.cycle, .wheel, .palette, .capture, .slide]
 
         public var id: Self { self }
 
@@ -65,6 +65,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
             case .wheel: "Tab wheel"
             case .palette: "Search tabs"
             case .capture: "Quick capture"
+            case .slide: "Slide-out panel"
             }
         }
 
@@ -72,7 +73,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         var needsModifier: Bool { self != .previous && self != .next }
     }
 
-    private var cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture: Shortcut
+    private var cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide: Shortcut
 
     public static let standard = PanelShortcuts(
         cycle: Shortcut(keyCode: 40, modifiers: [.option, .command], keyLabel: "K"),
@@ -82,7 +83,9 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         nextAlways: Shortcut(keyCode: 124, modifiers: [.control, .option], keyLabel: "→"),
         wheel: Shortcut(keyCode: 48, modifiers: .option, keyLabel: "⇥"),
         palette: Shortcut(keyCode: 48, modifiers: [.option, .shift], keyLabel: "⇥"),
-        capture: Shortcut(keyCode: 45, modifiers: [.control, .option], keyLabel: "N"))
+        capture: Shortcut(keyCode: 45, modifiers: [.control, .option], keyLabel: "N"),
+        // Not one of VS Code's own (checked 2026-12-15 against VS Code 1.150 and its extensions).
+        slide: Shortcut(keyCode: 32, modifiers: [.option, .command], keyLabel: "U"))
 
     public subscript(role: Role) -> Shortcut {
         get { self[keyPath: Self.path(role)] }
@@ -99,6 +102,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         case .wheel: \.wheel
         case .palette: \.palette
         case .capture: \.capture
+        case .slide: \.slide
         }
     }
 
@@ -131,7 +135,7 @@ extension PanelShortcuts {
         next = try values.decode(Shortcut.self, forKey: .next)
         previousAlways = try values.decode(Shortcut.self, forKey: .previousAlways)
         nextAlways = try values.decode(Shortcut.self, forKey: .nextAlways)
-        for (role, key) in [(Role.wheel, CodingKeys.wheel), (.palette, .palette), (.capture, .capture)] {
+        for (role, key) in [(Role.wheel, CodingKeys.wheel), (.palette, .palette), (.capture, .capture), (.slide, .slide)] {
             if let saved = try values.decodeIfPresent(Shortcut.self, forKey: key) {
                 self[role] = saved
             } else if Role.allCases.contains(where: { $0 != role && self[$0] == self[role] }) {

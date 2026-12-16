@@ -40,6 +40,11 @@ Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that
 twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has the 8 tabs you use most, chosen once a day; right-click a tab's icon, or use
 Settings → Panels → Tab Wheel, to pin, swap or remove them.
 
+**Slide-out panel:** ⌥⌘U slides Underlay in from the right edge of the screen, over any app, also one in full screen, about a third of the screen wide. It shows
+the tab you used there last (Claude the first time), with a small row of tab icons at the top to switch. ⌥⌘U again, or a click in another app, slides it away, and so does Esc in a tab
+that has no use for it; Translucent or Invisible is then as it was. VS Code has no shortcut of its own on ⌥⌘U. In Front, ⌥⌘U leaves Front; with Front on half the screen, it gives Underlay's
+half the keyboard.
+
 **Quick capture:** ⌃⌥N opens a small window over any app for a note or a Google task. ⇥ changes between the two, Return saves, ⇧Return starts a new
 line. Esc closes it and keeps the text for the next time. For a task, the first line is the title.
 
@@ -149,6 +154,7 @@ In every app (Settings → Shortcuts changes them):
 | ⌥⇥ tapped | The wheel stays: click a tab, or press 1 to 8 |
 | ⌥⇥ twice, or ⇧⌥⇥ | Search all tabs: type, ↑ ↓, Return |
 | ⌃⌥N | Quick capture: ⇥ changes between note and task, Return saves, Esc closes and keeps the text |
+| ⌥⌘U | Slide-out panel from the right edge; again to slide it away. In Front it leaves Front; with Front on half the screen it gives that half the keyboard |
 
 In Front (Settings → Shortcuts changes the first two):
 
@@ -205,7 +211,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 | Shortcuts | The shortcuts in the first two tables above |
 | Permissions | What macOS allows Underlay, with a button to each place in System Settings |
 
-The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, the three modes, Front on the whole screen or a half, Reset Position, which brings the window back to its first place, and Refresh.
+The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, Slide-Out Panel, the three modes, Front on the whole screen or a half, Reset Position, which brings the window back to its first place, and Refresh.
 
 ## Every permission
 

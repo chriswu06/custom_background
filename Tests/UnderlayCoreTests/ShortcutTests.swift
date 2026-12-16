@@ -104,6 +104,17 @@ import Testing
         #expect(read[.wheel].title == "⌥⇥")
         #expect(read[.palette].title == "⌥⇧⇥")
         #expect(read[.capture].title == "⌃⌥N")
+        #expect(read[.slide].title == "⌥⌘U")
+    }
+
+    @Test func theSlideOutPanelIsGlobalAndMakesWayForKeysTheUserChose() {
+        #expect(PanelShortcuts.Role.global.contains(.slide))
+        #expect(PanelShortcuts.standard[.slide] == Shortcut(keyCode: 32, modifiers: [.option, .command], keyLabel: "U"))
+        let suite = freshSuite()
+        suite.set(saved(cycle: #"{"keyCode":32,"modifiers":10,"keyLabel":"U"}"#), forKey: "shortcuts")
+        let read = AppSettings(defaults: suite).shortcuts
+        #expect(read[.cycle].title == "⌥⌘U")
+        #expect(read[.slide].title == "⌃⌥⌘U")
     }
 
     @Test func aNewShortcutMakesWayForOneTheUserChose() {
