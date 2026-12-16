@@ -20,6 +20,9 @@ open build/Underlay.app
 Run the tests with `swift test`. To look around without any account, use `swift run Underlay --demo`. If the first of these waits
 without end, SwiftPM is asking the Keychain for a password it doesn't need: add `--disable-keychain`.
 
+After the app icon changes, Mac alerts can keep showing the one before, even after a new build and `killall Dock NotificationCenter usernoted`:
+macOS keeps the icon it drew in its own cache, which those don't clear. Restarting the Mac clears it.
+
 ## Three modes
 
 ⌥⌘K goes from one to the next. The menu bar icon has them too.

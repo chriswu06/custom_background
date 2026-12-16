@@ -98,5 +98,6 @@ for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "
 done
 codesign --verify --deep --strict "$APP"
 # Tells macOS about this build at once, with its icon, which Notification Center shows beside Underlay's alerts.
+# When the icon itself changes, alerts can keep the one macOS drew before until the Mac restarts: see README, Build and start.
 [ "$APP" = "$MAIN" ] && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
 echo "$APP"
