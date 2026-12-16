@@ -134,7 +134,8 @@ private struct PinnedConversation: View {
                     .overlay(alignment: .bottomTrailing) {
                         if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.system(size: 9)).padding(3).background(.regularMaterial, in: .circle) }
                     }
-                Text(title).font(.meta).fontWeight(unread > 0 ? .semibold : .regular).lineLimit(1)
+                // Two lines, the same for every pin, so that a name such as "Boat Weekend" isn't cut in a narrow list.
+                Text(title).font(.meta).fontWeight(unread > 0 ? .semibold : .regular).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
             }
             .padding(.vertical, 7)
             .padding(.horizontal, 2)
