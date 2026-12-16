@@ -13,7 +13,7 @@ enum PanelMetrics {
     static let headerRoom: CGFloat = 390
     /// What is at the right of the panel icons: the gap after the strip, the bell, the gear, the handle and the edge. Mold, when it is on, adds an icon.
     static let besideIcons = 6 + iconWidth * 2 + handleWidth + sidePadding - 4
-    /// Where every tab's content starts: the left edge of its title.
+    /// The room at the sides of a tab's content, the same as at the left of its title.
     static let contentInset: CGFloat = sidePadding + 4
     /// The widest a list gets, so that a row's name and its time stay close in a wide window.
     static let listWidth: CGFloat = 880
@@ -26,9 +26,9 @@ enum PanelMetrics {
 }
 
 extension View {
-    /// Lines up with the title, and is no wider than `width`. The room left at the right of a wide window is the same in every tab.
+    /// In the middle, and no wider than `width`. The room left in a wide window is the same at both sides, in every tab.
     func inColumn(_ width: CGFloat = PanelMetrics.listWidth) -> some View {
-        frame(maxWidth: width, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
+        frame(maxWidth: width, alignment: .leading).frame(maxWidth: .infinity)
     }
 }
 
@@ -43,12 +43,38 @@ struct PanelHeader<Controls: View>: View {
             // The controls give way first: a cut title like "Termi…" says nothing.
             Text(title).font(.panelTitle).displayTracking(20).lineLimit(1).layoutPriority(1)
             Spacer()
-            controls.opacity(overlay.isInteractive ? 1 : 0)
+            controls
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .opacity(overlay.isInteractive ? 1 : 0)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(HeaderButtonStyle())
         .padding(.leading, PanelMetrics.contentInset)
         .padding(.trailing, overlay.barWidth + 8)
         .frame(height: PanelMetrics.headerHeight)
+    }
+}
+
+/// The buttons in every tab's header, text or icon: 13 points, gray, and the text color under the pointer, whatever the tab around them
+/// sets. The system's borderless style took the tab's color or the accent, so "Today" was white and "System Settings" blue.
+struct HeaderButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration) }
+
+    private struct Label: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isPointedAt = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 13))
+                .foregroundStyle(isEnabled && (isPointedAt || configuration.isPressed) ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .opacity(isEnabled ? 1 : 0.4)
+                .padding(.horizontal, 3)
+                .frame(minHeight: 22)
+                .contentShape(.rect)
+                .onHover { isPointedAt = $0 }
+        }
     }
 }
 

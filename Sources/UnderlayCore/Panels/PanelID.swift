@@ -71,7 +71,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .files: "folder"
         case .weather: "cloud.sun"
         case .news: "newspaper"
-        case .focus: "timer"
+        case .focus: "stopwatch"
         case .habits: "checkmark.circle"
         case .screenTime: "hourglass"
         case .photos: "photo.on.rectangle"

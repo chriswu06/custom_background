@@ -19,6 +19,7 @@
     <key>LSUIElement</key><true/>
     <key>NSLocationUsageDescription</key><string>Underlay shows the weather where you are, and your place on the map.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Underlay shows your photos. It never changes or uploads them.</string>
+    <key>NSCameraUsageDescription</key><string>During a FaceTime video call in the Calls tab, Underlay shows your own picture from the camera in place of FaceTime's, which has FaceTime's buttons on it. Nothing is recorded or kept.</string>
     <key>NSContactsUsageDescription</key><string>Underlay shows names instead of phone numbers and email addresses. Your contacts stay on this Mac.</string>
     <key>NSAppleEventsUsageDescription</key><string>Underlay shows and controls Spotify, shows a photo in the Photos app, sends the messages you write, and changes dark mode and the Dock when you ask it to in the Controls tab.</string>
     <key>NSBluetoothAlwaysUsageDescription</key><string>Underlay turns Bluetooth on and off when you click it in the Controls tab. It doesn't look for or connect to devices.</string>

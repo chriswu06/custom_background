@@ -115,7 +115,8 @@ happens in Messages itself, so it also holds on your iPhone, and Underlay then g
 
 **Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field. While a call you started or answered here goes on, it fills the tab: who it is, how long it has gone on, and round buttons for Mute,
 FaceTime's picture (Video Here), FaceTime or Phone itself, and End. The sound and the camera are still FaceTime's or Phone's: macOS lets no other app carry a phone or FaceTime
-call, so these buttons press the ones in their window, and those it doesn't offer at that moment are gray.
+call, so these buttons press the ones in their window, and those it doesn't offer at that moment are gray. With Video Here, the other person's picture comes from FaceTime's window,
+with FaceTime's own buttons and name bar cut off or covered, and your own picture from the camera, which Underlay shows and keeps nowhere. When the call ends, the tab is back to the list in about a second and a half.
 
 **Gmail, Slack, Drive, Maps.** These are the services' own pages, and you sign in there. Links to other places open in your browser. The compass button opens the page itself in your browser.
 Windows that a page opens, such as a sign-in or a message, lie over the page inside the tab, with Close at the top; Back closes them too. Adding or switching a Google account in Gmail or Drive ends in the tab itself.
@@ -238,6 +239,7 @@ None is needed to start. Each is asked for when you use what needs it. Settings 
 | Control of Messages | Sending texts and files | You can only read |
 | Accessibility | Reacting to and editing texts; muting, hanging up and FaceTime's picture in the Calls panel | Those don't work |
 | Screen Recording | FaceTime's picture in the Calls tab, which is off at first | The video stays in FaceTime |
+| Camera | Your own picture in the Calls tab during a video call, asked the first time you click Video Here | A gray tile in its place |
 | Location | Weather where you are, and your place in Maps. Waze asks for it by name | You look up a city |
 | Photos | The Photos panel | It stays empty |
 | Notifications | Mac alerts | Notices are only under the bell |
@@ -286,7 +288,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
   can't read it elsewhere; the copy stays there, as Messages shows it in the conversation. Names from your contacts are only held in memory.
 - The Calls panel reads the call history of this Mac in the same way. Underlay doesn't make, hear or record calls itself. For the state of a
   call you started, it looks at whether FaceTime or Phone uses the sound, not at what is said. If you turn on video in
-  the tab, it shows the picture of FaceTime's window and no other, and keeps nothing.
+  the tab, it shows the picture of FaceTime's window and no other, and your own camera's picture, and keeps nothing.
 - The Photos panel only looks at your library. Originals kept in iCloud are downloaded by macOS when you open, copy or drag one.
 - The Claude and VS Code panels run the tools you installed, which follow their own privacy rules.
 - The Browser keeps no history. While "Keep tabs when Underlay quits" is on, it saves the address and title of each open tab in its settings

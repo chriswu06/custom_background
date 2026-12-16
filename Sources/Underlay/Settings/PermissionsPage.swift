@@ -14,6 +14,7 @@ struct PermissionsPage: View {
     @State private var clipboard = SystemClipboard().access
     @State private var location = MacLocation.shared.status
     @State private var bluetooth = CBManager.authorization
+    @State private var camera = SelfCamera.isAllowed
 
     var body: some View {
         Form {
@@ -36,6 +37,11 @@ struct PermissionsPage: View {
                 row("Screen Recording", isOn: hasScreen, page: "Privacy_ScreenCapture", again: Permissions.askAgainForScreen)
             } footer: {
                 SettingsNote("Only for showing FaceTime’s picture in the Calls panel, if you turn that on in Settings → Panels → Calls. Underlay looks at no other window, takes no sound and keeps nothing.")
+            }
+            Section {
+                row("Camera", isOn: camera, page: "Privacy_Camera")
+            } footer: {
+                SettingsNote("Only for your own picture in the Calls tab during a FaceTime video call, after you click Video Here. It is shown and kept nowhere. macOS asks the first time.")
             }
             Section {
                 row("Contacts", isOn: contacts == .authorized, page: "Privacy_Contacts")
@@ -88,6 +94,7 @@ struct PermissionsPage: View {
                 clipboard = SystemClipboard().access
                 location = MacLocation.shared.status
                 bluetooth = CBManager.authorization
+                camera = SelfCamera.isAllowed
             }
         }
     }

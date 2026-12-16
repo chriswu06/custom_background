@@ -26,7 +26,7 @@ import Testing
         call.hear(ringing, now: at(78.6)) // the tone at the end
         call.hear(nothing, now: at(82))
         guard case .ended(let length?) = call.phase else { return #expect(Bool(false)) }
-        #expect(length > 60 && length < 66 && !call.isOver(now: at(83)) && call.isOver(now: at(89)))
+        #expect(length > 60 && length < 66 && !call.isOver(now: at(83)) && call.isOver(now: at(83.6)))
     }
 
     @Test func nobodyAnswers() {
@@ -36,6 +36,21 @@ import Testing
         #expect(call.phase == .calling) // between two rings
         call.hear(nothing, now: at(7))
         #expect(call.phase == .ended(nil) && !call.isPlaced)
+    }
+
+    @Test func theAppEndingTheCallEndsItAtOnce() {
+        var call = call()
+        call.hear(ringing, now: at(4))
+        call.hear(talking, now: at(10))
+        call.end(now: at(70))
+        #expect(call.phase == .ended(60) && call.isOver(now: at(71.6)))
+        call.end(now: at(80)) // only once
+        #expect(call.phase == .ended(60))
+
+        // A call that fails before anything is heard.
+        var failed = self.call()
+        failed.end(now: at(5))
+        #expect(failed.phase == .ended(nil) && failed.isOver(now: at(6.6)))
     }
 
     @Test func theUserDecidesOtherwise() {

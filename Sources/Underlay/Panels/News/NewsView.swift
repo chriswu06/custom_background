@@ -54,6 +54,8 @@ struct NewsView: View {
             .padding(.vertical, 8)
         }
         .scrollIndicators(.never)
+        // Over the headlines, not at the window's edge.
+        .inColumn(PanelMetrics.readingWidth + PanelMetrics.contentInset * 2)
     }
 
     private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {

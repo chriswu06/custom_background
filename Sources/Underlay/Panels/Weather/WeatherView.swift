@@ -174,8 +174,6 @@ struct WeatherView: View {
     private var credit: some View {
         Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
             .font(.meta).foregroundStyle(.secondary).padding(.bottom, 8)
-            .padding(.leading, PanelMetrics.contentInset)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, OpenURLAction { url in
                 // In Front the panel would cover the browser.
                 showTranslucent()

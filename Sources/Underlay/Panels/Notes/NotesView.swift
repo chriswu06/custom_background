@@ -99,7 +99,7 @@ struct NotesView: View {
                     .padding(.top, hasMessages ? 8 : 0)
                     .padding(.bottom, 16)
                     .frame(maxWidth: PanelMetrics.listWidth + PanelMetrics.contentInset * 2)
-                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .top)
                     // A click beside the notes ends typing.
                     .contentShape(.rect)
                     .onTapGesture { state.endTyping() }

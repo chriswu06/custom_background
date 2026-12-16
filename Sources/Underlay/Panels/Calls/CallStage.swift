@@ -15,17 +15,15 @@ struct CallStage: View {
             if let picture {
                 video(picture)
             } else {
-                // Together a little above the middle, as on a phone.
+                // In the middle of the tab, both ways.
                 VStack(spacing: 48) {
                     who
                     controls
                 }
-                .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(.horizontal, PanelMetrics.contentInset)
-        .padding(.bottom, PanelMetrics.contentInset)
+        .padding(PanelMetrics.contentInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -76,28 +74,55 @@ struct CallStage: View {
 
     // MARK: Video
 
-    /// FaceTime's picture as large as it fits, with the name over its top and the buttons over its foot.
+    /// FaceTime's picture as large as it fits, without FaceTime's own controls: its bands at the top and foot are left out, its picture of you
+    /// is covered by Underlay's own, and anything else of FaceTime's over the picture is covered. The name is over the top, Underlay's
+    /// buttons over the foot.
     private func video(_ size: CGSize) -> some View {
-        CallPicture(mirror: monitor.mirror)
-            .aspectRatio(size, contentMode: .fit)
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-            .overlay(alignment: .topLeading) {
-                HStack(spacing: 8) {
-                    Text(call.title).font(.rowTitle).lineLimit(1)
-                    status.font(.meta).monospacedDigit().foregroundStyle(.secondary)
+        let chrome = monitor.mirror.chrome
+        let window = chrome?.window ?? CGSize(width: size.width / 2, height: size.height / 2)
+        let shown = chrome?.shown ?? CGRect(origin: .zero, size: window)
+        return GeometryReader { area in
+            let scale = area.size.width / shown.width
+            ZStack(alignment: .topLeading) {
+                CallPicture(mirror: monitor.mirror)
+                    .frame(width: window.width * scale, height: window.height * scale)
+                    .offset(x: -shown.minX * scale, y: -shown.minY * scale)
+                if let tile = chrome?.selfView {
+                    // A little larger than FaceTime's, so that none of its edge shows.
+                    let cover = tile.insetBy(dx: -2, dy: -2)
+                    SelfCameraView()
+                        .frame(width: cover.width * scale, height: cover.height * scale)
+                        .clipShape(.rect(cornerRadius: min(cover.width, cover.height) * 0.12 * scale, style: .continuous))
+                        .offset(x: (cover.minX - shown.minX) * scale, y: (cover.minY - shown.minY) * scale)
+                        .accessibilityLabel("Your picture")
                 }
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(.ultraThinMaterial, in: .capsule)
-                .padding(12)
+                ForEach(Array((chrome?.others ?? []).enumerated()), id: \.offset) { _, rect in
+                    RoundedRectangle(cornerRadius: 6 * scale, style: .continuous).fill(.black)
+                        .frame(width: rect.width * scale, height: rect.height * scale)
+                        .offset(x: (rect.minX - shown.minX) * scale, y: (rect.minY - shown.minY) * scale)
+                }
             }
-            .overlay(alignment: .bottom) {
-                controls
-                    .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
-                    .background(.ultraThinMaterial, in: .rect(cornerRadius: 22, style: .continuous))
-                    .padding(.bottom, 14)
+            .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
+        }
+        .aspectRatio(shown.size, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            HStack(spacing: 8) {
+                Text(call.title).font(.rowTitle).lineLimit(1)
+                status.font(.meta).monospacedDigit().foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityLabel("The picture of the FaceTime call")
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(.ultraThinMaterial, in: .capsule)
+            .padding(12)
+        }
+        .overlay(alignment: .bottom) {
+            controls
+                .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
+                .background(.ultraThinMaterial, in: .rect(cornerRadius: 22, style: .continuous))
+                .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityLabel("The picture of the FaceTime call")
     }
 
     // MARK: Words

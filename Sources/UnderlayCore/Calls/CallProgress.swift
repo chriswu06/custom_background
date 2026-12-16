@@ -35,8 +35,8 @@ public struct CallProgress: Equatable, Sendable {
     static let patience: TimeInterval = 120
     /// The sound pauses at times.
     static let silence: TimeInterval = 3
-    /// How long the end of a call stays on screen.
-    static let afterwards: TimeInterval = 6
+    /// How long the end of a call stays on screen: long enough to read "Ended · 3:12", and no longer, so that the list comes back at once.
+    static let afterwards: TimeInterval = 1.5
 
     public init(title: String, kind: Call.Kind, now: Date) {
         self.title = title
@@ -72,6 +72,16 @@ public struct CallProgress: Equatable, Sendable {
             if sound.isTalking, !sound.isRinging { go(.connected(now), now) } else if isQuiet { go(.ended(nil), now) }
         case .connected(let start) where isQuiet && !sound.isTalking: go(.ended(lastSound.timeIntervalSince(start)), now)
         case .asking, .connected, .ended: break
+        }
+    }
+
+    /// The call is over by what the app shows rather than by its sound: its End button went away, or End was pressed here. Quicker than
+    /// waiting for the sound to stop, and it also ends a call that failed before any sound was heard.
+    public mutating func end(now: Date) {
+        switch phase {
+        case .asking, .calling: go(.ended(nil), now)
+        case .connected(let start): go(.ended(now.timeIntervalSince(start)), now)
+        case .ended: break
         }
     }
 

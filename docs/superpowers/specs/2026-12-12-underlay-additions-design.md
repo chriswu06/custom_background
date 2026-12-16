@@ -423,6 +423,15 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   such a file; now years outside 1 to 9999 are ignored and points are clamped before converting, tested). Saving replaces a link in the
   file's place rather than writing through it (tested). **Not checked:** SceneKit's own drawing of the clay mesh, which only ever comes from
   Underlay's grid; a huge `mold.json` is read whole, as `habits.json` is.
+- 2026-12-16 14:50, from ca0c9f5 up to the commit that added this line (the pictures of Clay taken out, one look in every tab, the call
+  screen, half-screen text, the calls fixes after trying them). `scripts/security-check.sh` on the installed build: nothing failed. Nothing
+  in it starts a program, opens a link, listens, sends anything, writes a file or adds a package; the build copies fewer files. **New
+  permission: Camera**, in `scripts/Underlay.entitlements` and `NSCameraUsageDescription`, asked only at the click on Video Here, and shown
+  in Settings → Permissions. The picture goes only to a preview layer in the Calls tab; no frame is read, kept or sent. New Accessibility
+  reads go only to FaceTime's windows (roles and frames of its controls, no titles or names, at most 25 levels deep, 1 s timeout), and
+  Raise only to the call's own FaceTime or Phone. The one logger (`calls`) writes counts, sizes and error codes, no names. **Not checked:**
+  a real FaceTime call (none was placed), so neither the camera prompt nor what FaceTime's Accessibility tree looks like during a call;
+  if it differs, its controls may show, but nothing more is reached.
 
 ### VS Code
 
@@ -930,17 +939,25 @@ Asked for 2026-12-16: clean up what looked made in a hurry, with type worth payi
   date and cities are plain SF Pro.
 - **Tabs:** every icon of the bar is gray and the same size; the tab on screen is the text color on a gray chip. No tab colors and no filled
   symbols in the bar: before, a tab looked chosen in 28 different colors, and filled only if its symbol had a filled form. Tab colors stay
-  inside the tabs, as their accents. Claude's icon is an asterisk, Calculator's plus and minus, Mold's a cube.
+  inside the tabs, as their accents. Claude's icon is an asterisk, Calculator's plus and minus, Mold's a cube, Focus's a stopwatch (the
+  timer symbol has a loose dot that looked like a badge).
+- **Header:** what is left of the tab buttons in the top bar (‹ Today ›, +, System Settings, the menus) is one style everywhere: 13 points,
+  gray, the text color while the pointer is on it (`HeaderButtonStyle`).
 - **Mold** is no longer in the row of tabs: its cube is a button of its own beside the bell, Settings and the handle, in Front and in the
   slide-out panel; ← → pass it by. Its screen stays as it was until its design comes from Figma.
-- **Layout:** what is in a tab starts at the left edge of its title, 16 points in, instead of a column in the middle of a wide window that
-  lined up with nothing. Lists are at most 880 points wide, text to read 680, cards side by side 1120 (before, each tab had its own: 960,
-  860, 820, 720 and others). What is left of a wide window is at the right and the bottom, the same in every tab, for decorations designed
-  later. Weather has the days in a column of their own beside the weather now and the hours when the window is wide.
+- **Layout:** lists are at most 880 points wide, text to read 680, cards side by side 1120 (before, each tab had its own: 960, 860, 820, 720
+  and others), in the middle of the window. For a day they started at the left edge of the title instead; after trying it, the user found
+  that off center, so they are in the middle again. Weather has the days in a column of their own beside the weather now and the hours when the window is wide.
 - **Calls:** a call started or answered in Underlay fills the Calls tab: a monogram, the name, the time, and round buttons for Mute, Video
   Here, FaceTime or Phone, and End. The call is still FaceTime's or Phone's: macOS has no way for another app to carry the sound or camera of
   a phone or FaceTime call (CallKit on the Mac is only for an app's own internet calls), so the buttons press FaceTime's through
   Accessibility, and the picture is FaceTime's window, copied with Screen Recording. A phone call answered from the call card keeps that card.
+  After trying it: the screen sits in the middle of the tab; the tab is back to the list 1.5 s after the call ends (it waited 3 s of silence,
+  then 6 s more, and a call nobody answered waited the full 2 minutes): Underlay's End ends it at once, and so do FaceTime's or Phone's End
+  button going away and the app quitting. The FaceTime button brings only the call's own app to the front, after its window is back on the
+  screen (it brought every call app, so Phone covered FaceTime). In Video Here, FaceTime's name bar and buttons are found through
+  Accessibility and cut off, its self-view tile is covered by Underlay's own camera picture (the Camera permission, asked at that click),
+  and anything left in the middle is covered.
 - **No glow:** Focus lost the glow behind its ring, the gradient on it and the colored shadow under its button.
 
 ## Settings

@@ -58,6 +58,10 @@ final class CallMonitor {
     @ObservationIgnored private var wantsWindow = false
     @ObservationIgnored private var back = CallReturn()
     @ObservationIgnored private var looks = 0
+    /// Whether FaceTime or Phone has shown an End button for this call. When it goes away, so has the call.
+    @ObservationIgnored private var sawEnd = false
+    /// The app that has the call, once its End button was found.
+    @ObservationIgnored private var callApp: pid_t?
     /// Where FaceTime's window was before it was put into the corner.
     @ObservationIgnored private var place: CGPoint?
 
@@ -73,6 +77,8 @@ final class CallMonitor {
         canHangUp = false
         back = CallReturn()
         looks = 0
+        sawEnd = false
+        callApp = nil
         mirror.forget()
         self.stage = stage
         loop = Task { [weak self] in
@@ -86,9 +92,23 @@ final class CallMonitor {
 
     /// False if that was all.
     private func look(_ sound: CallProgress.Sound) async -> Bool {
+        // Looking through another app's window takes time, so every other look. Before the call is read, as End may be pressed meanwhile.
+        var hasEnd: Bool?
+        if looks % 2 == 0, AXIsProcessTrusted() {
+            let controls = await Task.detached { CallControls.find() }.value
+            hasEnd = controls.canHangUp
+            if let app = controls.app { callApp = app }
+            isMuted = controls.isMuted
+            canHangUp = controls.canHangUp
+        }
+        looks += 1
         guard var call else { return false }
         let before = call
         call.hear(sound, now: .now)
+        // The End button went away and the voices stopped, or the app quit: the call is over now rather than after three seconds of
+        // silence, and also if it failed before any sound was heard. A look that found no button while the voices go on was too slow.
+        if hasEnd == true { sawEnd = true } else if hasEnd == false, sawEnd, !sound.isTalking { call.end(now: .now) }
+        if running.isEmpty, sawEnd || before.isPlaced { call.end(now: .now) }
         guard !call.isOver(now: .now) else {
             self.call = nil
             return false
@@ -109,18 +129,11 @@ final class CallMonitor {
         }
         if !before.isPlaced || Date.now < hidesUntil(call) { await putAway() }
         rememberPlace()
-        // Looking through another app's window takes time, so not at every look.
-        if looks % 4 == 0 {
-            let controls = await Task.detached { CallControls.find() }.value
-            isMuted = controls.isMuted
-            canHangUp = controls.canHangUp
-        }
         if mirrors, !wantsWindow, place != nil, stage?.isWatching() == true {
             if looks % 4 == 1 || mirror.size == nil { await mirror.follow() }
         } else if mirror.size != nil {
             await mirror.stop()
         }
-        looks += 1
         return true
     }
 
@@ -207,22 +220,39 @@ final class CallMonitor {
         for _ in 0..<10 where isInFront { try? await Task.sleep(for: .milliseconds(30)) }
     }
 
-    /// For everything that isn't offered here.
+    /// For everything that isn't offered here: the window of the app that has the call, back where it was and in front of Underlay.
+    /// Only that app: FaceTime and Phone both run during a call, and bringing both up left the wrong one in front.
     func showWindow() {
         wantsWindow = true
         stage?.stepBack()
-        putBack()
-        Task { await mirror.stop() }
-        for app in running where app.activationPolicy == .regular {
+        let place = self.place ?? CGPoint(x: 200, y: 120)
+        self.place = nil
+        let app = callApp.flatMap(NSRunningApplication.init(processIdentifier:)) ?? running.first { $0.bundleIdentifier == Self.app(for: call?.kind) } ?? running.first
+        Task {
+            await mirror.stop()
+            // In place before it comes to the front, or it comes to the front out of sight.
+            if AXIsProcessTrusted(), let corner = CallWindow.corner { await Task.detached { CallWindow.putBack(to: place, from: corner) }.value }
+            guard let app else { return }
             app.unhide()
-            app.activate()
+            NSApp.yieldActivation(to: app)
+            app.activate(options: .activateAllWindows)
+            let id = app.processIdentifier
+            if AXIsProcessTrusted() { await Task.detached { CallWindow.raise(id) }.value }
         }
+    }
+
+    /// FaceTime has video calls; Phone the others since macOS 26.
+    private static func app(for kind: Call.Kind?) -> String {
+        guard kind != .faceTimeVideo, #available(macOS 26, *) else { return "com.apple.FaceTime" }
+        return "com.apple.mobilephone"
     }
 
     /// Asks macOS for what is missing. It opens its own question, and lists Underlay in System Settings.
     func turnOnVideo() {
         showsVideo = true
         wantsWindow = false
+        // For Underlay's own picture of you, which covers FaceTime's and its buttons.
+        SelfCamera.ask()
         if !CallMirror.isAllowed { CGRequestScreenCaptureAccess() }
         if !AXIsProcessTrusted() { AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) }
         Task { await putAway() }
@@ -230,7 +260,11 @@ final class CallMonitor {
 
     var canShowVideo: Bool { CallMirror.isAllowed && AXIsProcessTrusted() }
 
-    func hangUp() { Task { await Task.detached { CallControls.press(.hangUp) }.value } }
+    /// Over at once here; the list comes back while FaceTime is still saying goodbye.
+    func hangUp() {
+        call?.end(now: .now)
+        Task { await Task.detached { CallControls.press(.hangUp) }.value }
+    }
     func toggleMute() { Task { await Task.detached { CallControls.press(.mute) }.value } }
 
     // MARK: Listening
@@ -278,10 +312,11 @@ final class CallMonitor {
 private enum CallControls {
     enum Command { case mute, hangUp }
 
-    static func find() -> (isMuted: Bool?, canHangUp: Bool) {
-        guard AXIsProcessTrusted() else { return (nil, false) }
-        let mute = element(.mute)
-        return (mute.map { $0.isMuted }, element(.hangUp) != nil)
+    /// And the app whose End button it is.
+    static func find() -> (isMuted: Bool?, canHangUp: Bool, app: pid_t?) {
+        guard AXIsProcessTrusted() else { return (nil, false, nil) }
+        let mute = element(.mute), end = element(.hangUp)
+        return (mute.map { $0.isMuted }, end != nil, end?.app)
     }
 
     static func press(_ command: Command) {
@@ -289,13 +324,13 @@ private enum CallControls {
         AXUIElementPerformAction(found.element, kAXPressAction as CFString)
     }
 
-    private static func element(_ command: Command) -> (element: AXUIElement, isMuted: Bool)? {
+    private static func element(_ command: Command) -> (element: AXUIElement, isMuted: Bool, app: pid_t)? {
         for app in CallMonitor.apps.flatMap(NSRunningApplication.runningApplications) {
             let root = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(root, 1)
             for window in value(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
                 if let button = first(in: window, where: { string($0, kAXIdentifierAttribute) == (command == .mute ? "toggleMicMenuButton" : "leaveButton") }) {
-                    return (button, isOff(button))
+                    return (button, isOff(button), app.processIdentifier)
                 }
             }
             guard let bar = value(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else { continue }
@@ -303,7 +338,7 @@ private enum CallControls {
             if let item = first(in: bar as! AXUIElement, where: {
                 string($0, kAXRoleAttribute) == kAXMenuItemRole && names.contains(string($0, kAXTitleAttribute)) && value($0, kAXEnabledAttribute) as? Bool == true
             }) {
-                return (item, string(item, kAXTitleAttribute) == "Unmute" || !string(item, kAXMenuItemMarkCharAttribute).isEmpty)
+                return (item, string(item, kAXTitleAttribute) == "Unmute" || !string(item, kAXMenuItemMarkCharAttribute).isEmpty, app.processIdentifier)
             }
         }
         return nil

@@ -102,7 +102,9 @@ struct WeekView: View {
             } label: {
                 Image(systemName: "plus")
             }
-            .menuStyle(.borderlessButton)
+            // As a button, so that it looks like the header's other buttons; a borderless menu keeps its own color.
+            .menuStyle(.button)
+            .buttonStyle(HeaderButtonStyle())
             .menuIndicator(.hidden)
             .fixedSize()
             .help("New event or task")
