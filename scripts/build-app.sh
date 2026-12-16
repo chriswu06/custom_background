@@ -32,10 +32,9 @@ cp Sources/Underlay/Support/Info.plist "$CONTENTS/Info.plist"
 cp LICENSE THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
 # No icon pictures until new ones are made in Rive (removed 2026-12-16; the old ones are in git history before that commit): the app
 # has macOS's default icon, the menu bar a symbol, and alerts no picture of Clay.
-# Clay: his still pictures and, once there is one, his animation. See Sources/Underlay/Clay.
-mkdir -p "$CONTENTS/Resources/Clay"
-cp -R Assets/Clay/still "$CONTENTS/Resources/Clay/"
-if [ -f Assets/Clay/rive/clay.riv ]; then cp Assets/Clay/rive/clay.riv "$CONTENTS/Resources/Clay/"; fi
+# Clay's pictures are out too (2026-12-16), and the app draws a plain stand-in for him; his animation goes in once it is made in Rive.
+# See Sources/Underlay/Clay.
+if [ -f Assets/Clay/rive/clay.riv ]; then mkdir -p "$CONTENTS/Resources/Clay"; cp Assets/Clay/rive/clay.riv "$CONTENTS/Resources/Clay/"; fi
 # Updates compare this number, so it has to grow with every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$CONTENTS/Info.plist"
 

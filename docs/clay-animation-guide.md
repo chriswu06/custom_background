@@ -9,18 +9,20 @@ Underlay reads the names below from `Sources/UnderlayCore/Clay/ClayRive.swift` a
 
 ## What's in the kit
 
-Everything is in `Assets/Clay` in the repository, and also in `~/Downloads/Clay`:
+**Taken out of the repository on 2026-12-16**, with every other picture of Clay, until new art is made in Rive. Underlay draws a
+plain gray stand-in in his place. The old kit is in git history (`git checkout a2f3192 -- Assets/Clay` brings it back) and in
+`~/Downloads/Clay`. It held:
 
-| Folder | What it is |
+| Folder | What it was |
 |---|---|
 | `rive-kit/front`, `rive-kit/side` | Each part as its own trimmed PNG, numbered back to front, ready to import. |
 | `rive-kit/positions.md` (and `.json`) | Where each part goes on the 400 × 620 artboard, its group, which outfit shows it, and its joint. |
 | `rive-kit/glass/front`, `rive-kit/glass/side` | A rim for every part of his outline (`<part>-rim.png`), the same size and place as the part, for the glass look. See [Translucency](#translucency). |
 | `rive-kit/glass/rim-<season>.png` | The edge and sheen of the whole glass Clay, 400 × 620. |
-| `rive-kit/glass/glass-<season>.png` | The whole glass Clay per season, 400 × 620, as Underlay draws him without a file: the look to aim for. |
+| `rive-kit/glass/glass-<season>.png` | The whole glass Clay per season, 400 × 620, as Underlay drew him without a file: the look to aim for. |
 | `rive-kit/rough-idle-winter.riv` | A rough start, not made in Rive: see [A rough idle](#a-rough-idle). |
 | `rig/front`, `rig/side` | The same parts uncropped at 400 × 620, so they line up when centered. Useful to check placement. |
-| `still` | Clay dressed for each season, 400 × 620. Underlay shows these when there's no Rive file or nothing may move. |
+| `still` | Clay dressed for each season, 400 × 620. Underlay showed these when there was no Rive file or nothing could move. |
 | `sheets` | Turnaround, poses, expressions and outfits, for reference. |
 
 ## The file Underlay expects
@@ -196,7 +198,7 @@ To ship it inside the app, put it at `Assets/Clay/rive/clay.riv` and build with 
 
 ## A rough idle
 
-`rive-kit/rough-idle-winter.riv` was written by a script (`scripts/clay-rough-idle.py`), not in the Rive editor, to check the pipeline
+`rive-kit/rough-idle-winter.riv` (removed with the kit; in git history) was written by a script (`scripts/clay-rough-idle.py`, removed too), not in the Rive editor, to check the pipeline
 end to end. It has the artboard `Clay` with Clay's winter parts placed from `positions.json`, and the state machine `Clay` with three
 layers: `Body` plays `Breathe` (4 s, 1.5% from the feet, the face 10 frames behind), `Eyes` plays `Blink` (one every 5 s), and `Glass`
 fades in 0.3 s between `Solid` and `Glass` on the view model `Clay`'s boolean `glass`, keying only the groups `Body`, `Face`, `Legs`

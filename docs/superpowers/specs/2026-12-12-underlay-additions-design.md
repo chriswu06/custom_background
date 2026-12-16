@@ -786,7 +786,10 @@ Underlay makes its own notifications from what its panels see. It can't read oth
   (the user: remove them "until new art made in Rive is ready"): the app icon is macOS's default, the menu bar shows the calendar symbol,
   and alerts carry no picture but a song's cover. The old app icon, round face, favicons and menu bar glyphs are in git history, in the
   commit before the one that removed them (`Assets/Clay/icons`, `Assets/Clay/menubar`, `Sources/Underlay/Support/AppIcon.icns`,
-  `ClayFace.swift`). When the Rive art is ready, the face went to the alert as a copy in the temporary folder, since macOS moves an
+  `ClayFace.swift`). **Then his character art too (2026-12-16):** the still pictures, the Rive kit with its rough `.riv`, the rig and
+  the reference sheets left `Assets/Clay` (in git history at a2f3192), with the two scripts that worked on them; Underlay draws a plain
+  gray rounded shape in his place in the window's corner (glass in Translucent) until the Rive art is ready. Mold is left as it was.
+  A `clay.riv` in Clay's folder or at `Assets/Clay/rive/clay.riv` still plays over it. When the Rive art is ready, the face went to the alert as a copy in the temporary folder, since macOS moves an
   attached file into its own storage. Seasonal faces †.
 
 - **Settings:** a page of its own, Notifications †. Each kind has a switch, and below it separate toggles for the feed and

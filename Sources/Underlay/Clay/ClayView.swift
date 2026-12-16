@@ -3,8 +3,8 @@ import os
 import RiveRuntime
 import UnderlayCore
 
-/// Clay at the foot of the window. He plays the Rive file when there is one (`ClayRive`), and is a still picture otherwise, or as
-/// glass, which is the window's own glass in his shape. Like the decorations he takes no clicks and VoiceOver doesn't know him;
+/// Clay at the foot of the window. He plays the Rive file when there is one (`ClayRive`), and is a still picture otherwise (for now
+/// the plain stand-in of `ClayArt`), or as glass, which is the window's own glass in his shape. Like the decorations he takes no clicks and VoiceOver doesn't know him;
 /// he only notices the pointer passing over him. With Reduce Motion or in Low Power Mode he keeps still, and while he isn't on
 /// screen nothing of his runs.
 @MainActor
@@ -116,7 +116,7 @@ final class ClayView: NSView {
     private func update() {
         let isGlass = place.flatMap { style.isGlass(inFront: $0 == .front) }
         let wasHidden = isHidden
-        guard let isGlass, ClayArt.still(season) != nil || rive != nil else {
+        guard let isGlass else {
             if !isHidden { hiddenSince = .now }
             isHidden = true
             riveView?.isPaused = true
@@ -134,7 +134,7 @@ final class ClayView: NSView {
         stillView.isHidden = plays || isGlass
         glass.isHidden = plays || !isGlass
         glassFace.isHidden = glass.isHidden
-        if !stillView.isHidden { stillView.image = ClayArt.still(season).map { NSImage(cgImage: $0, size: .zero) } }
+        if !stillView.isHidden { stillView.image = NSImage(cgImage: ClayArt.picture(season), size: .zero) }
         if !glass.isHidden { showGlass() }
         if plays {
             if dozeTimer == nil { startTimers() }
@@ -163,7 +163,8 @@ final class ClayView: NSView {
     }
 
     private func showGlass() {
-        if glassLayers == nil, let still = ClayArt.still(season) {
+        if glassLayers == nil {
+            let still = ClayArt.picture(season)
             glassLayers = ClayGlass.layers(from: still, lights: lights, size: NSSize(width: still.width, height: still.height))
         }
         guard let glassLayers else { return }
