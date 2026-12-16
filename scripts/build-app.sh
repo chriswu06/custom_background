@@ -30,13 +30,11 @@ mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$CONTENTS/Frameworks"
 cp "$BIN" "$CONTENTS/MacOS/Underlay"
 cp Sources/Underlay/Support/Info.plist "$CONTENTS/Info.plist"
 cp LICENSE THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
-# Clay, made with `iconutil -c icns Assets/Clay/icons/app-icon/AppIcon.iconset -o Sources/Underlay/Support/AppIcon.icns`.
-cp Sources/Underlay/Support/AppIcon.icns "$CONTENTS/Resources/"
-# Clay: his still pictures, his menu bar glyphs and, once there is one, his animation. See Sources/Underlay/Clay.
+# No icon pictures until new ones are made in Rive (removed 2026-12-16; the old ones are in git history before that commit): the app
+# has macOS's default icon, the menu bar a symbol, and alerts no picture of Clay.
+# Clay: his still pictures and, once there is one, his animation. See Sources/Underlay/Clay.
 mkdir -p "$CONTENTS/Resources/Clay"
-cp -R Assets/Clay/still Assets/Clay/menubar "$CONTENTS/Resources/Clay/"
-# His round face, for notifications that have no picture of their own. See Sources/Underlay/Notifications/ClayFace.swift.
-cp Assets/Clay/icons/notification/clay-face-256.png "$CONTENTS/Resources/Clay/face.png"
+cp -R Assets/Clay/still "$CONTENTS/Resources/Clay/"
 if [ -f Assets/Clay/rive/clay.riv ]; then cp Assets/Clay/rive/clay.riv "$CONTENTS/Resources/Clay/"; fi
 # Updates compare this number, so it has to grow with every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$CONTENTS/Info.plist"

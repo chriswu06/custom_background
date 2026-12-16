@@ -71,8 +71,6 @@ final class MacAlerts: NSObject {
             guard permission == .allowed else { return }
             // A song's cover, when it comes in time; the notice goes without it otherwise.
             if notice.kind == .spotify, let cover = await SongArt.attachment(for: notice, within: .seconds(2)) { content.attachments = [cover] }
-            // Every other one shows Clay.
-            if content.attachments.isEmpty, let face = ClayFace.attachment() { content.attachments = [face] }
             try? await center.add(UNNotificationRequest(identifier: notice.id, content: content, trigger: nil))
         }
     }
@@ -87,7 +85,6 @@ final class MacAlerts: NSObject {
         content.threadIdentifier = NoticeKind.calls.rawValue
         // FaceTime rings already.
         content.sound = nil
-        if let face = ClayFace.attachment() { content.attachments = [face] }
         let request = UNNotificationRequest(identifier: Self.ringingID, content: content, trigger: nil)
         Task {
             await askIfNeeded()

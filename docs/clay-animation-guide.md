@@ -22,7 +22,6 @@ Everything is in `Assets/Clay` in the repository, and also in `~/Downloads/Clay`
 | `rig/front`, `rig/side` | The same parts uncropped at 400 × 620, so they line up when centered. Useful to check placement. |
 | `still` | Clay dressed for each season, 400 × 620. Underlay shows these when there's no Rive file or nothing may move. |
 | `sheets` | Turnaround, poses, expressions and outfits, for reference. |
-| `icons`, `menubar` | The app icon, notification icon, favicon and the menu bar glyphs. |
 
 ## The file Underlay expects
 

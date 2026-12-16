@@ -15,7 +15,7 @@ let package = Package(
         .target(name: "OwnResponsibility"),
         .target(name: "UnderlayCore", dependencies: ["OwnResponsibility"]),
         .executableTarget(name: "Underlay", dependencies: ["UnderlayCore", "SwiftTerm", .product(name: "Sparkle", package: "Sparkle"),
-                                                                .product(name: "RiveRuntime", package: "rive-ios")], exclude: ["Support/Info.plist", "Support/AppIcon.icns"]),
+                                                                .product(name: "RiveRuntime", package: "rive-ios")], exclude: ["Support/Info.plist"]),
         .testTarget(name: "UnderlayCoreTests", dependencies: ["UnderlayCore", "OwnResponsibility"]),
     ],
     swiftLanguageModes: [.v6]

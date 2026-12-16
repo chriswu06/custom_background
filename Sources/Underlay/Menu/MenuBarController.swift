@@ -45,10 +45,9 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         statusItem.menu = buildMenu()
     }
 
-    /// Clay in the season's outfit; the calendar symbol in a build without his pictures.
+    /// A plain symbol until Clay's new menu bar glyphs are made in Rive (his old ones were removed 2026-12-16).
     private func showGlyph() {
-        statusItem.button?.image = ClayArt.menuBarGlyph(ClayArt.season(.date))
-            ?? NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
+        statusItem.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Underlay")
     }
 
     private func buildMenu() -> NSMenu {
