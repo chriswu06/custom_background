@@ -20,6 +20,8 @@ final class PanelHost {
     private let slideBar: FirstClickHostingView<SlideBar>
     /// The window is the slide-out panel at the right edge of the screen.
     private(set) var isSliding = false
+    /// The slide-out panel's icons take as many rows as there are tabs for.
+    private let slideHeight: NSLayoutConstraint
     private let barWidth: NSLayoutConstraint
     /// Behind the bar, over the panels.
     private let decoration: DecorationView
@@ -70,6 +72,7 @@ final class PanelHost {
         slideBar.translatesAutoresizingMaskIntoConstraints = false
         barWidth = bar.widthAnchor.constraint(equalToConstant: 0)
         barTop = bar.topAnchor.constraint(equalTo: view.topAnchor)
+        slideHeight = slideBar.heightAnchor.constraint(equalToConstant: SlideOut.rowHeight)
         decoration = DecorationView(choice: settings.decorations)
         floor = DecorationView(choice: settings.decorations, kind: .floor)
         clay = ClayView(style: settings.clay, decorations: settings.decorations, usesFolder: settings.clayFolder)
@@ -121,7 +124,7 @@ final class PanelHost {
             slideBar.topAnchor.constraint(equalTo: view.topAnchor),
             slideBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             slideBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            slideBar.heightAnchor.constraint(equalToConstant: SlideBar.height),
+            slideHeight,
             decoration.topAnchor.constraint(equalTo: view.topAnchor),
             decoration.heightAnchor.constraint(equalToConstant: DecorationView.height),
             decoration.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.cornerRoom),
@@ -143,13 +146,19 @@ final class PanelHost {
     }
 
     /// What the button beside the panel icons does.
-    func setOpenWheel(_ action: @escaping () -> Void) { bar.rootView.openWheel = action }
+    func setOpenWheel(_ action: @escaping () -> Void) {
+        bar.rootView.openWheel = action
+        slideBar.rootView.openWheel = action
+    }
 
     /// What the slide-out panel's pin does.
     func setTogglePin(_ action: @escaping () -> Void) { slideBar.rootView.togglePin = action }
 
     /// What the gear beside the bell does.
-    func setOpenSettings(_ action: @escaping () -> Void) { bar.rootView.openSettings = action }
+    func setOpenSettings(_ action: @escaping () -> Void) {
+        bar.rootView.openSettings = action
+        slideBar.rootView.openSettings = action
+    }
 
     // MARK: Showing
 
@@ -282,7 +291,7 @@ final class PanelHost {
         for (content, top) in tops {
             // What isn't on screen keeps its size meanwhile. The slide-out panel has its row of icons above, and no scenery.
             let hasRoom = isFront || content !== contentView(state.panel)
-            top.constant = isSliding ? SlideBar.height : hasRoom ? strip : 0
+            top.constant = isSliding ? slideHeight.constant : hasRoom ? strip : 0
             bottoms[content]?.constant = isSliding ? 0 : hasRoom ? -floorHeight : 0
         }
         decoration.isShown = isFront && strip > 0
@@ -291,7 +300,7 @@ final class PanelHost {
         let palette = wallpaperPalette ?? GlassPalette.of(decoration.choice.current ?? Decorations.date.current ?? .winter)
         if state.palette != palette { state.palette = palette }
         backdrop.palette = palette
-        backdrop.bandHeight = isSliding ? SlideBar.height + PanelMetrics.headerHeight : strip + PanelMetrics.headerHeight
+        backdrop.bandHeight = isSliding ? slideHeight.constant + PanelMetrics.headerHeight : strip + PanelMetrics.headerHeight
         backdrop.isHidden = !isFront && !isSliding
         edge.isHidden = !isFront
         falling.season = isFront && !DecorationView.isStill ? decoration.choice.current : nil
@@ -357,6 +366,11 @@ final class PanelHost {
         let list = reachable
         let row = list.row(slots: Int((view.bounds.width - others) / PanelMetrics.iconWidth), current: state.panel)
         if state.row != row { state.row = row }
+        let slide = SlideOut.barHeight(tabs: list.ids.count, width: view.bounds.width)
+        if slideHeight.constant != slide {
+            slideHeight.constant = slide
+            if isSliding { updateDecoration() }
+        }
         let icons = list.ids.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
         // The slide-out panel's headers have the whole width: its icons are in a row of their own.
         let width = isSliding ? 0 : CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
@@ -424,7 +438,8 @@ final class PanelHost {
                                     isTyping: keepsArrows || hasPopover || (panels[state.panel]?.usesArrowKeys ?? false),
                                     shortcuts: settings.shortcuts)
         if case .switchBy(let offset) = action {
-            showFront(reachable.id(offset, from: state.panel))
+            let id = reachable.id(offset, from: state.panel)
+            if isSliding { showSlide(id) } else { showFront(id) }
             return true
         }
         if !early.isEmpty {

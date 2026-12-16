@@ -175,6 +175,19 @@ final class OverlayController: NSObject, NSWindowDelegate {
         settings.slidePinned = isPinned
     }
 
+    /// The tab wheel or the search chose a tab while the slide-out panel is shown: it shows it in place of going to Front.
+    /// False if the panel isn't shown.
+    func showInSlide(_ id: PanelID) -> Bool {
+        guard isSliding, !isLeaving else { return false }
+        host.showSlide(id)
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        return true
+    }
+
+    /// The tab the slide-out panel shows, while it is shown.
+    var slidePanel: PanelID? { isSliding && !isLeaving ? host.context.overlay.panel : nil }
+
     /// The shortcut of the slide-out panel. In Front it leaves Front; on a half of the screen it gives Underlay's half the keyboard.
     func toggleSlide() {
         if visibility == .front {
@@ -186,8 +199,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// From the right edge of the screen with the pointer, over any app, also one in full screen. Like the tab wheel, it takes the
-    /// keyboard without making Underlay the active app, so that the app below stays as it was.
+    /// The app that was in front before the slide-out panel, which gets the keyboard back when the panel goes by its shortcut.
+    private var previousApp: NSRunningApplication?
+
+    /// From the right edge of the screen with the pointer, over any app, also one in full screen. Underlay becomes the active app, as
+    /// in Front: otherwise the app below, such as a browser, takes the keyboard back, and the panel's keys would go to it.
     private func slideIn() {
         guard NSApp.modalWindow == nil else { return NSSound.beep() }
         let pointer = NSEvent.mouseLocation
@@ -206,8 +222,9 @@ final class OverlayController: NSObject, NSWindowDelegate {
         panel.level = SwitcherPanel.level
         // Called back on its way out, it turns around where it is.
         if !wasShown { move(to: slideOutFrame(in: screen, isOut: false), animated: false) }
-        panel.orderFrontRegardless()
-        panel.makeKey()
+        if !wasShown, let front = NSWorkspace.shared.frontmostApplication, front != .current { previousApp = front }
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate()
         move(to: slideOutFrame(in: screen), animated: true)
         // Only clicks meant for other apps come here; the click itself goes on to them.
         if outsideClicks == nil {
@@ -230,7 +247,12 @@ final class OverlayController: NSObject, NSWindowDelegate {
         outsideClicks = nil
         let count = slideCount
         let screen = NSScreen.screens.first { $0.visibleFrame.intersects(panel.frame) }?.visibleFrame ?? panel.frame
-        if panel.isKeyWindow { panel.resignKey() }
+        // Gone by its shortcut or Esc: the app from before has the keyboard again. After a click in another app, that one has it.
+        if NSApp.isActive {
+            panel.resignKey()
+            if let previousApp, !previousApp.isTerminated { previousApp.activate() } else { NSApp.deactivate() }
+        }
+        previousApp = nil
         move(to: slideOutFrame(in: screen, isOut: false), animated: true) { [weak self] in
             guard let self, isSliding, slideCount == count else { return }
             endSlide()
@@ -264,16 +286,6 @@ final class OverlayController: NSObject, NSWindowDelegate {
                 self?.isSettingFrame = false
                 done()
             }
-        }
-    }
-
-    /// A click in another app takes the keyboard from it, and it goes. Underlay's own windows, such as a popover, a question
-    /// or Settings, may have it meanwhile.
-    func windowDidResignKey(_ notification: Notification) {
-        guard isSliding, !isPinned else { return }
-        Task { @MainActor [weak self] in
-            guard let self, isSliding, !isLeaving, !isPinned, NSApp.keyWindow == nil, !panel.isKeyWindow, NSApp.modalWindow == nil, panel.attachedSheet == nil else { return }
-            slideAway()
         }
     }
 
@@ -410,10 +422,9 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// True if the key switched panels or a panel used it.
     private func handleKey(_ event: NSEvent) -> Bool {
         guard event.window === panel else { return false }
-        // The slide-out panel leaves the keys to its tab, but for Esc, which a text view would keep: as in Front, the first one
-        // only leaves the field, or belongs to a terminal or a web page.
         if isSliding {
-            guard event.keyCode == 53, Shortcut.Modifiers(event.modifierFlags).isEmpty else { return false }
+            // Esc: as in Front, the first one only leaves a field, or belongs to a terminal or a web page. The other keys work as in Front.
+            guard event.keyCode == 53, Shortcut.Modifiers(event.modifierFlags).isEmpty else { return host.handleKey(event) }
             if !host.handleCancel(), !isPinned { slideAway() }
             return true
         }

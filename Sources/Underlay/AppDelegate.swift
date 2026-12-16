@@ -82,9 +82,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if demo { NoticeSources.examples(now: .now).forEach(notices.post) }
         let switcher = TabSwitcher(favorites: controller.host.favorites, shortcuts: { [settings] in settings.shortcuts },
                                    current: { [weak controller] in
-                                       controller.flatMap { $0.visibility == .front ? $0.host.context.overlay.panel : nil }
+                                       controller.flatMap { $0.slidePanel ?? ($0.visibility == .front ? $0.host.context.overlay.panel : nil) }
                                    },
                                    open: { [weak controller] id in
+                                       // The slide-out panel switches its own tab, as Front does.
+                                       if controller?.showInSlide(id) == true { return }
                                        controller?.open(id)
                                        // Front may already be open, with the keyboard in another app.
                                        controller?.host.view.window?.makeKeyAndOrderFront(nil)

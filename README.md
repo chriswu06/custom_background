@@ -41,7 +41,8 @@ twice, or ⇧⌥⇥, lists every tab and filters while you type. The wheel has t
 Settings → Panels → Tab Wheel, to pin, swap or remove them.
 
 **Slide-out panel:** ⌥⌘U slides Underlay in from the right edge of the screen, over any app, also one in full screen, about a third of the screen wide. It shows
-the tab you used there last (Claude the first time), with a small row of tab icons at the top to switch. ⌥⌘U again, or a click in another app, slides it away, and so does Esc in a tab
+the tab you used there last (Claude the first time), with every tab's icon at the top in your usual order, and the tab wheel, the bell and Settings as in Front. The shortcuts
+of Front work there too: ← → and ⌃⌥← ⌃⌥→ switch tabs, Return and typing start typing, and the tab wheel and the search open their tab in the panel. ⌥⌘U again, or a click in another app, slides it away, and so does Esc in a tab
 that has no use for it; Translucent or Invisible is then as it was. The pin at the end of the row keeps it open while you click and work in another app, such as VS Code, until you
 unpin it or press ⌥⌘U; it stays pinned for the next time. VS Code has no shortcut of its own on ⌥⌘U. In Front, ⌥⌘U leaves Front; with Front on half the screen, it gives Underlay's
 half the keyboard.

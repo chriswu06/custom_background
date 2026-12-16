@@ -285,6 +285,23 @@ public func frontFrame(_ placement: FrontPlacement, saved: CGRect?, screens: [CG
 public enum SlideOut {
     /// Narrower, panels would have no room for their controls.
     public static let narrowest: CGFloat = 420
+    /// Its row of icons: every tab, then the tab wheel, the bell, Settings and the pin at the right of the first row.
+    public static let iconWidth: CGFloat = 26, spacing: CGFloat = 2, rowHeight: CGFloat = 26, edge: CGFloat = 8, tools = 4
+
+    /// How many tab icons go in a row of a panel this wide.
+    public static func columns(width: CGFloat) -> Int {
+        let room = width - edge * 2 - CGFloat(tools) * iconWidth
+        return max(Int((room + spacing) / (iconWidth + spacing)), 1)
+    }
+
+    /// The rows that all tabs take, so that none is left out or has to be scrolled to.
+    public static func rows(tabs: Int, width: CGFloat) -> Int {
+        let columns = columns(width: width)
+        return max((tabs + columns - 1) / columns, 1)
+    }
+
+    /// The height of the icons above the tab, with a little room below them.
+    public static func barHeight(tabs: Int, width: CGFloat) -> CGFloat { CGFloat(rows(tabs: tabs, width: width)) * rowHeight + 4 }
 }
 
 /// The slide-out panel: about a third of `screen` (a visible frame), along its right edge, or just past that edge while out of sight.
