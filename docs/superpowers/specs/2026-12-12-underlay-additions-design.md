@@ -432,6 +432,11 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   Raise only to the call's own FaceTime or Phone. The one logger (`calls`) writes counts, sizes and error codes, no names. **Not checked:**
   a real FaceTime call (none was placed), so neither the camera prompt nor what FaceTime's Accessibility tree looks like during a call;
   if it differs, its controls may show, but nothing more is reached.
+  **Later the same day** (covers instead of cuts, a sharp picture, End): no new permission, program, file or log text. New Accessibility
+  actions go only to FaceTime and Phone: FaceTime's window in the corner is resized (and resized back), and when End finds no End button,
+  the close button of the call's window is pressed, only for the window Underlay put into the corner or the app's only window. **Not
+  checked:** all of it in a real call: that closing FaceTime's window ends the call, that FaceTime lets its window be resized in the corner
+  and draws a sharper picture then, and how the frosted patches look over the video.
 
 ### VS Code
 
@@ -956,8 +961,19 @@ Asked for 2026-12-16: clean up what looked made in a hurry, with type worth payi
   then 6 s more, and a call nobody answered waited the full 2 minutes): Underlay's End ends it at once, and so do FaceTime's or Phone's End
   button going away and the app quitting. The FaceTime button brings only the call's own app to the front, after its window is back on the
   screen (it brought every call app, so Phone covered FaceTime). In Video Here, FaceTime's name bar and buttons are found through
-  Accessibility and cut off, its self-view tile is covered by Underlay's own camera picture (the Camera permission, asked at that click),
-  and anything left in the middle is covered.
+  Accessibility, its self-view tile is covered by Underlay's own camera picture (the Camera permission, asked at that click).
+  After trying that: cutting off the bands cut off video too, so the whole picture shows and each group of FaceTime's controls gets a
+  frosted patch over it, refreshed every 0.4 s. The picture was blurred: FaceTime's window was small and blown up to the tab (FaceTime draws
+  the picture, and asks the other side for it, at its window's size), the cut made it larger still, the copy asked for 2 pixels a point on
+  any screen with "automatic" resolution, and the pictures went through the main thread. Now FaceTime's window in the corner is made as large
+  as the picture's space in the tab and gets its size back after the call, the copy takes the screen's own pixels at the best resolution up to
+  60 times a second, and the pictures go straight to the layer from the stream's queue. End sometimes did nothing: FaceTime's End button is in
+  its window only while its controls show, which they don't with the pointer away from the window, and neither FaceTime nor Phone has End in
+  its menus (looked on macOS 26.6). Underlay's End was then gray, or pressed nothing; and since End also ended the call in Underlay at once,
+  the tab went back to the list while the call went on, out of sight in the corner. Now End is always on; without the button, Underlay closes
+  the call's window (only the one it put in the corner, or the app's only one), listens for up to 3 s that the call stopped, and otherwise
+  brings FaceTime to the front and says to end it there. The call is over in Underlay only once it is over in FaceTime, and its window always
+  comes back from the corner.
 - **No glow:** Focus lost the glow behind its ring, the gradient on it and the colored shadow under its button.
 
 ## Settings

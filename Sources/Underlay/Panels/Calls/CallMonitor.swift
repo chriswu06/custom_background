@@ -11,7 +11,12 @@ final class CallMonitor {
     private(set) var call: CallProgress?
     /// Nil if FaceTime doesn't offer it right now.
     private(set) var isMuted: Bool?
-    private(set) var canHangUp = false
+    /// End was pressed here and Underlay is making sure the call ended.
+    private(set) var isEnding = false
+    /// What the user has to do in FaceTime or Phone, when Underlay couldn't do it.
+    private(set) var notice: String?
+    /// The space the picture has in the Calls tab, in points. FaceTime's window is made this large.
+    @ObservationIgnored var videoSpace: CGSize?
 
     /// Phone makes phone and audio calls since macOS 26, FaceTime the others.
     nonisolated static let apps = ["com.apple.FaceTime", "com.apple.mobilephone"]
@@ -64,6 +69,9 @@ final class CallMonitor {
     @ObservationIgnored private var callApp: pid_t?
     /// Where FaceTime's window was before it was put into the corner.
     @ObservationIgnored private var place: CGPoint?
+    /// Its size before Underlay made it larger, and the size last asked for.
+    @ObservationIgnored private var size: CGSize?
+    @ObservationIgnored private var fitted: CGSize?
 
     /// The app may ask the user something before the call is placed, so it stays in view until then.
     func follow(_ title: String, _ kind: Call.Kind, stage: Stage) {
@@ -74,7 +82,9 @@ final class CallMonitor {
         call = CallProgress(title: title, kind: kind, now: .now)
         wantsWindow = false
         isMuted = nil
-        canHangUp = false
+        isEnding = false
+        notice = nil
+        fitted = nil
         back = CallReturn()
         looks = 0
         sawEnd = false
@@ -99,7 +109,6 @@ final class CallMonitor {
             hasEnd = controls.canHangUp
             if let app = controls.app { callApp = app }
             isMuted = controls.isMuted
-            canHangUp = controls.canHangUp
         }
         looks += 1
         guard var call else { return false }
@@ -111,6 +120,8 @@ final class CallMonitor {
         if running.isEmpty, sawEnd || before.isPlaced { call.end(now: .now) }
         guard !call.isOver(now: .now) else {
             self.call = nil
+            await mirror.stop()
+            putBack()
             return false
         }
         if call != before { self.call = call }
@@ -120,17 +131,19 @@ final class CallMonitor {
                 await Task.detached { CallWindow.putBack(to: CGPoint(x: 200, y: 120), from: corner) }.value
             }
             isMuted = nil
-            canHangUp = false
-            if before.isPlaced {
-                await mirror.stop()
-                putBack()
-            }
+            // Also when the call was ended by End here, between two looks: the window must not stay in the corner, out of reach.
+            if mirror.size != nil { await mirror.stop() }
+            putBack()
             return true
         }
         if !before.isPlaced || Date.now < hidesUntil(call) { await putAway() }
         rememberPlace()
         if mirrors, !wantsWindow, place != nil, stage?.isWatching() == true {
-            if looks % 4 == 1 || mirror.size == nil { await mirror.follow() }
+            if looks % 4 == 1 || mirror.size == nil {
+                await fitWindow()
+                await mirror.follow()
+            }
+            await mirror.lookForChrome()
         } else if mirror.size != nil {
             await mirror.stop()
         }
@@ -184,18 +197,27 @@ final class CallMonitor {
         }
     }
 
-    /// FaceTime remembers where its window was, so it must not stay in the corner.
+    /// FaceTime remembers where its window was, and its size, so it must not stay in the corner or this large.
     private func putBack() {
         guard let place, let corner = CallWindow.corner else { return }
-        self.place = nil
-        Task.detached { CallWindow.putBack(to: place, from: corner) }
+        let size = size
+        (self.place, self.size, fitted) = (nil, nil, nil)
+        Task.detached { CallWindow.putBack(to: place, from: corner, size: size) }
+    }
+
+    /// As large as the picture's space in the tab, for a sharp picture. Asked again only when that space changes, as FaceTime may keep a
+    /// size of its own.
+    private func fitWindow() async {
+        guard let space = videoSpace, space.width > 100, space.height > 100, space != fitted, let corner = CallWindow.corner else { return }
+        fitted = space
+        if let before = await Task.detached(operation: { CallWindow.fit(into: space, at: corner) }).value, size == nil { size = before }
     }
 
     /// When Underlay quits, there is no time for another thread.
     func shutDown() {
         loop?.cancel()
-        if let place, let corner = CallWindow.corner { CallWindow.putBack(to: place, from: corner) }
-        place = nil
+        if let place, let corner = CallWindow.corner { CallWindow.putBack(to: place, from: corner, size: size) }
+        (place, size) = (nil, nil)
     }
 
     private func rememberPlace() {
@@ -225,13 +247,13 @@ final class CallMonitor {
     func showWindow() {
         wantsWindow = true
         stage?.stepBack()
-        let place = self.place ?? CGPoint(x: 200, y: 120)
-        self.place = nil
+        let place = self.place ?? CGPoint(x: 200, y: 120), size = size
+        (self.place, self.size, fitted) = (nil, nil, nil)
         let app = callApp.flatMap(NSRunningApplication.init(processIdentifier:)) ?? running.first { $0.bundleIdentifier == Self.app(for: call?.kind) } ?? running.first
         Task {
             await mirror.stop()
             // In place before it comes to the front, or it comes to the front out of sight.
-            if AXIsProcessTrusted(), let corner = CallWindow.corner { await Task.detached { CallWindow.putBack(to: place, from: corner) }.value }
+            if AXIsProcessTrusted(), let corner = CallWindow.corner { await Task.detached { CallWindow.putBack(to: place, from: corner, size: size) }.value }
             guard let app else { return }
             app.unhide()
             NSApp.yieldActivation(to: app)
@@ -260,10 +282,38 @@ final class CallMonitor {
 
     var canShowVideo: Bool { CallMirror.isAllowed && AXIsProcessTrusted() }
 
-    /// Over at once here; the list comes back while FaceTime is still saying goodbye.
+    /// Ends the call in FaceTime or Phone, and says it is over only once it is. Before, the call was over here at once whatever happened
+    /// there, so when FaceTime's End button couldn't be found the tab went back to the list while the call went on, out of sight.
     func hangUp() {
-        call?.end(now: .now)
-        Task { await Task.detached { CallControls.press(.hangUp) }.value }
+        guard let call, !call.isEnded, !isEnding else { return }
+        isEnding = true
+        notice = nil
+        let corner = CallWindow.corner, app = callApp, name = CallStage.app(call.kind)
+        Task {
+            defer { isEnding = false }
+            switch await Task.detached(operation: { CallControls.hangUp(app: app, corner: corner) }).value {
+            case .pressedEnd:
+                // FaceTime ends a call at once when its End button is pressed.
+                self.call?.end(now: .now)
+                return
+            case .closedWindow:
+                // Closing the call's window ends it; heard to be sure.
+                for _ in 0..<12 {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard self.call?.isEnded == false else { return }
+                    let sound = await Task.detached { Self.listen() }.value
+                    if !sound.isTalking, !sound.isRinging {
+                        self.call?.end(now: .now)
+                        return
+                    }
+                }
+            case .nothing:
+                break
+            }
+            guard self.call?.isEnded == false else { return }
+            notice = "\(name) didn’t let Underlay end the call. End it there."
+            showWindow()
+        }
     }
     func toggleMute() { Task { await Task.detached { CallControls.press(.mute) }.value } }
 
@@ -311,6 +361,7 @@ final class CallMonitor {
 /// perhaps always; what isn't there isn't offered. Each call waits for the app, so never on the main thread.
 private enum CallControls {
     enum Command { case mute, hangUp }
+    enum Ending { case pressedEnd, closedWindow, nothing }
 
     /// And the app whose End button it is.
     static func find() -> (isMuted: Bool?, canHangUp: Bool, app: pid_t?) {
@@ -324,6 +375,31 @@ private enum CallControls {
         AXUIElementPerformAction(found.element, kAXPressAction as CFString)
     }
 
+    /// FaceTime's End button is in its window only while its controls show, and they hide when the pointer isn't over the window, which
+    /// it never is in the corner. Neither FaceTime nor Phone has End in its menus (looked on macOS 26.6, 2026-12-16). So without the
+    /// button, the call's own window is closed, which ends the call; only the window Underlay put into the corner, or the app's only one.
+    static func hangUp(app: pid_t?, corner: CGPoint?) -> Ending {
+        guard AXIsProcessTrusted() else { return .nothing }
+        if let end = element(.hangUp), AXUIElementPerformAction(end.element, kAXPressAction as CFString) == .success { return .pressedEnd }
+        let apps = CallMonitor.apps.flatMap(NSRunningApplication.runningApplications).sorted { a, _ in a.processIdentifier == app }
+        for app in apps {
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(root, 1)
+            let windows = value(root, kAXWindowsAttribute) as? [AXUIElement] ?? []
+            let inCorner = windows.filter { window in
+                guard let corner, let point = value(window, kAXPositionAttribute), CFGetTypeID(point) == AXValueGetTypeID() else { return false }
+                var place = CGPoint.zero
+                return AXValueGetValue(point as! AXValue, .cgPoint, &place) && abs(place.x - corner.x) < 60 && abs(place.y - corner.y) < 60
+            }
+            for window in inCorner.isEmpty ? (windows.count == 1 ? windows : []) : inCorner {
+                guard let close = value(window, kAXCloseButtonAttribute), CFGetTypeID(close) == AXUIElementGetTypeID(),
+                      AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString) == .success else { continue }
+                return .closedWindow
+            }
+        }
+        return .nothing
+    }
+
     private static func element(_ command: Command) -> (element: AXUIElement, isMuted: Bool, app: pid_t)? {
         for app in CallMonitor.apps.flatMap(NSRunningApplication.runningApplications) {
             let root = AXUIElementCreateApplication(app.processIdentifier)
@@ -333,8 +409,9 @@ private enum CallControls {
                     return (button, isOff(button), app.processIdentifier)
                 }
             }
-            guard let bar = value(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else { continue }
-            let names: Set = command == .mute ? ["Mute", "Unmute"] : ["End Call", "Leave Call", "End FaceTime"]
+            // Mute is also in the Video menu; End is in no menu.
+            guard command == .mute, let bar = value(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else { continue }
+            let names: Set = ["Mute", "Unmute"]
             if let item = first(in: bar as! AXUIElement, where: {
                 string($0, kAXRoleAttribute) == kAXMenuItemRole && names.contains(string($0, kAXTitleAttribute)) && value($0, kAXEnabledAttribute) as? Bool == true
             }) {

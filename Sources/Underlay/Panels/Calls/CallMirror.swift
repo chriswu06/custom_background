@@ -9,21 +9,38 @@ import os
 /// Shows the picture of FaceTime's window, which is out of view, in the Calls panel. Only the picture, without sound, and nothing is kept.
 @MainActor @Observable
 final class CallMirror: NSObject {
-    /// Of the picture. Nil until there is one.
+    /// Of the picture, in pixels. Nil until there is one.
     private(set) var size: CGSize?
+    /// Of FaceTime's window, in points.
+    private(set) var points: CGSize?
     private(set) var problem: String?
-    /// Where FaceTime's own controls are in the picture, to leave them out. Nil until they were looked for.
+    /// Where FaceTime's own controls are in the picture, to cover them. Nil until they were looked for.
     private(set) var chrome: CallChrome?
 
-    @ObservationIgnored let layer = AVSampleBufferDisplayLayer()
+    let layer: AVSampleBufferDisplayLayer
+    /// The layer's, fed from the stream's own queue, not the main thread, so that the main thread being busy drops no pictures. It may be
+    /// fed from any one queue.
+    nonisolated(unsafe) private let renderer: AVSampleBufferVideoRenderer
     @ObservationIgnored private var stream: SCStream?
     @ObservationIgnored private var window: CGWindowID?
     @ObservationIgnored private var asked = CGSize.zero
+    @ObservationIgnored private var scale: CGFloat = 2
     @ObservationIgnored private var isWorking = false
-    @ObservationIgnored private var count = 0
+    @ObservationIgnored private var isLooking = false
+    nonisolated private let frames = DispatchQueue(label: "local.underlay.Underlay.callMirror", qos: .userInteractive)
+    nonisolated private let state = OSAllocatedUnfairLock(initialState: Frames())
     nonisolated private static let log = Logger(subsystem: "local.underlay.Underlay", category: "calls")
 
+    private struct Frames {
+        var isOn = false
+        var count = 0
+        var size: CGSize?
+    }
+
     override init() {
+        let layer = AVSampleBufferDisplayLayer()
+        self.layer = layer
+        renderer = layer.sampleBufferRenderer
         super.init()
         layer.videoGravity = .resizeAspect
     }
@@ -40,23 +57,24 @@ final class CallMirror: NSObject {
             let found = content.windows.filter { $0.owningApplication?.bundleIdentifier == "com.apple.FaceTime" && $0.windowLayer == 0 && $0.frame.width > 150 && $0.frame.height > 150 }
                 .max { ($0.isOnScreen ? 1 : 0, $0.frame.width * $0.frame.height) < ($1.isOnScreen ? 1 : 0, $1.frame.width * $1.frame.height) }
             guard let found else { return await stop() }
-            // Again each time: the controls come and go, and the picture of you can be moved.
-            let frame = found.frame
-            let chrome = await Task.detached { CallWindow.chrome(of: frame.size) }.value
-            if chrome != self.chrome { self.chrome = chrome }
+            if found.frame.size != points { points = found.frame.size }
             if let stream, window == found.windowID {
                 if asked != found.frame.size {
                     asked = found.frame.size
-                    try await stream.updateConfiguration(Self.configuration(asked))
+                    try await stream.updateConfiguration(Self.configuration(asked, scale: scale))
                 }
                 return
             }
             await stop()
-            let stream = SCStream(filter: SCContentFilter(desktopIndependentWindow: found), configuration: Self.configuration(found.frame.size), delegate: self)
-            try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: .main)
+            let filter = SCContentFilter(desktopIndependentWindow: found)
+            // The pixels of the screen the window is on: 2 on a Retina screen, 1 on most others. Asking for 2 everywhere blew up a 1 one.
+            let scale = CGFloat(max(filter.pointPixelScale, 1))
+            let stream = SCStream(filter: filter, configuration: Self.configuration(found.frame.size, scale: scale), delegate: self)
+            try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: frames)
+            state.withLock { $0 = Frames(isOn: true) }
             try await stream.startCapture()
-            (self.stream, window, asked, problem) = (stream, found.windowID, found.frame.size, nil)
-            Self.log.notice("mirror started, \(Int(found.frame.width))x\(Int(found.frame.height)), on screen \(found.isOnScreen)")
+            (self.stream, window, asked, self.scale, problem) = (stream, found.windowID, found.frame.size, scale, nil)
+            Self.log.notice("mirror started, \(Int(found.frame.width))x\(Int(found.frame.height)) at \(scale)x, on screen \(found.isOnScreen)")
         } catch {
             Self.log.error("mirror failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
             problem = "FaceTime’s picture can’t be shown here: \(error.localizedDescription)"
@@ -64,52 +82,68 @@ final class CallMirror: NSObject {
         }
     }
 
+    /// Where FaceTime's controls are now. Often: they come and go, and the picture of you can be moved.
+    func lookForChrome() async {
+        guard !isLooking, let points else { return }
+        isLooking = true
+        defer { isLooking = false }
+        let chrome = await Task.detached { CallWindow.chrome(of: points) }.value
+        if stream != nil, chrome != self.chrome { self.chrome = chrome }
+    }
+
     func stop() async {
         let stream = stream
-        (self.stream, window, size, chrome) = (nil, nil, nil, nil)
-        if count > 0 { Self.log.notice("mirror stopped after \(self.count) pictures") }
-        count = 0
-        layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        (self.stream, window, size, points, chrome) = (nil, nil, nil, nil, nil)
+        let count = state.withLock { state in
+            defer { state = Frames() }
+            return state.count
+        }
+        if count > 0 { Self.log.notice("mirror stopped after \(count) pictures") }
+        renderer.flush(removingDisplayedImage: true, completionHandler: nil)
         try? await stream?.stopCapture()
     }
 
     func forget() { problem = nil }
 
-    private static func configuration(_ size: CGSize) -> SCStreamConfiguration {
+    private static func configuration(_ size: CGSize, scale: CGFloat) -> SCStreamConfiguration {
         let configuration = SCStreamConfiguration()
-        configuration.width = Int(size.width * 2)
-        configuration.height = Int(size.height * 2)
-        configuration.minimumFrameInterval = CMTime(value: 1, timescale: 30)
+        configuration.width = Int((size.width * scale).rounded())
+        configuration.height = Int((size.height * scale).rounded())
+        // Every pixel the window has. "Automatic" may choose fewer.
+        configuration.captureResolution = .best
+        configuration.pixelFormat = kCVPixelFormatType_32BGRA
+        configuration.colorSpaceName = CGColorSpace.sRGB
+        // More often than FaceTime's 30 pictures a second, so that none falls between two looks; an unchanged window sends nothing.
+        configuration.minimumFrameInterval = CMTime(value: 1, timescale: 60)
+        configuration.queueDepth = 5
         configuration.showsCursor = false
         configuration.capturesAudio = false
         configuration.ignoreShadowsSingleWindow = true
         return configuration
-    }
-
-    private func show(_ buffer: CMSampleBuffer) {
-        guard stream != nil, let image = buffer.imageBuffer else { return }
-        let renderer = layer.sampleBufferRenderer
-        if renderer.status == .failed { renderer.flush() }
-        renderer.enqueue(buffer)
-        count += 1
-        // Enough to tell afterwards whether the picture moved.
-        if count == 1 || count % 300 == 0 { Self.log.notice("mirror has shown \(self.count) pictures") }
-        let new = CGSize(width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image))
-        if new != size { size = new }
     }
 }
 
 extension CallMirror: SCStreamOutput, SCStreamDelegate {
     nonisolated func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen, let about = (CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first,
-              about[.status] as? Int == SCFrameStatus.complete.rawValue else { return }
+              about[.status] as? Int == SCFrameStatus.complete.rawValue, let image = buffer.imageBuffer else { return }
+        let new = CGSize(width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image))
+        let seen = state.withLock { state -> (count: Int, changed: Bool)? in
+            guard state.isOn else { return nil }
+            state.count += 1
+            defer { state.size = new }
+            return (state.count, state.size != new)
+        }
+        guard let seen else { return }
         // To be shown at once and not at its time.
         if let list = CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: true) as? [NSMutableDictionary] {
             list.first?[kCMSampleAttachmentKey_DisplayImmediately as String] = true
         }
-        nonisolated(unsafe) let buffer = buffer
-        // The stream was told to use the main queue.
-        MainActor.assumeIsolated { show(buffer) }
+        if renderer.status == .failed { renderer.flush() }
+        renderer.enqueue(buffer)
+        // Enough to tell afterwards whether the picture moved.
+        if seen.count == 1 || seen.count % 300 == 0 { Self.log.notice("mirror has shown \(seen.count) pictures") }
+        if seen.changed { Task { @MainActor in if self.state.withLock({ $0.isOn }) { self.size = new } } }
     }
 
     nonisolated func stream(_ stream: SCStream, didStopWithError error: any Error) {
@@ -122,13 +156,23 @@ struct CallPicture: NSViewRepresentable {
     let mirror: CallMirror
 
     func makeNSView(context: Context) -> NSView {
-        let view = NSView()
+        let view = PictureView()
         view.layer = mirror.layer
         view.wantsLayer = true
         return view
     }
 
     func updateNSView(_ view: NSView, context: Context) {}
+}
+
+/// A view that only shows a layer: Underlay's buttons over it get every click, and the layer has the screen's pixels.
+final class PictureView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        layer?.contentsScale = window?.backingScaleFactor ?? 2
+    }
 }
 
 /// Puts the windows of FaceTime and Phone out of view without hiding them, because a hidden window has no picture that moves. Through Accessibility, and
@@ -144,7 +188,7 @@ enum CallWindow {
     /// Where the windows were, to put them back. Nil if they can't be moved.
     static func putAway(to corner: CGPoint) -> CGPoint? {
         var before: CGPoint?, isAway = false
-        for window in windows() {
+        for (window, _) in windows() {
             guard let place = place(of: window) else { continue }
             if abs(place.x - corner.x) < 60, abs(place.y - corner.y) < 60 { isAway = true; continue }
             guard move(window, to: corner), let now = Self.place(of: window), abs(now.x - corner.x) < 60, abs(now.y - corner.y) < 60 else { return nil }
@@ -154,15 +198,31 @@ enum CallWindow {
         return isAway ? before ?? corner : nil
     }
 
-    static func putBack(to place: CGPoint, from corner: CGPoint) {
-        for window in windows() {
+    /// `size`: FaceTime's window had another size before Underlay made it larger.
+    static func putBack(to place: CGPoint, from corner: CGPoint, size: CGSize? = nil) {
+        for (window, app) in windows() {
             guard let now = Self.place(of: window), abs(now.x - corner.x) < 60, abs(now.y - corner.y) < 60 else { continue }
+            if let size, app == "com.apple.FaceTime" { _ = resize(window, to: size) }
             _ = move(window, to: place)
         }
     }
 
-    /// FaceTime's controls in its window of this size, found through Accessibility: what it shows over the picture is left out of the copy here,
-    /// so that only Underlay's buttons are seen.
+    /// Makes FaceTime's window in the corner as large as the space it is shown in, with its shape kept. FaceTime draws the picture, and asks
+    /// the other side for it, at the size of its window, so a small one blown up to the tab was blurred. The size it had, if it changed.
+    static func fit(into space: CGSize, at corner: CGPoint) -> CGSize? {
+        for (window, app) in windows() where app == "com.apple.FaceTime" {
+            guard let now = place(of: window), abs(now.x - corner.x) < 60, abs(now.y - corner.y) < 60, let before = size(of: window) else { continue }
+            let wanted = CallChrome.fit(before, into: space)
+            guard CallChrome.needsResizing(before, to: wanted), resize(window, to: wanted) else { return nil }
+            // macOS may move a window that grew; it goes back past the corner.
+            if let moved = place(of: window), abs(moved.x - corner.x) > 1 || abs(moved.y - corner.y) > 1 { _ = move(window, to: corner) }
+            return before
+        }
+        return nil
+    }
+
+    /// FaceTime's controls in its window of this size, found through Accessibility, to be covered in the copy here, so that only Underlay's
+    /// buttons are seen. Only roles and frames are read, never a title or a name.
     static func chrome(of size: CGSize) -> CallChrome? {
         guard AXIsProcessTrusted(), size.width > 0, size.height > 0 else { return nil }
         let windows = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.FaceTime").flatMap { app -> [AXUIElement] in
@@ -173,7 +233,7 @@ enum CallWindow {
         guard let window = windows.first(where: { frame(of: $0).map { abs($0.width - size.width) < 3 && abs($0.height - size.height) < 3 } ?? false }),
               let origin = frame(of: window)?.origin else { return nil }
         let bounds = CGRect(origin: .zero, size: size), area = size.width * size.height
-        var top: CGFloat = 0, bottom: CGFloat = 0, selfView: CGRect?, others: [CGRect] = []
+        var selfView: CGRect?, controls: [CGRect] = []
 
         /// `holders`: the frames of the elements around this one, the nearest last.
         func walk(_ element: AXUIElement, holders: [CGRect], depth: Int) {
@@ -185,21 +245,17 @@ enum CallWindow {
                 // FaceTime's picture of you: the smallest element around a control that is a tile of the window, not the window itself.
                 if let tile = holders.last(where: { $0.width * $0.height > area * 0.015 && $0.width * $0.height < area * 0.4 }) {
                     if selfView == nil || tile.width * tile.height > selfView!.width * selfView!.height { selfView = tile }
-                } else if rect.midY < size.height * 0.3 {
-                    top = max(top, rect.maxY)
-                } else if rect.midY > size.height * 0.7 {
-                    bottom = max(bottom, size.height - rect.minY)
                 } else {
-                    others.append(rect.insetBy(dx: -4, dy: -4))
+                    controls.append(rect)
                 }
             }
             let inner = (rect.map { holders + [$0] } ?? holders)
             for child in value(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] { walk(child, holders: depth == 0 ? [] : inner, depth: depth + 1) }
         }
         walk(window, holders: [], depth: 0)
-        // A little more than the controls, for their shadows; never most of the picture.
-        return CallChrome(window: size, top: min(top > 0 ? top + 8 : 0, size.height * 0.35), bottom: min(bottom > 0 ? bottom + 8 : 0, size.height * 0.35),
-                          selfView: selfView, others: others)
+        // A control inside the picture of you is under Underlay's camera already.
+        let outside = controls.filter { control in selfView.map { !$0.insetBy(dx: -2, dy: -2).contains(control) } ?? true }
+        return CallChrome(window: size, selfView: selfView, controls: CallChrome.patches(outside, in: size))
     }
 
     private static let controlRoles: Set<String> = [kAXButtonRole, kAXCheckBoxRole, kAXMenuButtonRole, kAXPopUpButtonRole, kAXStaticTextRole, kAXTextFieldRole,
@@ -229,13 +285,28 @@ enum CallWindow {
         for window in list as? [AXUIElement] ?? [] { AXUIElementPerformAction(window, kAXRaiseAction as CFString) }
     }
 
-    private static func windows() -> [AXUIElement] {
-        CallMonitor.apps.flatMap(NSRunningApplication.runningApplications).flatMap { app -> [AXUIElement] in
+    /// With the app each belongs to.
+    private static func windows() -> [(window: AXUIElement, app: String)] {
+        CallMonitor.apps.flatMap(NSRunningApplication.runningApplications).flatMap { app -> [(window: AXUIElement, app: String)] in
             let root = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(root, 1)
             var list: CFTypeRef?
-            return AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &list) == .success ? list as? [AXUIElement] ?? [] : []
+            let windows = AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &list) == .success ? list as? [AXUIElement] ?? [] : []
+            return windows.map { ($0, app.bundleIdentifier ?? "") }
         }
+    }
+
+    private static func size(of window: AXUIElement) -> CGSize? {
+        var value: CFTypeRef?, size = CGSize.zero
+        guard AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &value) == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cgSize, &size) else { return nil }
+        return size
+    }
+
+    private static func resize(_ window: AXUIElement, to size: CGSize) -> Bool {
+        var size = size
+        guard let value = AXValueCreate(.cgSize, &size) else { return false }
+        return AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, value) == .success
     }
 
     private static func place(of window: AXUIElement) -> CGPoint? {
@@ -250,20 +321,4 @@ enum CallWindow {
         guard let value = AXValueCreate(.cgPoint, &point) else { return false }
         return AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, value) == .success
     }
-}
-
-/// Where FaceTime's own controls are in its window, in points from its top left.
-struct CallChrome: Equatable, Sendable {
-    var window: CGSize
-    /// The band at the top with the name, the window's buttons and the button for sharing the screen. Left out.
-    var top: CGFloat
-    /// A band at the foot with controls, if FaceTime has one. Left out.
-    var bottom: CGFloat
-    /// FaceTime's picture of you and its buttons. Covered by Underlay's own picture from the camera.
-    var selfView: CGRect?
-    /// Any other control over the picture. Covered.
-    var others: [CGRect]
-
-    /// The part of the window that is shown.
-    var shown: CGRect { CGRect(x: 0, y: top, width: window.width, height: max(window.height - top - bottom, 1)) }
 }

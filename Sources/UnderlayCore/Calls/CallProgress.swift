@@ -53,6 +53,8 @@ public struct CallProgress: Equatable, Sendable {
         }
     }
 
+    public var isEnded: Bool { if case .ended = phase { true } else { false } }
+
     /// Whether there is nothing more to tell.
     public func isOver(now: Date) -> Bool {
         switch phase {

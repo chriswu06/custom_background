@@ -18,11 +18,16 @@ struct CallStage: View {
                 // In the middle of the tab, both ways.
                 VStack(spacing: 48) {
                     who
-                    controls
+                    VStack(spacing: 18) {
+                        controls
+                        notice
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // FaceTime's window is made as large as this, so that its picture is sharp here.
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { monitor.videoSpace = $0 }
         .padding(PanelMetrics.contentInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -43,6 +48,14 @@ struct CallStage: View {
     }
 
     @ViewBuilder private var status: some View {
+        if monitor.isEnding, !call.isEnded {
+            Text("Ending…")
+        } else {
+            phase
+        }
+    }
+
+    @ViewBuilder private var phase: some View {
         switch call.phase {
         case .asking: Text("Confirm the call in \(Self.app(call.kind)) if it asks")
         case .calling: Text("Calling…")
@@ -54,7 +67,13 @@ struct CallStage: View {
 
     // MARK: The buttons
 
-    private var isOver: Bool { if case .ended = call.phase { true } else { false } }
+    private var isOver: Bool { call.isEnded }
+
+    @ViewBuilder private var notice: some View {
+        if let notice = monitor.notice {
+            Label(notice, systemImage: "exclamationmark.circle").font(.meta).foregroundStyle(.secondary)
+        }
+    }
 
     private var controls: some View {
         HStack(alignment: .top, spacing: 28) {
@@ -68,43 +87,44 @@ struct CallStage: View {
             }
             RoundCallButton(symbol: "macwindow", title: Self.app(call.kind), isEnabled: !isOver, action: monitor.showWindow)
                 .help("Show the call in \(Self.app(call.kind)), for what isn’t offered here")
-            RoundCallButton(symbol: "phone.down.fill", title: "End", role: .end, isEnabled: monitor.canHangUp && !isOver, action: monitor.hangUp)
+            // Always: FaceTime's own End button comes and goes with its controls, and Underlay finds another way when it is gone.
+            RoundCallButton(symbol: "phone.down.fill", title: "End", role: .end, isEnabled: !isOver && !monitor.isEnding, action: monitor.hangUp)
         }
     }
 
     // MARK: Video
 
-    /// FaceTime's picture as large as it fits, without FaceTime's own controls: its bands at the top and foot are left out, its picture of you
-    /// is covered by Underlay's own, and anything else of FaceTime's over the picture is covered. The name is over the top, Underlay's
-    /// buttons over the foot.
-    private func video(_ size: CGSize) -> some View {
+    /// FaceTime's whole picture, as large as it fits, without FaceTime's own controls: they are covered, not cut off, so that none of the
+    /// video is lost. Its picture of you is covered by Underlay's own, each group of its other controls by a frosted patch. The name is
+    /// over the top, Underlay's buttons over the foot.
+    private func video(_ pixels: CGSize) -> some View {
+        let window = monitor.mirror.points ?? pixels
         let chrome = monitor.mirror.chrome
-        let window = chrome?.window ?? CGSize(width: size.width / 2, height: size.height / 2)
-        let shown = chrome?.shown ?? CGRect(origin: .zero, size: window)
         return GeometryReader { area in
-            let scale = area.size.width / shown.width
+            // The controls were found in a window of the chrome's size, which may be a moment behind the picture's.
+            let scale = area.size.width / (chrome?.window.width ?? window.width)
             ZStack(alignment: .topLeading) {
                 CallPicture(mirror: monitor.mirror)
-                    .frame(width: window.width * scale, height: window.height * scale)
-                    .offset(x: -shown.minX * scale, y: -shown.minY * scale)
+                    .frame(width: area.size.width, height: area.size.height)
+                ForEach(Array((chrome?.controls ?? []).enumerated()), id: \.offset) { _, rect in
+                    RoundedRectangle(cornerRadius: min(rect.height / 2, 12) * scale, style: .continuous)
+                        .fill(.regularMaterial)
+                        .frame(width: rect.width * scale, height: rect.height * scale)
+                        .offset(x: rect.minX * scale, y: rect.minY * scale)
+                }
                 if let tile = chrome?.selfView {
                     // A little larger than FaceTime's, so that none of its edge shows.
                     let cover = tile.insetBy(dx: -2, dy: -2)
                     SelfCameraView()
                         .frame(width: cover.width * scale, height: cover.height * scale)
                         .clipShape(.rect(cornerRadius: min(cover.width, cover.height) * 0.12 * scale, style: .continuous))
-                        .offset(x: (cover.minX - shown.minX) * scale, y: (cover.minY - shown.minY) * scale)
+                        .offset(x: cover.minX * scale, y: cover.minY * scale)
                         .accessibilityLabel("Your picture")
-                }
-                ForEach(Array((chrome?.others ?? []).enumerated()), id: \.offset) { _, rect in
-                    RoundedRectangle(cornerRadius: 6 * scale, style: .continuous).fill(.black)
-                        .frame(width: rect.width * scale, height: rect.height * scale)
-                        .offset(x: (rect.minX - shown.minX) * scale, y: (rect.minY - shown.minY) * scale)
                 }
             }
             .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
         }
-        .aspectRatio(shown.size, contentMode: .fit)
+        .aspectRatio(window, contentMode: .fit)
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
         .overlay(alignment: .topLeading) {
             HStack(spacing: 8) {
@@ -116,10 +136,13 @@ struct CallStage: View {
             .padding(12)
         }
         .overlay(alignment: .bottom) {
-            controls
-                .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
-                .background(.ultraThinMaterial, in: .rect(cornerRadius: 22, style: .continuous))
-                .padding(.bottom, 14)
+            VStack(spacing: 8) {
+                controls
+                notice
+            }
+            .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
+            .background(.ultraThinMaterial, in: .rect(cornerRadius: 22, style: .continuous))
+            .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityLabel("The picture of the FaceTime call")

@@ -54,7 +54,7 @@ struct SelfCameraView: View {
 
     private struct Preview: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView {
-            let view = NSView()
+            let view = PictureView()
             let layer = AVCaptureVideoPreviewLayer(session: SelfCamera.shared.session)
             layer.videoGravity = .resizeAspectFill
             if let connection = layer.connection, connection.isVideoMirroringSupported {
