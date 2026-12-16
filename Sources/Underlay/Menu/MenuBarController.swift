@@ -21,6 +21,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     /// Where the choice of light or dark is kept, as in Settings → Appearance.
     private let settings: SettingsModel?
     private var themeItems: [Theme: NSMenuItem] = [:]
+    private var placementItems: [FrontPlacement: NSMenuItem] = [:]
 
     init(controller: OverlayController, settings: SettingsModel?, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?,
          openWheel: @escaping () -> Void,
@@ -77,6 +78,18 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         themeItem.image = NSImage(systemSymbolName: "circle.lefthalf.filled", accessibilityDescription: nil)
         themeItem.submenu = themes
         if settings != nil { menu.addItem(themeItem) }
+        let places = NSMenu()
+        for placement in FrontPlacement.allCases {
+            let item = NSMenuItem(title: placement.title, action: #selector(selectPlacement(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = placement.rawValue
+            placementItems[placement] = item
+            places.addItem(item)
+        }
+        let placementItem = NSMenuItem(title: "Front", action: nil, keyEquivalent: "")
+        placementItem.image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: nil)
+        placementItem.submenu = places
+        menu.addItem(placementItem)
         menu.addItem(item("Reset Position", #selector(resetPosition)))
         menu.addItem(item("Refresh", #selector(refresh), key: "r"))
         menu.addItem(item("Settings…", #selector(openSettings), key: ","))
@@ -110,6 +123,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         }
         showKeys(of: .wheel, on: wheelItem)
         for (theme, item) in themeItems { item.state = settings?.theme == theme ? .on : .off }
+        for (placement, item) in placementItems { item.state = controller.placement == placement ? .on : .off }
         showKeys(of: .capture, on: captureItem)
     }
 
@@ -139,6 +153,13 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     @objc private func selectTheme(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let theme = Theme(rawValue: raw) else { return }
         settings?.theme = theme
+    }
+
+    /// Through Settings when there are any, so that its page shows the change.
+    @objc private func selectPlacement(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let placement = FrontPlacement(rawValue: raw) else { return }
+        if let settings { settings.frontPlacement = placement } else { controller.setPlacement(placement) }
+        if placement.isHalf, controller.visibility != .front { controller.visibility = .front }
     }
 
     @objc private func refresh() { controller.refreshNow() }

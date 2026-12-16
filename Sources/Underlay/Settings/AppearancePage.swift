@@ -19,6 +19,16 @@ struct AppearancePage: View {
                 SettingsNote("Match wallpaper looks at the wallpaper behind the window: light or dark after how bright it is, and the glass in its colors. Also in the menu bar: Underlay’s icon → Light or Dark.")
             }
             Section {
+                Picker("Front", selection: $model.frontPlacement) {
+                    Label("Whole screen", systemImage: "rectangle").tag(FrontPlacement.whole)
+                    Label("Left half", systemImage: "rectangle.lefthalf.filled").tag(FrontPlacement.leftHalf)
+                    Label("Right half", systemImage: "rectangle.righthalf.filled").tag(FrontPlacement.rightHalf)
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                SettingsNote("On a half, Front fills that half of its screen, and another app, such as VS Code, can have the other half: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Underlay stays in front on its half while you work in the other app. Translucent keeps its own place. Also in the menu bar: Underlay’s icon → Front.")
+            }
+            Section {
                 Picker("Background shows", selection: $model.backgroundShows) {
                     Text("Calendar").tag(BackgroundContent.calendar)
                     Text("Last tab").tag(BackgroundContent.lastTab)

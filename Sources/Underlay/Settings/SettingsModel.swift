@@ -51,6 +51,7 @@ final class SettingsModel {
         theme = settings.theme
         opacity = settings.opacity
         backgroundShows = settings.backgroundShows
+        frontPlacement = settings.frontPlacement
         clock = settings.clock
         weekStart = settings.weekStart
         decorations = settings.decorations
@@ -71,6 +72,7 @@ final class SettingsModel {
     var theme: Theme { didSet { settings.theme = theme; applyTheme() } }
     var opacity: Double { didSet { controller.setOpacity(opacity) } }
     var backgroundShows: BackgroundContent { didSet { controller.setBackgroundShows(backgroundShows) } }
+    var frontPlacement: FrontPlacement { didSet { controller.setPlacement(frontPlacement) } }
     var clock: ClockStyle { didSet { settings.clock = clock; onCalendarChange() } }
     var weekStart: WeekStart { didSet { settings.weekStart = weekStart; onCalendarChange() } }
     var decorations: Decorations { didSet { settings.decorations = decorations; controller.reloadDecoration() } }

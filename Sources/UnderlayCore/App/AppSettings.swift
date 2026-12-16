@@ -28,6 +28,7 @@ public final class AppSettings {
         static let notifications = "notifications"
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
+        static let frontPlacement = "frontPlacement"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -64,6 +65,12 @@ public final class AppSettings {
                 defaults.removeObject(forKey: Key.panelFrame)
             }
         }
+    }
+
+    /// Where Front sits: the user's own frame, or one half of its screen, beside an app tiled on the other half.
+    public var frontPlacement: FrontPlacement {
+        get { defaults.string(forKey: Key.frontPlacement).flatMap(FrontPlacement.init(rawValue:)) ?? .whole }
+        set { defaults.set(newValue.rawValue, forKey: Key.frontPlacement) }
     }
 
     public var hiddenCalendarIDs: Set<String> {
@@ -225,4 +232,38 @@ public func panelFrame(saved: CGRect?, screens: [CGRect]) -> CGRect {
     return CGRect(x: min(max(saved.minX, screen.minX), screen.maxX - width),
                   y: min(max(saved.minY, screen.minY), screen.maxY - height),
                   width: width, height: height)
+}
+
+/// Where Front sits on the screen.
+public enum FrontPlacement: String, CaseIterable, Sendable {
+    /// Over every window, where the user put it.
+    case whole
+    /// One half of the screen, so that macOS can tile another app on the other half.
+    case leftHalf, rightHalf
+
+    public var title: String {
+        switch self {
+        case .whole: "Whole Screen"
+        case .leftHalf: "Left Half"
+        case .rightHalf: "Right Half"
+        }
+    }
+
+    public var isHalf: Bool { self != .whole }
+}
+
+/// Front's frame. A half is that half of the screen the window is on (as `panelFrame` places it), the primary screen without a saved
+/// frame, split on a whole point so that two halves neither overlap nor leave a gap.
+public func frontFrame(_ placement: FrontPlacement, saved: CGRect?, screens: [CGRect]) -> CGRect {
+    let frame = panelFrame(saved: saved, screens: screens)
+    guard placement.isHalf else { return frame }
+    func overlap(_ screen: CGRect) -> CGFloat {
+        let shared = screen.intersection(frame)
+        return shared.isNull ? 0 : shared.width * shared.height
+    }
+    guard let screen = screens.max(by: { overlap($0) < overlap($1) }) else { return frame }
+    let middle = (screen.minX + screen.width / 2).rounded(.down)
+    return placement == .leftHalf
+        ? CGRect(x: screen.minX, y: screen.minY, width: middle - screen.minX, height: screen.height)
+        : CGRect(x: middle, y: screen.minY, width: screen.maxX - middle, height: screen.height)
 }

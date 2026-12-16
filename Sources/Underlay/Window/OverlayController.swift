@@ -33,6 +33,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
          calendar: (OverlayState) -> AnyView) {
         self.settings = settings
         panel = OverlayPanel(contentRect: panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames()))
+        placement = settings.frontPlacement
         // Filled in below: they need the finished controller.
         var showTranslucent: () -> Void = {}
         var stepBack: () -> Void = {}
@@ -192,6 +193,26 @@ final class OverlayController: NSObject, NSWindowDelegate {
         host.context.showTranslucent()
     }
 
+    /// Front on the whole screen, or on one half of it beside an app that macOS tiles on the other half. Translucent keeps the
+    /// user's own frame.
+    private(set) var placement: FrontPlacement
+
+    func setPlacement(_ placement: FrontPlacement) {
+        guard placement != self.placement else { return }
+        self.placement = placement
+        settings.frontPlacement = placement
+        applyPlacement()
+    }
+
+    /// Front sits on a half of the screen.
+    var isHalf: Bool { visibility == .front && placement.isHalf }
+
+    /// A half is neither resized nor moved; it stays where macOS tiling expects it.
+    private func applyPlacement() {
+        panel.isHalf = isHalf
+        revalidateFrame()
+    }
+
     func setOpacity(_ value: Double) {
         settings.opacity = value
         panel.alphaValue = visibility.effectiveOpacity(userOpacity: settings.opacity)
@@ -221,6 +242,11 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func windowDidEndLiveResize(_ notification: Notification) { settle() }
+
+    /// A half that macOS moved, such as with a display that changed, goes back to its place.
+    func windowDidResize(_ notification: Notification) {
+        if !isSettingFrame, isHalf, !Self.isMouseDown { revalidateFrame() }
+    }
 
     /// Forgets the user's position and size.
     func resetPosition() {
@@ -262,6 +288,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
 
     /// Brings the panel fully on screen where it was dropped, and remembers that.
     private func settle() {
+        // A half isn't the user's frame: it only goes back.
+        guard !isHalf else { return revalidateFrame() }
         settings.panelFrame = panelFrame(saved: panel.frame, screens: Self.visibleFrames())
         revalidateFrame()
     }
@@ -269,7 +297,8 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// Places the panel from the saved frame without saving the result, so that a display that is
     /// away for a while does not overwrite the user's choice.
     private func revalidateFrame() {
-        let frame = panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames())
+        let frame = isHalf ? frontFrame(placement, saved: settings.panelFrame, screens: Self.visibleFrames())
+                           : panelFrame(saved: settings.panelFrame, screens: Self.visibleFrames())
         guard frame != panel.frame else { return }
         isSettingFrame = true
         panel.setFrame(frame, display: true)
@@ -290,6 +319,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             NSApp.deactivate()
         }
         host.context.overlay.isInteractive = visibility == .front
+        applyPlacement()
         if visibility == .front { host.showFront(settings.lastPanel) } else { host.showBackground(isVisible: visibility == .translucent) }
         panel.ignoresMouseEvents = visibility != .front
         panel.hasShadow = visibility == .front

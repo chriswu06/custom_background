@@ -16,8 +16,20 @@ final class OverlayPanel: NSPanel {
         isReleasedWhenClosed = false
         // The last one is for Front over an app in full screen.
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
-        minSize = CGSize(width: 740, height: 400)
+        minSize = Self.minimum
     }
+
+    /// On a half of the screen: no edge to resize and no dragging away, and narrower than the whole window may be.
+    var isHalf = false {
+        didSet {
+            guard isHalf != oldValue else { return }
+            if isHalf { styleMask.remove(.resizable) } else { styleMask.insert(.resizable) }
+            isMovable = !isHalf
+            minSize = isHalf ? Self.halfMinimum : Self.minimum
+        }
+    }
+
+    static let minimum = CGSize(width: 740, height: 400), halfMinimum = CGSize(width: 480, height: 400)
 
     override var canBecomeKey: Bool { true }
 

@@ -30,6 +30,9 @@ without end, SwiftPM is asking the Keychain for a password it doesn't need: add 
 | Translucent | The calendar just above the wallpaper, or the last tab if it is a calm one, such as Notes, Habits or Maps (Settings → Appearance → Background shows). Clicks go through it. |
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
+**Front on half the screen:** Settings → Appearance → Front, or Front in the menu bar menu, puts Front on the left or right half of its screen. Another app, such as VS Code, can then
+have the other half with macOS tiling: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Front stays on its half while you work in the other app; Translucent keeps its own place.
+
 In Front, ← and → switch panels while you aren't typing (a web page such as the map keeps them only while a field in it is in use); ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that have no room in a narrow window are in the … menu at the end of the icons.
 
@@ -183,7 +186,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 | Page | What is there |
 |---|---|
 | General | Show in Dock (off: like a menu bar app, Underlay has no Dock icon and no dot; turned on, a click on the icon brings back Translucent), launch at login, the version, Check for Updates… |
-| Appearance | Light or dark, or Match wallpaper, which follows the wallpaper behind the window and takes its colors (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
+| Appearance | Front on the whole screen or on its left or right half (also in the menu bar: Front); light or dark, or Match wallpaper, which follows the wallpaper behind the window and takes its colors (also in the menu bar: Light or Dark); what Translucent shows (the calendar, or the last calm tab) and how solid it is; seasonal decorations by date, one season, or off; the clock; the first day of the week |
 | Account | Google sign-in, the calendars and task lists that are shown |
 | Panels | Which panels there are and in which order, the tab wheel, and the settings of each: |
 | – Calendar | Your address and how you travel, for "Leave by" |
@@ -202,7 +205,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 | Shortcuts | The shortcuts in the first two tables above |
 | Permissions | What macOS allows Underlay, with a button to each place in System Settings |
 
-The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, the three modes, Reset Position, which brings the window back to its first place, and Refresh.
+The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, the three modes, Front on the whole screen or a half, Reset Position, which brings the window back to its first place, and Refresh.
 
 ## Every permission
 
