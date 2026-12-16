@@ -17,7 +17,7 @@ final class PanelHost {
     private var panels: [PanelID: any PanelContent] = [:]
     private let bar: NSHostingView<PanelBar>
     /// The small row of tab icons of the slide-out panel, in place of the bar.
-    private let slideBar: NSHostingView<SlideBar>
+    private let slideBar: FirstClickHostingView<SlideBar>
     /// The window is the slide-out panel at the right edge of the screen.
     private(set) var isSliding = false
     private let barWidth: NSLayoutConstraint
@@ -64,7 +64,7 @@ final class PanelHost {
         bar.isHidden = true
         bar.translatesAutoresizingMaskIntoConstraints = false
         var selectInSlide: (PanelID) -> Void = { _ in }
-        slideBar = NSHostingView(rootView: SlideBar(overlay: context.overlay, notices: notices, select: { selectInSlide($0) }))
+        slideBar = FirstClickHostingView(rootView: SlideBar(overlay: context.overlay, notices: notices, select: { selectInSlide($0) }))
         slideBar.sizingOptions = []
         slideBar.isHidden = true
         slideBar.translatesAutoresizingMaskIntoConstraints = false
@@ -144,6 +144,9 @@ final class PanelHost {
 
     /// What the button beside the panel icons does.
     func setOpenWheel(_ action: @escaping () -> Void) { bar.rootView.openWheel = action }
+
+    /// What the slide-out panel's pin does.
+    func setTogglePin(_ action: @escaping () -> Void) { slideBar.rootView.togglePin = action }
 
     /// What the gear beside the bell does.
     func setOpenSettings(_ action: @escaping () -> Void) { bar.rootView.openSettings = action }

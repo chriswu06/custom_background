@@ -30,6 +30,7 @@ public final class AppSettings {
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
         static let frontPlacement = "frontPlacement"
         static let slidePanel = "slidePanel"
+        static let slidePinned = "slidePinned"
     }
 
     public static let opacityRange: ClosedRange<Double> = 0.1...1.0
@@ -158,6 +159,12 @@ public final class AppSettings {
     public var slidePanel: PanelID {
         get { defaults.string(forKey: Key.slidePanel).flatMap(PanelID.init(rawValue:)) ?? .claude }
         set { defaults.set(newValue.rawValue, forKey: Key.slidePanel) }
+    }
+
+    /// Pinned, the slide-out panel stays while the user works in another app, until it is unpinned or its shortcut is pressed.
+    public var slidePinned: Bool {
+        get { defaults.bool(forKey: Key.slidePinned) }
+        set { defaults.set(newValue, forKey: Key.slidePinned) }
     }
 
     /// The panel Front returns to.

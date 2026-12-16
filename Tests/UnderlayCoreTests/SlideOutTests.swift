@@ -26,4 +26,11 @@ struct SlideOutTests {
         AppSettings(defaults: suite).slidePanel = .browser
         #expect(AppSettings(defaults: suite).slidePanel == .browser)
     }
+
+    @Test func isUnpinnedUntilPinnedAndRemembersIt() {
+        let suite = freshSuite()
+        #expect(AppSettings(defaults: suite).slidePinned == false)
+        AppSettings(defaults: suite).slidePinned = true
+        #expect(AppSettings(defaults: suite).slidePinned)
+    }
 }

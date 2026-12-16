@@ -42,7 +42,8 @@ Settings → Panels → Tab Wheel, to pin, swap or remove them.
 
 **Slide-out panel:** ⌥⌘U slides Underlay in from the right edge of the screen, over any app, also one in full screen, about a third of the screen wide. It shows
 the tab you used there last (Claude the first time), with a small row of tab icons at the top to switch. ⌥⌘U again, or a click in another app, slides it away, and so does Esc in a tab
-that has no use for it; Translucent or Invisible is then as it was. VS Code has no shortcut of its own on ⌥⌘U. In Front, ⌥⌘U leaves Front; with Front on half the screen, it gives Underlay's
+that has no use for it; Translucent or Invisible is then as it was. The pin at the end of the row keeps it open while you click and work in another app, such as VS Code, until you
+unpin it or press ⌥⌘U; it stays pinned for the next time. VS Code has no shortcut of its own on ⌥⌘U. In Front, ⌥⌘U leaves Front; with Front on half the screen, it gives Underlay's
 half the keyboard.
 
 **Quick capture:** ⌃⌥N opens a small window over any app for a note or a Google task. ⇥ changes between the two, Return saves, ⇧Return starts a new

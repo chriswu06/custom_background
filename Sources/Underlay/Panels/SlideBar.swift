@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UnderlayCore
 
@@ -6,10 +7,36 @@ struct SlideBar: View {
     let overlay: OverlayState
     let notices: NoticeFeed
     let select: (PanelID) -> Void
+    var togglePin: () -> Void = {}
 
     static let height: CGFloat = 30
 
     var body: some View {
+        HStack(spacing: 0) {
+            tabs
+            pin
+        }
+        .frame(height: Self.height)
+    }
+
+    /// Pinned, the panel stays while you work in another app.
+    private var pin: some View {
+        Button(action: togglePin) {
+            Image(systemName: overlay.isSlidePinned ? "pin.fill" : "pin")
+                .font(.system(size: 12))
+                .rotationEffect(.degrees(overlay.isSlidePinned ? 0 : 45))
+                .foregroundStyle(overlay.isSlidePinned ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+                .frame(width: 26, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, PanelMetrics.sidePadding - 4)
+        .help(overlay.isSlidePinned ? "Pinned: stays open while you work in other apps. Click to unpin." : "Pin, to keep it open while you work in other apps")
+        .accessibilityLabel("Pin")
+        .accessibilityValue(overlay.isSlidePinned ? "On" : "Off")
+    }
+
+    private var tabs: some View {
         ScrollViewReader { scroller in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
@@ -59,4 +86,10 @@ private struct SlideTab: View {
         .accessibilityLabel(badge.text.map { "\(id.title), \($0.isEmpty ? "something" : $0) unread" } ?? id.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+}
+
+/// The slide-out panel takes the keyboard without making Underlay the active app, and AppKit may keep a click on a window of an app
+/// that isn't active for itself. Its tab icons and pin take that click.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

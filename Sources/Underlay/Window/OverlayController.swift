@@ -51,6 +51,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         var focusChanged: () -> Void = {}
         var openTarget: (Notice.Target) -> Void = { _ in }
         let state = OverlayState()
+        state.isSlidePinned = settings.slidePinned
         let calendarView = NSHostingView(rootView: calendar(state))
         calendarView.sizingOptions = [] // the panel's size is the user's, never the content's
         host = PanelHost(settings: settings,
@@ -85,6 +86,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
             if self?.host.isShowing(notice.target) != true { notices.post(notice) }
         }
         openTarget = { [weak self] in self?.open($0) }
+        host.setTogglePin { [weak self] in self?.togglePin() }
 
         let effect = NSVisualEffectView()
         effect.material = .hudWindow
@@ -165,6 +167,14 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// Counts the slides, so that one that ended early doesn't finish after the next began.
     private var slideCount = 0
 
+    /// Pinned, it stays while the user clicks and works in another app, until it is unpinned or its shortcut is pressed.
+    private var isPinned: Bool { host.context.overlay.isSlidePinned }
+
+    private func togglePin() {
+        host.context.overlay.isSlidePinned.toggle()
+        settings.slidePinned = isPinned
+    }
+
     /// The shortcut of the slide-out panel. In Front it leaves Front; on a half of the screen it gives Underlay's half the keyboard.
     func toggleSlide() {
         if visibility == .front {
@@ -202,14 +212,14 @@ final class OverlayController: NSObject, NSWindowDelegate {
         // Only clicks meant for other apps come here; the click itself goes on to them.
         if outsideClicks == nil {
             outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-                MainActor.assumeIsolated { self?.slideAway() }
+                MainActor.assumeIsolated { if self?.isPinned == false { self?.slideAway() } }
             }
         }
     }
 
     /// Another app came to the front, with ⌘⇥ or the Dock for instance.
     private func otherAppActivated(_ pid: pid_t?) {
-        if pid != ProcessInfo.processInfo.processIdentifier { slideAway() }
+        if !isPinned, pid != ProcessInfo.processInfo.processIdentifier { slideAway() }
     }
 
     /// Back out past the right edge; then Translucent or Invisible is as it was.
@@ -260,9 +270,9 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// A click in another app takes the keyboard from it, and it goes. Underlay's own windows, such as a popover, a question
     /// or Settings, may have it meanwhile.
     func windowDidResignKey(_ notification: Notification) {
-        guard isSliding else { return }
+        guard isSliding, !isPinned else { return }
         Task { @MainActor [weak self] in
-            guard let self, isSliding, !isLeaving, NSApp.keyWindow == nil, !panel.isKeyWindow, NSApp.modalWindow == nil, panel.attachedSheet == nil else { return }
+            guard let self, isSliding, !isLeaving, !isPinned, NSApp.keyWindow == nil, !panel.isKeyWindow, NSApp.modalWindow == nil, panel.attachedSheet == nil else { return }
             slideAway()
         }
     }
@@ -404,7 +414,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         // only leaves the field, or belongs to a terminal or a web page.
         if isSliding {
             guard event.keyCode == 53, Shortcut.Modifiers(event.modifierFlags).isEmpty else { return false }
-            if !host.handleCancel() { slideAway() }
+            if !host.handleCancel(), !isPinned { slideAway() }
             return true
         }
         // Editors, Settings and popovers have windows of their own.
@@ -489,6 +499,8 @@ final class OverlayState {
     var panels: [PanelID] = [.calendar]
     /// Those of them that have an icon in a window this wide.
     var row = TabRow(shown: [.calendar], more: [])
+    /// The slide-out panel stays while another app is used.
+    var isSlidePinned = false
     /// During a work round of the focus timer, when news is out of sight.
     var isFocusing = false
     /// What the tabs say about things not read yet.
