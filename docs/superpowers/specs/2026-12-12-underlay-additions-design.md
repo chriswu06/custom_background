@@ -3,7 +3,7 @@
 Status: **approved 2026-12-12** with four changes, all included below (Translucent is a click-through background layer,
 widgets are never hidden, the blur stays, and there is an Apps panel). **Google Tasks, Notes, Spotify
 and the calculator were added later the same day.** **Clay as an assistant, a first launch with Clay and an add-on marketplace were added
-to the plans 2026-12-15, not yet approved in detail; later that day Free and Pro was decided and a scalability review added.** Request: `2026-12-12-underlay-additions-request.md`.
+to the plans 2026-12-15, not yet approved in detail; later that day Free and Pro was decided and a scalability review added, then a Clay game for after launch (concept open).** Request: `2026-12-12-underlay-additions-request.md`.
 Builds on: `2026-12-11-desktop-calendar-overlay-design.md`.
 
 ## Intent
@@ -1103,6 +1103,8 @@ Scheduled after the first few public releases, so that it rests on real use and 
 - **Marketplace:** listing, review, signing and downloads; a CDN for the files; what happens to installed add-ons if the server is down (they
   keep working).
 - **Pro licenses:** issuing and restoring only; checking stays on the Mac, so Underlay never needs the server to start.
+- **Clay game:** Chris's own server with Postgres (see Clay game): how many players at once one machine holds in matches, how big the
+  results and moves tables grow, and when a second machine or region is needed.
 - **Any Claude service:** none. Claude runs on each user's own key, sent from their Mac to Anthropic. The review confirms that nothing has
   crept in that routes Claude through a server of Underlay's.
 
@@ -1112,6 +1114,85 @@ Scheduled after the first few public releases, so that it rests on real use and 
 - Claude costs nothing to Underlay, as it stays on each user's own key; the on-device model costs nothing to anyone. The review checks that
   this still holds, and what a user typically spends on their own key with Haiku 5.5 and Sonnet 5.5.
 - Google's verification for the calendar sign-in, Apple's Developer ID and notarization as fixed yearly costs.
+
+## Clay game (after launch)
+
+Asked for 2026-12-15. Plan only; nothing is built. What the user decided comes first; what is marked † is proposed and not yet approved.
+
+**Decided**
+
+- **A game with Clay, after the first public release.** Players play as Clay.
+- **Two ways to play:** a **daily puzzle**, the same one for everyone each day, and **real-time matches** against other players.
+- **Friends and leaderboards.**
+- **Pro outfits show on Clay in the game,** so other players see them. **Free players get basic Clay.**
+- **Effects for winners.**
+- **Not tied to Apple:** it must work on Windows and other systems later, so friends, leaderboards and matches don't rest on Game Center
+  alone.
+- **Backend: Chris's own small server with Postgres,** not a managed cloud service (no Firebase, PlayFab or the like).
+- **What the game is, its concept, is open and Chris's to pick** (see Open). Everything below is meant to hold for whatever is chosen.
+- **Not part of it:** remote screen sharing and any work-together feature.
+
+**Proposed †**
+
+- **Where it lives:** a tab like the others, off until turned on in Settings → Panels, so nobody who doesn't play sees it. The game is a
+  separate part with its own account; the rest of Underlay works as before, with no account and offline.
+- **One game, more than one system:** the rules, the daily puzzle's checking and the scoring are written once, without AppKit, so that the
+  server and every client run the same code (as `UnderlayCore` does today). Clay is drawn from his Rive rig, whose runtimes also exist for
+  Windows and the web. A Windows or web client is then a thin shell, in line with "Linux and Windows without a rewrite" in the scalability
+  review.
+- **Accounts:** the game's own, never Underlay's Google sign-in. Sign in with Apple, Google or an emailed link, so a Windows player can join
+  too. A player has a display name and a friend code; no real name, and nothing from Underlay's tabs (calendar, messages, notes, clipboard)
+  ever goes to the game server. Deleting the account deletes the player's rows.
+- **Game Center as an extra only:** on Apple systems it may add its achievements and invite friends from it, but every friend, score and
+  match lives on the server, so Windows players are equal.
+- **Daily puzzle:**
+  - The server makes each day's puzzle from a seed ahead of time and releases it at midnight UTC, the same for everyone.
+  - One scored attempt a day, then practice. The client sends its moves, not just a score; the server replays them with the shared rules
+    and keeps the result only if it checks out.
+  - A streak of days played, and a result card to share that doesn't give the answer away.
+  - Playable offline once downloaded; the result is sent when the Mac is online again, still for that day.
+- **Real-time matches:**
+  - Quick match by rating, or a challenge to a friend by invite.
+  - The server decides the game state (moves go to it over a WebSocket and it answers with the state), so a modified client can't win.
+  - A player who drops has a short time to come back before the match is lost.
+  - One small server means one region; players far from it have a slower connection. The concept should be chosen to stand that (short
+    turns or simultaneous moves rather than split-second reactions), or a second server added later.
+- **Leaderboards:** for each day's puzzle (everyone and friends), and a rating for matches (Glicko-2) with seasons that reset it softly every
+  few months. Friends' boards come first in the tab.
+- **Friends:** added by friend code or invite link, both sides accept. Block and report from any name. No free typed chat at first, only a
+  few set reactions, so nothing needs moderating; chat can come later with moderation.
+- **Outfits in the game:**
+  - Basic Clay is Clay as he is now, with the four seasonal launch outfits, which stay free for everyone (see Free and Pro).
+  - Each player wears one outfit; the server stores which one and sends it to the other players in a match and on leaderboards.
+  - A Pro outfit is only accepted from a player whose Pro license the server has checked, so a free player can't show one by changing the
+    client. Others see Pro outfits as they are, with "Part of Pro".
+  - Outfits never change how the game plays: no advantage can be bought.
+- **Winner effects:** for everyone who wins, free or Pro: Clay's victory pose and an effect around him at the end of a match, a mark beside
+  the name on the leaderboard for the day's top puzzle scores, and something small for streaks. In the colors of the season, like the
+  decorations. With Reduce Motion they are still pictures. Which effects is part of the concept.
+- **The server:**
+  - One Linux machine Chris runs, with one program for the game's web requests and WebSockets, behind HTTPS (Let's Encrypt), and Postgres.
+  - Postgres tables, roughly: players and their sign-in identities, friendships and blocks, daily puzzles, daily results, matches and their
+    moves, ratings, outfits worn, licenses checked, reports.
+  - Leaderboards are SQL queries on indexed results, with the busiest ones kept in a view refreshed every minute.
+  - Backups: Postgres's write-ahead log and a nightly dump, copied off the machine, with a restore tried before launch.
+  - The same machine can issue and restore Pro licenses (see Free and Pro), or they stay apart so a busy game never touches licenses.
+  - Limits on requests per player, and only Underlay's clients and the game's own pages may call it.
+- **Privacy and safety:** the game page in Settings says what the server keeps (display name, friend list, scores, matches, outfit) and that
+  nothing else from Underlay goes there. A minimum age, and what friends and reactions do for younger players, are decided before launch.
+
+**Open**
+
+- **The concept:** what the game is. Chris picks it. It has to work both as a daily puzzle and as a match against someone, fit Clay (a mole
+  in a hole, his poses and outfits), and have short rounds of a few minutes.
+- The server's language (Swift, which shares the rules with the app directly, or another), the hosting provider and its region.
+- Sign-in methods beyond those above, the minimum age, and whether chat comes later.
+- Whether the game is free for everyone with Pro outfits as the only paid part (as proposed), and which Pro outfits come first (still
+  undecided under Free and Pro).
+- Windows, web or phone first after the Mac.
+
+**Needs first:** the first public release, Clay's rig working in the app, Pro and its licenses (for Pro outfits in the game), and the
+concept.
 
 ## Approaches considered
 
@@ -1150,3 +1231,6 @@ Each part gets its own task plan when it starts, and works on its own when it en
 14. **Scalability review,** after the first few releases and before the marketplace and Pro are built.
 15. **Pro,** a one-time purchase: new outfits for Clay (the four launch outfits stay free) and the agent (11), with a license server that
     only issues and restores.
+16. **Clay game,** once its concept is chosen and after Pro, so Pro outfits can show in it: the rules as shared code and the daily puzzle
+    offline first, then the server with accounts and the daily leaderboard, then friends, then real-time matches, then outfits and winner
+    effects, then a client for Windows.
