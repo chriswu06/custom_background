@@ -1139,7 +1139,7 @@ marked † is proposed and not yet approved.
   - **"Clay himself"** is a small clay figure of Clay on a shelf; its target is a simple 3D model of his shape, made for Mold, not his
     2D rig.
 - **3D assets:** the simple shapes (ball, cube, donut and the like) are **generated in code**; the bedroom, the harder shapes and Clay are
-  **modeled in Blender** by Chris or a hired artist.
+  **modeled in Blender by Chris himself.**
 - **Scoring, the same in every mode, out of 100,** shown as the accuracy in percent:
   - **Shape match, 70 points:** how much of the target's volume the clay fills, minus the clay outside it.
   - **Outline match, 30 points:** how well the clay's silhouette matches the target's from the front, the side and the top.
@@ -1238,10 +1238,9 @@ marked † is proposed and not yet approved.
   Clay, in the player's outfit, sits beside it and reacts as the score rises. The round's target glows faintly in its place in the room,
   then appears as a see-through ghost on the turntable, the size the clay should reach.
 - **3D assets in practice:**
-  - Generated in code: the ball, cube, donut, heart and other shapes made of simple forms, from a few numbers each, so they cost no artist
+  - Generated in code: the ball, cube, donut, heart and other shapes made of simple forms, from a few numbers each, so they need no modeling
     time and come out the same on every system.
-  - From Blender: the bedroom, the harder shapes and Clay, exported as glTF (`.glb`). Whoever models them, the work is original and
-    Underlay owns it or has a written license for it; a hired artist's contract says so.
+  - From Blender: the bedroom, the harder shapes and Clay, modeled by Chris and exported as glTF (`.glb`).
   - Each target, whether generated or modeled, is turned into the scoring grid once, when it is added to the library, and that grid is
     what everyone is scored against; the model is only for drawing.
 - **The round in 3D:**
