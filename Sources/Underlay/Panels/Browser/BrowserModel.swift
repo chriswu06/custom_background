@@ -279,10 +279,12 @@ final class BrowserModel {
     /// ⌃Tab and ⌃⇧Tab.
     func selectNeighbor(after: Bool) { if let id = order.neighbor(after: after), let tab = all[id] { select(tab) } }
 
-    /// ⌘W, or the tab's close button.
+    /// ⌘W, or the tab's close button. The page goes with it: SwiftUI can hold on to a closed tab's chip, and with it the tab, for as
+    /// long as the window is shown, so the tab must not keep its page, which would go on playing.
     func close(_ tab: BrowserTab) {
         if let url = tab.current ?? tab.url, url.scheme == "https" || url.scheme == "http" { closed.push(url) }
         tab.page?.close()
+        tab.page = nil
         all[tab.id] = nil
         order.remove(tab.id)
         sync()

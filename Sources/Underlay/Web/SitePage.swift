@@ -70,6 +70,7 @@ final class SitePage: WebHost {
     func close() {
         observations = []
         for page in windows + [webView] {
+            silence(page)
             page.navigationDelegate = nil
             page.uiDelegate = nil
             page.stopLoading()

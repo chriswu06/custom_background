@@ -44,6 +44,7 @@ final class VSCodePage: WebHost {
     func reload() { webView.reload() }
 
     func close() {
+        silence(webView)
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         webView.stopLoading()

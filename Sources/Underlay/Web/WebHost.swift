@@ -35,6 +35,13 @@ class WebHost: NSObject {
                     features: WKWindowFeatures) -> WKWebView? { nil }
     /// The page closed one of them.
     func closeWindow(_ window: WKWebView) {}
+
+    /// A closed page goes silent at once, before it is freed: its sound and video stop, and so does picture in picture.
+    func silence(_ page: WKWebView) {
+        page.pauseAllMediaPlayback()
+        page.setAllMediaPlaybackSuspended(true)
+        page.closeAllMediaPresentations()
+    }
 }
 
 // MARK: - What it asks for

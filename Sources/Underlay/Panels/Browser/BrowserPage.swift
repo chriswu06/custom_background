@@ -37,6 +37,7 @@ final class BrowserPage: WebHost {
 
     func close() {
         observations = []
+        silence(webView)
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         webView.stopLoading()
@@ -68,6 +69,7 @@ final class BrowserPage: WebHost {
 
     override func closeWindow(_ window: WKWebView) {
         guard window !== webView, windows.contains(where: { $0 === window }) else { return }
+        silence(window)
         window.navigationDelegate = nil
         window.uiDelegate = nil
         window.stopLoading()
