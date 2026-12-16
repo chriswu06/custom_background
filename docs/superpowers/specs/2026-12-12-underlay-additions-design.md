@@ -1120,124 +1120,194 @@ Scheduled after the first few public releases, so that it rests on real use and 
 
 ## Clay game: Mold (after launch)
 
-Asked for 2026-12-15; the backend and the concept were decided later that day. Plan only; nothing is built. What the user decided comes
-first; what is marked † is proposed and not yet approved.
+Asked for 2026-12-15; the backend, the concept, and then the modes, friends, profile and results screen were decided later that day. Plan
+only; nothing is built. What the user decided comes first; what is marked † is proposed and not yet approved.
 
 **Decided**
 
 - **A game with Clay, after the first public release.** Players play as Clay.
-- **Two ways to play:** a **daily puzzle**, the same one for everyone each day, and **real-time matches** against other players.
-- **Friends and leaderboards.**
-- **Pro outfits show on Clay in the game,** so other players see them. **Free players get basic Clay.**
-- **Effects for winners.**
+- **The concept: Mold.** Each round shows a target shape, such as a cat, a mug or a star, and the player pushes, pinches and stretches a
+  lump of clay to match it. The score is how closely the clay matches the shape.
+- **Modes:**
+  - **Daily:** released at midnight in each player's own time zone. Everyone gets the same five shapes for that date, 60 seconds per shape,
+    and compares scores.
+  - **1v1:** two players sculpt the same shape side by side, best of five, 60 seconds per shape.
+  - **Multiplayer:** up to 8 players sculpt the same shape, 60 seconds per shape, ranked after each round.
+  - **Endless:** untimed practice, one shape after another.
+  - **Scored modes (Daily, 1v1, Multiplayer) use the basic tools for everyone.** Pro's smoothing tool is available only in Endless.
+- **Friends:** added by username or friend code. A player sees which friends are online, invites them into a 1v1 or a multiplayer match,
+  and has a daily leaderboard of friends only.
+- **Profile:** username, Clay in his outfit, wins, daily streak and best scores.
+- **A Mold start page in Underlay, as its tab:** Daily, 1v1, Multiplayer, Endless, Friends, Leaderboard.
+- **Game settings:** sound, match invites, notifications, and who can add you or see your scores.
+- **Sign-in with Apple, Google or an emailed link, only for the online parts.**
+- **Results screen:** a big animated FINISH banner, the places, each with that player's Clay in his outfit, scores counting up, and the
+  winner effects. Time left breaks ties. **Original art only:** inspired by the finish screens of kart-racing games, with nothing copied.
+- **Leaderboards, and effects for winners.**
+- **Pro outfits show on Clay in the game,** so other players see them. **Free players get basic Clay.** **Pro also puts winners'
+  sculptures on a shelf and adds clay colors and tools.**
 - **Not tied to Apple:** it must work on Windows and other systems later, so friends, leaderboards and matches don't rest on Game Center
   alone.
-- **Backend: Supabase** (decided 2026-12-15, in place of a server of Chris's own): Postgres underneath, with Supabase Realtime for live
-  matches. It starts on the free tier and can be self-hosted later, as Supabase is open source.
-- **The concept: Mold** (decided 2026-12-15). Each round shows a target shape, such as a cat, a mug or a star, and the player pushes,
-  pinches and stretches a lump of clay to match it. The score is how closely the clay matches the shape.
-  - **Daily:** everyone sculpts the same five shapes and compares scores.
-  - **Real-time:** two players sculpt the same shape side by side, best of five.
-  - **Pro:** winners' sculptures go on a shelf, and Pro adds clay colors and tools, on top of the Pro outfits on Clay and the winner
-    effects.
+- **Backend: Supabase,** in place of a server of Chris's own: Postgres underneath, with Supabase Realtime for live matches. It starts on
+  the free tier and can be self-hosted later, as Supabase is open source.
 - **Not part of it:** remote screen sharing and any work-together feature.
 
 **Proposed †**
 
-- **Where it lives:** a tab like the others, off until turned on in Settings → Panels, so nobody who doesn't play sees it. The game is a
-  separate part with its own account; the rest of Underlay works as before, with no account and offline.
-- **One game, more than one system:** the rules, the daily puzzle's checking and the scoring are written once, without AppKit, so that
-  the Edge Functions and every client run the same code (as `UnderlayCore` does today). Clay is drawn from his Rive rig, whose runtimes
-  also exist for Windows and the web. A Windows or web client is then a thin shell, in line with "Linux and Windows without a rewrite" in
-  the scalability review.
-- **Accounts:** the game's own, through Supabase Auth, never Underlay's Google sign-in. Sign in with Apple, Google or an emailed link, so a
-  Windows player can join too. A player has a display name and a friend code; no real name, and nothing from Underlay's tabs (calendar,
-  messages, notes, clipboard) ever goes to Supabase. Deleting the account deletes the player's rows.
+- **Where it lives:** the Mold tab, off until turned on in Settings → Panels, so nobody who doesn't play sees it. The rest of Underlay works
+  as before, with no account and offline.
+- **The start page:** six large tiles, Daily, 1v1, Multiplayer, Endless, Friends and Leaderboard, with the player's Clay in his outfit at
+  the top beside their username, streak and today's Daily state (to play, or the score). A gear opens the game settings, and the profile
+  opens from Clay. Without an account, Daily and Endless are there and the online tiles say "Sign in to play online".
+- **One game, more than one system:** the clay, the gestures and the scoring are written once, without AppKit, so that the Edge Functions
+  and every client run the same code (as `UnderlayCore` does today). Clay is drawn from his Rive rig, whose runtimes also exist for
+  Windows and the web. A Windows or web client is then a thin shell, in line with "Linux and Windows without a rewrite" in the scalability
+  review.
+- **Accounts, only for the online parts:**
+  - Through Supabase Auth with Apple, Google or an emailed link; never Underlay's Google sign-in. Endless needs no account, nor does Daily
+    played for oneself; 1v1, Multiplayer, Friends, the leaderboards and the shelf do.
+  - A Daily played before signing in keeps its gestures on the Mac; signing in on the same date sends them for checking, so the score
+    still counts.
+  - Nothing from Underlay's tabs (calendar, messages, notes, clipboard) ever goes to Supabase. Deleting the account deletes the player's
+    rows.
+- **Profile:**
+  - **Username:** unique, 3 to 20 letters, digits and underscores, chosen at the first sign-in, changeable once a month. A list of words
+    that aren't allowed, and a report button on every profile. No real name.
+  - **Friend code:** a short code for each player, for adding someone whose username you don't know; it can be made new, which stops the
+    old one working.
+  - Shows Clay in his outfit and clay color, wins in 1v1 and Multiplayer, the current and longest daily streak, the best Daily total, the
+    best score on a single shape, and the shelf for Pro players. What others see follows "who can see your scores".
+- **Game settings** (the gear on the start page, also under Settings → Panels → Mold):
+  - **Sound:** on or off, and how loud, for the game alone.
+  - **Match invites:** from friends, or from nobody.
+  - **Notifications:** a friend's invite, a friend passing your Daily score, a new Daily at midnight. They go through Underlay's notices,
+    as a kind of their own in Settings → Notifications, so the bell and Mac alerts work as for the other tabs.
+  - **Who can add you:** everyone, people with your friend code only, or nobody.
+  - **Who can see your scores:** everyone, friends, or only you. With "only you", your scores count for nobody else's leaderboard either.
+  - **Show me online:** on or off; off, friends never see you online.
 - **Game Center as an extra only:** on Apple systems it may add its achievements and invite friends from it, but every friend, score and
   match lives in Supabase, so Windows players are equal.
-- **Mold, the round:**
+- **The round:**
   - The target is a silhouette, seen from the front, and the clay a soft 2D lump under it; 3D can come later (see Open). Shapes are drawn
     by hand, each with a difficulty, and a few belong to a season (a snowman, a pumpkin), like the decorations.
   - **Push** presses the edge in where it is dragged, **pinch** draws a point out (two fingers on a trackpad, or ⌥ and drag), **stretch**
     pulls a whole side longer. On Windows and with a mouse, the same with keys held; touch later.
-  - A round has a time limit (about 45 to 60 seconds), and a "Done" to stop early. Clay, in the player's outfit, sits beside the board
-    and reacts as the score rises.
+  - **60 seconds** per shape in every scored mode, with a "Done" to stop early. **Time left** is kept with the score and breaks ties: of two
+    equal scores, the one finished sooner places higher. Clay, in the player's outfit, sits beside the board and reacts as the score rises.
   - **Score, 0 to 100:** how much of the clay and the target overlap, as a share of both together, with a part for how near the outlines
     are, so that thin parts such as a cat's tail or ears count. Nothing is moved or scaled for the player: placing the lump is part of it.
   - The clay is computed in fixed steps the same way on every system, so that a replay of the same gestures gives the same shape and the
     same score to the last digit. That is what lets an Edge Function check a result.
-- **Daily puzzle:**
-  - The day's five shapes go from easy to hard; the day's score is their sum, 0 to 500.
-  - Each day's five are picked from the shapes ahead of time, never one played in the last weeks, and released at midnight UTC by a
-    scheduled job in the database (`pg_cron`), the same for everyone.
-  - One scored attempt a day, then practice. The client sends its gestures, not just a score, to an Edge Function, which replays them with
-    the shared rules and writes the result only if it checks out. Clients can read results but never write them (row level security).
-  - A streak of days played, and a result card to share: the five scores and the five silhouettes small, not the sculptures.
-  - Playable offline once downloaded; the result is sent when the Mac is online again, still for that day.
-- **Real-time matches:**
-  - Quick match by rating, or a challenge to a friend by invite.
-  - Best of five: each round both sculpt the same shape at the same time, under the same limit; the higher score takes the round, and the
+- **Daily:**
+  - **Midnight where the player is:** a new date's five shapes open at local midnight. The five shapes belong to the date, not to the hour,
+    so someone in Tokyo and someone in New York sculpt the same five on the same date, hours apart.
+  - The five go from easy to hard; the day's score is their sum, 0 to 500, with the total time left for ties.
+  - Each date's five are picked from the shapes ahead of time, never one played in the last weeks. As time zones span about 26 hours, a
+    date is open somewhere for up to about 50 hours, so its shapes reach clients a day ahead, sealed: a client can only open them at local
+    midnight.
+  - **One scored attempt per account per date**, whatever the time zone, so changing the Mac's time zone can bring the shapes a few hours
+    early but never gives a second try. The Edge Function accepts a result for a date only while that date is open somewhere on Earth.
+    Then practice on the same shapes, unscored.
+  - The client sends its gestures, not just a score, to an Edge Function, which replays them with the shared rules and writes the result
+    only if it checks out. Clients can read results but never write them (row level security).
+  - A daily streak, and a result card to share: the five scores and the five silhouettes small, not the sculptures.
+  - Playable offline once the date's shapes are on the Mac; the result is sent when it is online again, while the date is still open.
+- **1v1:**
+  - Quick match by rating, or a friend by invite.
+  - Best of five: each round both sculpt the same shape at the same time; the higher score takes the round (time left if equal), and the
     first to three wins. Each sees the other's lump small beside their own as it changes.
-  - Each match is a Supabase Realtime channel: Broadcast carries each player's gestures to the other, a few times a second rather than
-    every frame, and Presence shows who is there and who dropped. Realtime only passes messages on, so it decides nothing: after each round
-    an Edge Function replays both players' gestures with the shared rules and writes the score, so a modified client can't win.
-    Matchmaking is an Edge Function too.
-  - A player who drops has a short time to come back before the match is lost.
-  - A Supabase project lives in one region; players far from it have a slower connection. Mold stands that well: both sculpt at the same
-    time, and nobody has to react to the other's last move within a split second.
-- **Leaderboards:** for each day's puzzle (everyone and friends), and a rating for matches (Glicko-2) with seasons that reset it softly every
-  few months. Friends' boards come first in the tab.
-- **Friends:** added by friend code or invite link, both sides accept. Block and report from any name. No free typed chat at first, only a
-  few set reactions, so nothing needs moderating; chat can come later with moderation.
+- **Multiplayer:**
+  - 2 to 8 players, by quick match or a friend's room (the one who made it invites friends, and starts when they're ready).
+  - Five rounds, all on the same shape each round. After each round the players are ranked by score (time left if equal) and get points
+    for their place; after the fifth, the points decide the places on the results screen.
+  - Each sees the others' lumps small around the edge, updated about once a second, to keep the message count down.
+- **Endless:**
+  - Untimed, one shape after another, unscored for leaderboards; a score is shown for each shape, and "Next" or "Again".
+  - On the Mac alone, with no account and offline. The only mode with Pro's smoothing tool (see Pro in the game).
+- **Live matches on Supabase Realtime:**
+  - Each match is a Realtime channel: Broadcast carries each player's gestures to the others a few times a second rather than every frame,
+    and Presence shows who is there and who dropped. Realtime only passes messages on, so it decides nothing: after each round an Edge
+    Function replays every player's gestures with the shared rules and writes the scores, so a modified client can't win. Matchmaking is an
+    Edge Function too.
+  - A player who drops has a short time to come back; otherwise they lose the 1v1, or score 0 for the rounds they miss in Multiplayer.
+  - A Supabase project lives in one region; players far from it have a slower connection. Mold stands that well: everyone sculpts at the
+    same time, and nobody has to react to another's last move within a split second.
+- **Friends:**
+  - **Adding:** by username or friend code; the other side accepts. Who can add whom follows the game settings. Block and report from any
+    name. No typed chat at first, only a few set reactions, so nothing needs moderating; chat can come later with moderation.
+  - **Online:** a friend shows as online while their Mold tab is open (Realtime Presence), and as "last played" otherwise. Keeping it to the
+    tab keeps Realtime connections for players who are playing (see the free tier).
+  - **Invites:** to a 1v1 or a Multiplayer room, from the friends list or a friend's profile. With the Mold tab open, an invite comes at
+    once; with it closed, Underlay looks for invites every 30 seconds or so with a plain request, which needs no Realtime connection, and
+    shows one as a notice with Join and Decline. An invite lasts 2 minutes.
+- **Leaderboards:**
+  - Daily, for each date: everyone and friends only, by total score with time left for ties. Friends only is shown first.
+  - 1v1: a rating (Glicko-2) with seasons that reset it softly every few months. Multiplayer: wins and average place per season.
+  - Players whose scores are "only you" are left out of every board but their own.
+- **Results screen:**
+  - After every 1v1 and Multiplayer match, and after the Daily's fifth shape. A large FINISH banner, drawn for Mold, sweeps in with a short
+    sound; then the places from last to first, each with that player's Clay in his outfit and clay color, beside their sculpture, while
+    the scores count up. The winner's Clay steps up with the winner effects. In the Daily, the place is among friends so far, and then
+    among everyone.
+  - **Original art only:** the banner, its lettering, the podium, the sounds and the motion are made for Mold. The finish screens of
+    kart-racing games are the inspiration for how it feels (the banner, places revealed one by one, the count-up); no character, logo,
+    font, sound, layout or other asset of any game is copied or imitated closely.
+  - With Reduce Motion the banner and the places appear at once, still, and the scores show their final numbers.
 - **Outfits in the game:**
   - Basic Clay is Clay as he is now, with the four seasonal launch outfits, which stay free for everyone (see Free and Pro).
-  - Each player wears one outfit; Supabase stores which one, and it goes to the other players in a match and on leaderboards.
+  - Each player wears one outfit; Supabase stores which one, and it goes to the other players in a match, on the results screen, on the
+    profile and on leaderboards.
   - A Pro outfit is only accepted from a player whose Pro license an Edge Function has checked, so a free player can't show one by changing
     the client. Others see Pro outfits as they are, with "Part of Pro".
   - Outfits never change how the game plays: no advantage can be bought (see Pro in the game).
-- **Winner effects:** for everyone who wins, free or Pro: Clay's victory pose beside the winning sculpture and an effect around him at
-  the end of a match, a mark beside the name on the leaderboard for the day's top puzzle scores, and something small for streaks. In the
-  colors of the season, like the decorations. With Reduce Motion they are still pictures.
+- **Winner effects:** for everyone who wins, free or Pro: Clay's victory pose beside the winning sculpture and an effect around him on the
+  results screen, a mark beside the name on the leaderboard for the day's top Daily scores, and something small for streaks. In the colors
+  of the season, like the decorations. With Reduce Motion they are still pictures.
 - **Pro in the game:**
-  - **The shelf:** a Pro player's winning sculptures (rounds won in matches, and each day's best puzzle shape) go on a shelf of their own,
-    which friends can visit. A sculpture is kept as its outline, which is small, so no pictures are stored. A free player sees the shelf as
-    a locked tile with "Part of Pro", as Pro tabs are in shared layouts.
-  - **Clay colors:** the lump in colors other than the basic one. Others see them in a match and on the shelf.
-  - **Tools:** more ways to shape the clay (for example smoothing, a stamp for texture, a knife for a clean edge). So that no advantage can
-    be bought, scored rounds, daily and in matches, use the basic tools for everyone; Pro tools are for practice, free sculpting and the
-    shelf. Whether a Pro tool can be allowed in scored rounds because it doesn't help the score is decided per tool (see Open).
+  - **The shelf:** a Pro player's winning sculptures (1v1 and Multiplayer matches won, and each date's best Daily shape) go on a shelf of
+    their own, on their profile, which friends can visit. A sculpture is kept as its outline, which is small, so no pictures are stored. A
+    free player sees the shelf as a locked tile with "Part of Pro", as Pro tabs are in shared layouts.
+  - **Clay colors:** the lump in colors other than the basic one, in every mode. Others see them in a match, on the results screen and on
+    the shelf. A color never changes the score.
+  - **Tools:** smoothing first, available only in Endless. More may follow (a stamp for texture, a knife for a clean edge), under the same
+    rule: scored modes use the basic tools for everyone, so no advantage can be bought.
 - **Supabase:**
-  - **Tables** in its Postgres, roughly: players (beside Supabase Auth's own users), friendships and blocks, shapes, daily puzzles, daily
-    results, matches with their rounds and gestures, ratings, outfits and clay colors worn, shelf sculptures, licenses checked, reports.
-    Every table has row level security: a player reads what is theirs, their friends' and the leaderboards, and writes only their
-    profile, outfit and color choice and friend requests.
-  - **Edge Functions** for what must be trusted: checking a daily result or a match, matchmaking, ratings, checking a Pro license.
-  - **Leaderboards** are SQL queries on indexed results, with the busiest kept in a view that `pg_cron` refreshes every minute.
+  - **Tables** in its Postgres, roughly: players (beside Supabase Auth's own users) with username, friend code and settings; friendships,
+    requests and blocks; invites; shapes; daily dates and their five shapes; daily results; matches with their players, rounds and
+    gestures; ratings; outfits and clay colors worn; shelf sculptures; licenses checked; reports. Every table has row level security: a
+    player reads what is theirs, their friends' and the leaderboards, as far as each player's settings allow, and writes only their
+    profile, settings, friend requests and invites.
+  - **Edge Functions** for what must be trusted: checking a Daily result or a round, matchmaking and rooms, ratings, checking a Pro license.
+  - **Leaderboards** are SQL queries on indexed results, with the busiest kept in a view that `pg_cron` refreshes every minute. `pg_cron`
+    also picks each date's shapes ahead of time.
   - **Keys:** the app carries only the public (anon) key, which row level security limits. The service-role key stays in Supabase's
     settings and the Edge Functions, never in the app or its repository; `scripts/security-check.sh` is to look for it, as it looks for
     `sk-ant-` keys.
-  - **The free tier** (checked 2026-12-15): 500 MB of database, 200 Realtime connections at once (so at most about 100 matches at the same
-    time, fewer with players waiting) and 2 million Realtime messages a month, 50,000 monthly active users, 500,000 Edge Function calls a
-    month. A free project pauses after a week without use, which matters only before launch. The paid plan comes when play nears these.
-    Messages are likely to run out first: a match of five rounds of a minute, with gestures sent about twice a second by each player, is
-    roughly a thousand messages, so the free tier holds on the order of two thousand matches a month. To be measured in the first tests.
+  - **The free tier** (checked 2026-12-15): 500 MB of database, 200 Realtime connections at once, 2 million Realtime messages a month,
+    50,000 monthly active users, 500,000 Edge Function calls a month. A free project pauses after a week without use, which matters only
+    before launch. The paid plan comes when play nears these.
+    - Connections: one per player with the Mold tab open, so about 200 players in the tab at once, or 25 full Multiplayer rooms.
+    - Messages are likely to run out first, and Multiplayer most of all: every gesture goes to up to seven others. A 1v1 of five rounds,
+      with gestures sent about twice a second, is roughly a thousand messages; a full Multiplayer match is several times that, more if
+      each delivery counts as a message (to be checked with Supabase). So the free tier holds on the order of a thousand or two matches a
+      month. To be measured in the first tests; looking for invites by plain request and showing others' lumps once a second already help.
   - **Backups:** the free tier has none, so a nightly export with the Supabase CLI is copied somewhere else, and a restore is tried before
     launch. The paid plan adds daily backups.
   - **Self-hosting later:** only features that self-hosted Supabase also has are used, so a move is the database dump, the Auth users and
     the Edge Functions onto a machine of Chris's own, and a new address in the app.
   - Pro licenses (see Free and Pro) can be issued and restored by an Edge Function in the same project, or stay apart so the game never
     touches them.
-- **Privacy and safety:** the game page in Settings says what Supabase keeps (display name, friend list, scores, matches, outfit and
-  clay color, shelf sculptures) and that nothing else from Underlay goes there. A minimum age, and what friends and reactions do for
-  younger players, are decided before launch.
+- **Privacy and safety:** the game settings say what Supabase keeps (username, friend list, scores, matches, outfit and clay color, shelf
+  sculptures, the time zone's offset for the Daily) and that nothing else from Underlay goes there. A minimum age, and what friends,
+  invites and reactions do for younger players, are decided before launch.
 
 **Open**
 
-- **Mold's details:** 2D first or 3D from the start; the time per shape; how the score weighs overlap against outlines; the first set of
-  shapes; and which Pro tools, if any, may be used in scored rounds.
+- **Mold's details:** 2D first or 3D from the start; how the score weighs overlap against outlines; the first set of shapes; the points
+  for each place in Multiplayer.
 - The Supabase region. How the Edge Functions (TypeScript on Deno) run the shared rules: the Swift rules compiled to WebAssembly, or the
   rules written a second time in TypeScript with tests that both give the same results.
-- Sign-in methods beyond those above, the minimum age, and whether chat comes later.
+- The minimum age, and whether chat comes later.
 - Whether the game is free for everyone with Pro (outfits, the shelf, clay colors and tools) as the only paid part (as proposed); which
   Pro outfits, colors and tools come first (outfits are still undecided under Free and Pro).
 - Windows, web or phone first after the Mac.
@@ -1283,5 +1353,6 @@ Each part gets its own task plan when it starts, and works on its own when it en
 15. **Pro,** a one-time purchase: new outfits for Clay (the four launch outfits stay free) and the agent (11), with a license server that
     only issues and restores.
 16. **Clay game, Mold,** after Pro, so Pro outfits can show in it: the clay, its gestures and the score as shared code that gives the same
-    result on every system, and the daily five offline first; then Supabase with accounts and the daily leaderboard; then friends; then
-    real-time matches; then outfits, clay colors, tools, the shelf and winner effects; then a client for Windows.
+    result on every system, with Endless and the Daily offline first, as they need no account; then Supabase with accounts, the profile,
+    the game settings and the Daily leaderboards; then friends and invites; then 1v1, then Multiplayer, with the results screen; then
+    outfits, clay colors, smoothing, the shelf and winner effects; then a client for Windows.
