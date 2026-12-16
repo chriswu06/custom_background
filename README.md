@@ -34,7 +34,9 @@ macOS keeps the icon it drew in its own cache, which those don't clear. Restarti
 | Front | The last panel you used, above all windows. This is where you edit, move and resize. |
 
 **Front on half the screen:** Settings → Appearance → Front, or Front in the menu bar menu, puts Front on the left or right half of its screen. Another app, such as VS Code, can then
-have the other half with macOS tiling: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Front stays on its half while you work in the other app; Translucent keeps its own place.
+have the other half with macOS tiling: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Front stays on its half while you work in the other app; Translucent keeps its own place. ⌥⌘\ switches Front between the whole screen and
+the half chosen last (the left one until you choose), from any app, and brings it up with the keyboard if it wasn't shown. ⌥⌘L, the first idea,
+is Downloads in Finder and Safari; neither macOS, VS Code nor Underlay has a use for ⌥⌘\.
 
 In Front, ← and → switch panels while you aren't typing (a web page such as the map keeps them only while a field in it is in use); ⌃⌥← and ⌃⌥→ always do. To write in a panel, click it or just start typing. All of these can be changed in Settings →
 Shortcuts. Settings → Panels turns panels on and off and sorts them. Tabs that have no room in a narrow window are in the … menu at the end of the icons.
@@ -159,6 +161,7 @@ In every app (Settings → Shortcuts changes them):
 | ⌥⇥ tapped | The wheel stays: click a tab, or press 1 to 8 |
 | ⌥⇥ twice, or ⇧⌥⇥ | Search all tabs: type, ↑ ↓, Return |
 | ⌃⌥N | Quick capture: ⇥ changes between note and task, Return saves, Esc closes and keeps the text |
+| ⌥⌘\ | Front on the whole screen or the half chosen in Settings → Appearance; from any app, and it brings Front up with the keyboard |
 | ⌥⌘U | Slide-out panel from the right edge; again to slide it away. In Front it leaves Front; with Front on half the screen it gives that half the keyboard |
 
 In Front (Settings → Shortcuts changes the first two):
@@ -216,7 +219,7 @@ The gear next to the bell, or Settings… in the menu bar menu.
 | Shortcuts | The shortcuts in the first two tables above |
 | Permissions | What macOS allows Underlay, with a button to each place in System Settings |
 
-The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, Slide-Out Panel, the three modes, Front on the whole screen or a half, Reset Position, which brings the window back to its first place, and Refresh.
+The menu bar menu also has Open Calendar, Tab Wheel, Quick Capture, Slide-Out Panel, the three modes, Front on the whole screen or a half, with Whole or Half Screen (⌥⌘\), Reset Position, which brings the window back to its first place, and Refresh.
 
 ## Every permission
 

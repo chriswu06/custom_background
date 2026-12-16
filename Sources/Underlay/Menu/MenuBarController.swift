@@ -23,6 +23,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private let settings: SettingsModel?
     private var themeItems: [Theme: NSMenuItem] = [:]
     private var placementItems: [FrontPlacement: NSMenuItem] = [:]
+    private let wholeOrHalfItem = NSMenuItem(title: "Whole or Half Screen", action: #selector(switchWholeOrHalf), keyEquivalent: "")
 
     init(controller: OverlayController, settings: SettingsModel?, hotKeys: [PanelShortcuts.Role: HotKey], account: AccountSession?,
          openWheel: @escaping () -> Void,
@@ -89,6 +90,9 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
             placementItems[placement] = item
             places.addItem(item)
         }
+        places.addItem(.separator())
+        wholeOrHalfItem.target = self
+        places.addItem(wholeOrHalfItem)
         let placementItem = NSMenuItem(title: "Front", action: nil, keyEquivalent: "")
         placementItem.image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: nil)
         placementItem.submenu = places
@@ -129,6 +133,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         for (placement, item) in placementItems { item.state = controller.placement == placement ? .on : .off }
         showKeys(of: .capture, on: captureItem)
         showKeys(of: .slide, on: slideItem)
+        showKeys(of: .half, on: wholeOrHalfItem)
     }
 
     private func showKeys(of role: PanelShortcuts.Role?, on item: NSMenuItem) {
@@ -164,6 +169,13 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         guard let raw = sender.representedObject as? String, let placement = FrontPlacement(rawValue: raw) else { return }
         if let settings { settings.frontPlacement = placement } else { controller.setPlacement(placement) }
         if placement.isHalf, controller.visibility != .front { controller.visibility = .front }
+    }
+
+    /// The whole screen from a half, or the half chosen in Settings from the whole screen; by the item or its shortcut, ⌥⌘\ at first.
+    @objc func switchWholeOrHalf() {
+        let next = controller.placement.switched(half: controller.frontHalf)
+        if let settings { settings.frontPlacement = next }
+        controller.showFront(next)
     }
 
     @objc private func refresh() { controller.refreshNow() }

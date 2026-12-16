@@ -106,6 +106,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .palette: HotKey(shortcuts[.palette]) { switcher.pressPalette() },
             .capture: HotKey(shortcuts[.capture]) { capture.toggle() },
             .slide: HotKey(shortcuts[.slide]) { [weak controller] in controller?.toggleSlide() },
+            // Through the menu, which tells Settings, so that its page shows the change.
+            .half: HotKey(shortcuts[.half]) { [weak self] in self?.menuBar?.switchWholeOrHalf() },
         ]
         settingsModel = SettingsModel(settings: settings, account: account, controller: controller, alerts: alerts,
                                       sources: sources, leaveBy: leaveBy, hotKeys: hotKeys,

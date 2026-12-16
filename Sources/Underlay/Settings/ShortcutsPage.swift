@@ -28,6 +28,11 @@ struct ShortcutsPage: View {
                 SettingsNote("In every app, also one in full screen: Underlay slides in from the right edge of the screen, a third of it wide, with the tab you used there last and the icons of all tabs; the shortcuts of Front and the tab wheel work in it too. The same keys or a click in another app slide it away, and so does Esc in a tab that has no use for it. Its pin keeps it open while you work in another app, until you unpin it or press the keys. In Front they leave Front; with Front on half the screen, they give its half the keyboard.")
             }
             Section {
+                row(.half)
+            } footer: {
+                SettingsNote("In every app: Front goes from the whole screen to a half, or from a half to the whole screen, and comes up with the keyboard if it wasn’t shown. The half is the one chosen in Settings → Appearance → Front, the left one until you choose one. Also in the menu bar: Underlay’s icon → Front.")
+            }
+            Section {
                 row(.previous)
                 row(.next)
             } footer: {

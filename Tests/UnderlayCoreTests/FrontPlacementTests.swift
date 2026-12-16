@@ -41,4 +41,22 @@ struct FrontPlacementTests {
         suite.set("somewhere", forKey: "frontPlacement")
         #expect(AppSettings(defaults: suite).frontPlacement == .whole)
     }
+
+    @Test func theShortcutSwitchesBetweenTheWholeScreenAndTheHalfChosenInSettings() {
+        #expect(FrontPlacement.whole.switched(half: .rightHalf) == .rightHalf)
+        #expect(FrontPlacement.whole.switched(half: .leftHalf) == .leftHalf)
+        #expect(FrontPlacement.leftHalf.switched(half: .rightHalf) == .whole)
+        #expect(FrontPlacement.rightHalf.switched(half: .leftHalf) == .whole)
+    }
+
+    @Test func theHalfIsTheOneChosenLastAndTheLeftAtFirst() {
+        let suite = freshSuite()
+        #expect(AppSettings(defaults: suite).frontHalf == .leftHalf)
+        AppSettings(defaults: suite).frontPlacement = .rightHalf
+        #expect(AppSettings(defaults: suite).frontHalf == .rightHalf)
+        AppSettings(defaults: suite).frontPlacement = .whole
+        #expect(AppSettings(defaults: suite).frontHalf == .rightHalf)
+        AppSettings(defaults: suite).frontPlacement = .leftHalf
+        #expect(AppSettings(defaults: suite).frontHalf == .leftHalf)
+    }
 }

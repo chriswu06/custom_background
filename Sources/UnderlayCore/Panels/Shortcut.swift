@@ -48,10 +48,10 @@ public struct Shortcut: Codable, Equatable, Sendable {
 
 public struct PanelShortcuts: Codable, Equatable, Sendable {
     public enum Role: String, CaseIterable, Codable, Identifiable, Sendable {
-        case cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide
+        case cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide, half
 
         /// These work in every app.
-        public static let global: [Role] = [.cycle, .wheel, .palette, .capture, .slide]
+        public static let global: [Role] = [.cycle, .wheel, .palette, .capture, .slide, .half]
 
         public var id: Self { self }
 
@@ -66,6 +66,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
             case .palette: "Search tabs"
             case .capture: "Quick capture"
             case .slide: "Slide-out panel"
+            case .half: "Front: whole or half screen"
             }
         }
 
@@ -73,7 +74,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         var needsModifier: Bool { self != .previous && self != .next }
     }
 
-    private var cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide: Shortcut
+    private var cycle, previous, next, previousAlways, nextAlways, wheel, palette, capture, slide, half: Shortcut
 
     public static let standard = PanelShortcuts(
         cycle: Shortcut(keyCode: 40, modifiers: [.option, .command], keyLabel: "K"),
@@ -85,7 +86,10 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         palette: Shortcut(keyCode: 48, modifiers: [.option, .shift], keyLabel: "⇥"),
         capture: Shortcut(keyCode: 45, modifiers: [.control, .option], keyLabel: "N"),
         // Not one of VS Code's own (checked 2026-12-15 against VS Code 1.150 and its extensions).
-        slide: Shortcut(keyCode: 32, modifiers: [.option, .command], keyLabel: "U"))
+        slide: Shortcut(keyCode: 32, modifiers: [.option, .command], keyLabel: "U"),
+        // ⌥⌘L, the first idea, is Downloads in Finder and Safari, and VS Code has a use for it. ⌥⌘\ is none of macOS's, VS Code's
+        // (1.150 and its extensions) or Underlay's (checked 2026-12-15), and the backslash looks like the line between two halves.
+        half: Shortcut(keyCode: 42, modifiers: [.option, .command], keyLabel: "\\"))
 
     public subscript(role: Role) -> Shortcut {
         get { self[keyPath: Self.path(role)] }
@@ -103,6 +107,7 @@ public struct PanelShortcuts: Codable, Equatable, Sendable {
         case .palette: \.palette
         case .capture: \.capture
         case .slide: \.slide
+        case .half: \.half
         }
     }
 
@@ -135,7 +140,7 @@ extension PanelShortcuts {
         next = try values.decode(Shortcut.self, forKey: .next)
         previousAlways = try values.decode(Shortcut.self, forKey: .previousAlways)
         nextAlways = try values.decode(Shortcut.self, forKey: .nextAlways)
-        for (role, key) in [(Role.wheel, CodingKeys.wheel), (.palette, .palette), (.capture, .capture), (.slide, .slide)] {
+        for (role, key) in [(Role.wheel, CodingKeys.wheel), (.palette, .palette), (.capture, .capture), (.slide, .slide), (.half, .half)] {
             if let saved = try values.decodeIfPresent(Shortcut.self, forKey: key) {
                 self[role] = saved
             } else if Role.allCases.contains(where: { $0 != role && self[$0] == self[role] }) {

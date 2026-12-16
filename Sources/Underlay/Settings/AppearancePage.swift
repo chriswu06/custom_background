@@ -26,7 +26,7 @@ struct AppearancePage: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                SettingsNote("On a half, Front fills that half of its screen, and another app, such as VS Code, can have the other half: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Underlay stays in front on its half while you work in the other app. Translucent keeps its own place. Also in the menu bar: Underlay’s icon → Front.")
+                SettingsNote("On a half, Front fills that half of its screen, and another app, such as VS Code, can have the other half: drag its window to that edge of the screen, or choose Window → Move & Resize in it. Underlay stays in front on its half while you work in the other app. Translucent keeps its own place. \(model.shortcuts[.half].title) (Settings → Shortcuts) switches between the whole screen and the half chosen here. Also in the menu bar: Underlay’s icon → Front.")
             }
             Section {
                 Picker("Background shows", selection: $model.backgroundShows) {

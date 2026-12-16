@@ -105,6 +105,7 @@ import Testing
         #expect(read[.palette].title == "⌥⇧⇥")
         #expect(read[.capture].title == "⌃⌥N")
         #expect(read[.slide].title == "⌥⌘U")
+        #expect(read[.half].title == "⌥⌘\\")
     }
 
     @Test func theSlideOutPanelIsGlobalAndMakesWayForKeysTheUserChose() {
@@ -115,6 +116,20 @@ import Testing
         let read = AppSettings(defaults: suite).shortcuts
         #expect(read[.cycle].title == "⌥⌘U")
         #expect(read[.slide].title == "⌃⌥⌘U")
+    }
+
+    @Test func frontsWholeOrHalfIsGlobalAndMakesWayForKeysTheUserChose() {
+        #expect(PanelShortcuts.Role.global.contains(.half))
+        // Neither macOS's, VS Code's (1.150 and its extensions, checked 2026-12-15) nor another of Underlay's.
+        #expect(PanelShortcuts.standard[.half] == Shortcut(keyCode: 42, modifiers: [.option, .command], keyLabel: "\\"))
+        #expect(PanelShortcuts.standard[.half].title == "⌥⌘\\")
+        let others = PanelShortcuts.Role.allCases.filter { $0 != .half }
+        #expect(!others.contains { PanelShortcuts.standard[$0] == PanelShortcuts.standard[.half] })
+        let suite = freshSuite()
+        suite.set(saved(cycle: #"{"keyCode":42,"modifiers":10,"keyLabel":"\\"}"#), forKey: "shortcuts")
+        let read = AppSettings(defaults: suite).shortcuts
+        #expect(read[.cycle].title == "⌥⌘\\")
+        #expect(read[.half].title == "⌃⌥⌘\\")
     }
 
     @Test func aNewShortcutMakesWayForOneTheUserChose() {

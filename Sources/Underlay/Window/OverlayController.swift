@@ -351,6 +351,17 @@ final class OverlayController: NSObject, NSWindowDelegate {
     /// Front sits on a half of the screen.
     var isHalf: Bool { visibility == .front && placement.isHalf }
 
+    /// Front in `placement`, by the shortcut for whole or half: shown if it wasn't, and in front of the app beside it with the
+    /// keyboard, as the user is about to work in it.
+    /// The half the shortcut for whole or half goes to: the one chosen last in Settings or the menu.
+    var frontHalf: FrontPlacement { settings.frontHalf }
+
+    func showFront(_ placement: FrontPlacement) {
+        setPlacement(placement)
+        if visibility != .front { visibility = .front }
+        comeBack()
+    }
+
     /// A half is neither resized nor moved; it stays where macOS tiling expects it.
     private func applyPlacement() {
         panel.isHalf = isHalf

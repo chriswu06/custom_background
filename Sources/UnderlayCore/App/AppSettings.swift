@@ -29,6 +29,7 @@ public final class AppSettings {
         static let eventLead = "eventLead"
         static let tasksAnnouncedOn = "tasksAnnouncedOn"
         static let frontPlacement = "frontPlacement"
+        static let frontHalf = "frontHalf"
         static let slidePanel = "slidePanel"
         static let slidePinned = "slidePinned"
     }
@@ -72,7 +73,15 @@ public final class AppSettings {
     /// Where Front sits: the user's own frame, or one half of its screen, beside an app tiled on the other half.
     public var frontPlacement: FrontPlacement {
         get { defaults.string(forKey: Key.frontPlacement).flatMap(FrontPlacement.init(rawValue:)) ?? .whole }
-        set { defaults.set(newValue.rawValue, forKey: Key.frontPlacement) }
+        set {
+            defaults.set(newValue.rawValue, forKey: Key.frontPlacement)
+            if newValue.isHalf { defaults.set(newValue.rawValue, forKey: Key.frontHalf) }
+        }
+    }
+
+    /// The half chosen last, where the shortcut for whole or half puts Front; the left one until a half is chosen.
+    public var frontHalf: FrontPlacement {
+        defaults.string(forKey: Key.frontHalf).flatMap(FrontPlacement.init(rawValue:)).flatMap { $0.isHalf ? $0 : nil } ?? .leftHalf
     }
 
     public var hiddenCalendarIDs: Set<String> {
@@ -264,6 +273,9 @@ public enum FrontPlacement: String, CaseIterable, Sendable {
     }
 
     public var isHalf: Bool { self != .whole }
+
+    /// What the shortcut for whole or half makes of it: a half from the whole screen, the whole screen from either half.
+    public func switched(half: FrontPlacement) -> FrontPlacement { isHalf ? .whole : half }
 }
 
 /// Front's frame. A half is that half of the screen the window is on (as `panelFrame` places it), the primary screen without a saved
