@@ -1103,8 +1103,9 @@ Scheduled after the first few public releases, so that it rests on real use and 
 - **Marketplace:** listing, review, signing and downloads; a CDN for the files; what happens to installed add-ons if the server is down (they
   keep working).
 - **Pro licenses:** issuing and restoring only; checking stays on the Mac, so Underlay never needs the server to start.
-- **Clay game:** Chris's own server with Postgres (see Clay game): how many players at once one machine holds in matches, how big the
-  results and moves tables grow, and when a second machine or region is needed.
+- **Clay game:** Supabase (see Clay game): how close play comes to the free tier's limits (Realtime connections and messages, database
+  size, Edge Function calls), how big the results and moves tables grow, when to move to the paid plan or to self-hosting, and whether a
+  second region is needed.
 - **Any Claude service:** none. Claude runs on each user's own key, sent from their Mac to Anthropic. The review confirms that nothing has
   crept in that routes Claude through a server of Underlay's.
 
@@ -1128,7 +1129,8 @@ Asked for 2026-12-15. Plan only; nothing is built. What the user decided comes f
 - **Effects for winners.**
 - **Not tied to Apple:** it must work on Windows and other systems later, so friends, leaderboards and matches don't rest on Game Center
   alone.
-- **Backend: Chris's own small server with Postgres,** not a managed cloud service (no Firebase, PlayFab or the like).
+- **Backend: Supabase** (decided 2026-12-15, in place of a server of Chris's own): Postgres underneath, with Supabase Realtime for live
+  matches. It starts on the free tier and can be self-hosted later, as Supabase is open source.
 - **What the game is, its concept, is open and Chris's to pick** (see Open). Everything below is meant to hold for whatever is chosen.
 - **Not part of it:** remote screen sharing and any work-together feature.
 
@@ -1137,55 +1139,68 @@ Asked for 2026-12-15. Plan only; nothing is built. What the user decided comes f
 - **Where it lives:** a tab like the others, off until turned on in Settings → Panels, so nobody who doesn't play sees it. The game is a
   separate part with its own account; the rest of Underlay works as before, with no account and offline.
 - **One game, more than one system:** the rules, the daily puzzle's checking and the scoring are written once, without AppKit, so that the
-  server and every client run the same code (as `UnderlayCore` does today). Clay is drawn from his Rive rig, whose runtimes also exist for
+  Edge Functions and every client run the same code (as `UnderlayCore` does today). Clay is drawn from his Rive rig, whose runtimes also exist for
   Windows and the web. A Windows or web client is then a thin shell, in line with "Linux and Windows without a rewrite" in the scalability
   review.
-- **Accounts:** the game's own, never Underlay's Google sign-in. Sign in with Apple, Google or an emailed link, so a Windows player can join
-  too. A player has a display name and a friend code; no real name, and nothing from Underlay's tabs (calendar, messages, notes, clipboard)
-  ever goes to the game server. Deleting the account deletes the player's rows.
+- **Accounts:** the game's own, through Supabase Auth, never Underlay's Google sign-in. Sign in with Apple, Google or an emailed link, so a
+  Windows player can join too. A player has a display name and a friend code; no real name, and nothing from Underlay's tabs (calendar,
+  messages, notes, clipboard) ever goes to Supabase. Deleting the account deletes the player's rows.
 - **Game Center as an extra only:** on Apple systems it may add its achievements and invite friends from it, but every friend, score and
-  match lives on the server, so Windows players are equal.
+  match lives in Supabase, so Windows players are equal.
 - **Daily puzzle:**
-  - The server makes each day's puzzle from a seed ahead of time and releases it at midnight UTC, the same for everyone.
-  - One scored attempt a day, then practice. The client sends its moves, not just a score; the server replays them with the shared rules
-    and keeps the result only if it checks out.
+  - Each day's puzzle is made from a seed ahead of time and released at midnight UTC by a scheduled job in the database (`pg_cron`), the
+    same for everyone.
+  - One scored attempt a day, then practice. The client sends its moves, not just a score, to an Edge Function, which replays them with the
+    shared rules and writes the result only if it checks out. Clients can read results but never write them (row level security).
   - A streak of days played, and a result card to share that doesn't give the answer away.
   - Playable offline once downloaded; the result is sent when the Mac is online again, still for that day.
 - **Real-time matches:**
   - Quick match by rating, or a challenge to a friend by invite.
-  - The server decides the game state (moves go to it over a WebSocket and it answers with the state), so a modified client can't win.
+  - Each match is a Supabase Realtime channel: Broadcast carries each player's moves to the other, and Presence shows who is there and who
+    dropped. Realtime only passes messages on, so it decides nothing: at the end an Edge Function replays both players' moves with the
+    shared rules and writes the result, so a modified client can't win. Matchmaking is an Edge Function too.
   - A player who drops has a short time to come back before the match is lost.
-  - One small server means one region; players far from it have a slower connection. The concept should be chosen to stand that (short
-    turns or simultaneous moves rather than split-second reactions), or a second server added later.
+  - A Supabase project lives in one region; players far from it have a slower connection. The concept should stand that (simultaneous play
+    rather than split-second reactions to the other player).
 - **Leaderboards:** for each day's puzzle (everyone and friends), and a rating for matches (Glicko-2) with seasons that reset it softly every
   few months. Friends' boards come first in the tab.
 - **Friends:** added by friend code or invite link, both sides accept. Block and report from any name. No free typed chat at first, only a
   few set reactions, so nothing needs moderating; chat can come later with moderation.
 - **Outfits in the game:**
   - Basic Clay is Clay as he is now, with the four seasonal launch outfits, which stay free for everyone (see Free and Pro).
-  - Each player wears one outfit; the server stores which one and sends it to the other players in a match and on leaderboards.
-  - A Pro outfit is only accepted from a player whose Pro license the server has checked, so a free player can't show one by changing the
-    client. Others see Pro outfits as they are, with "Part of Pro".
+  - Each player wears one outfit; Supabase stores which one, and it goes to the other players in a match and on leaderboards.
+  - A Pro outfit is only accepted from a player whose Pro license an Edge Function has checked, so a free player can't show one by changing
+    the client. Others see Pro outfits as they are, with "Part of Pro".
   - Outfits never change how the game plays: no advantage can be bought.
 - **Winner effects:** for everyone who wins, free or Pro: Clay's victory pose and an effect around him at the end of a match, a mark beside
   the name on the leaderboard for the day's top puzzle scores, and something small for streaks. In the colors of the season, like the
   decorations. With Reduce Motion they are still pictures. Which effects is part of the concept.
-- **The server:**
-  - One Linux machine Chris runs, with one program for the game's web requests and WebSockets, behind HTTPS (Let's Encrypt), and Postgres.
-  - Postgres tables, roughly: players and their sign-in identities, friendships and blocks, daily puzzles, daily results, matches and their
-    moves, ratings, outfits worn, licenses checked, reports.
-  - Leaderboards are SQL queries on indexed results, with the busiest ones kept in a view refreshed every minute.
-  - Backups: Postgres's write-ahead log and a nightly dump, copied off the machine, with a restore tried before launch.
-  - The same machine can issue and restore Pro licenses (see Free and Pro), or they stay apart so a busy game never touches licenses.
-  - Limits on requests per player, and only Underlay's clients and the game's own pages may call it.
-- **Privacy and safety:** the game page in Settings says what the server keeps (display name, friend list, scores, matches, outfit) and that
+- **Supabase:**
+  - **Tables** in its Postgres, roughly: players (beside Supabase Auth's own users), friendships and blocks, daily puzzles, daily results,
+    matches and their moves, ratings, outfits worn, licenses checked, reports. Every table has row level security: a player reads what is
+    theirs, their friends' and the leaderboards, and writes only their profile, outfit choice and friend requests.
+  - **Edge Functions** for what must be trusted: checking a daily result or a match, matchmaking, ratings, checking a Pro license.
+  - **Leaderboards** are SQL queries on indexed results, with the busiest kept in a view that `pg_cron` refreshes every minute.
+  - **Keys:** the app carries only the public (anon) key, which row level security limits. The service-role key stays in Supabase's
+    settings and the Edge Functions, never in the app or its repository; `scripts/security-check.sh` is to look for it, as it looks for `sk-ant-` keys.
+  - **The free tier** (checked 2026-12-15): 500 MB of database, 200 Realtime connections at once (so at most about 100 matches at the same
+    time, fewer with players waiting) and 2 million Realtime messages a month, 50,000 monthly active users, 500,000 Edge Function calls a
+    month. A free project pauses after a week without use, which matters only before launch. The paid plan comes when play nears these.
+  - **Backups:** the free tier has none, so a nightly export with the Supabase CLI is copied somewhere else, and a restore is tried before
+    launch. The paid plan adds daily backups.
+  - **Self-hosting later:** only features that self-hosted Supabase also has are used, so a move is the database dump, the Auth users and
+    the Edge Functions onto a machine of Chris's own, and a new address in the app.
+  - Pro licenses (see Free and Pro) can be issued and restored by an Edge Function in the same project, or stay apart so the game never
+    touches them.
+- **Privacy and safety:** the game page in Settings says what Supabase keeps (display name, friend list, scores, matches, outfit) and that
   nothing else from Underlay goes there. A minimum age, and what friends and reactions do for younger players, are decided before launch.
 
 **Open**
 
 - **The concept:** what the game is. Chris picks it. It has to work both as a daily puzzle and as a match against someone, fit Clay (a mole
   in a hole, his poses and outfits), and have short rounds of a few minutes.
-- The server's language (Swift, which shares the rules with the app directly, or another), the hosting provider and its region.
+- The Supabase region. How the Edge Functions (TypeScript on Deno) run the shared rules: the Swift rules compiled to WebAssembly, or the
+  rules written a second time in TypeScript with tests that both give the same results.
 - Sign-in methods beyond those above, the minimum age, and whether chat comes later.
 - Whether the game is free for everyone with Pro outfits as the only paid part (as proposed), and which Pro outfits come first (still
   undecided under Free and Pro).
@@ -1232,5 +1247,5 @@ Each part gets its own task plan when it starts, and works on its own when it en
 15. **Pro,** a one-time purchase: new outfits for Clay (the four launch outfits stay free) and the agent (11), with a license server that
     only issues and restores.
 16. **Clay game,** once its concept is chosen and after Pro, so Pro outfits can show in it: the rules as shared code and the daily puzzle
-    offline first, then the server with accounts and the daily leaderboard, then friends, then real-time matches, then outfits and winner
+    offline first, then Supabase with accounts and the daily leaderboard, then friends, then real-time matches, then outfits and winner
     effects, then a client for Windows.
