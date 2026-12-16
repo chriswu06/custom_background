@@ -53,26 +53,33 @@ public struct MoldGrid: Equatable, Sendable {
         }
     }
 
-    /// A ball resting on the turntable in its middle, of `volume` cells or just over: every round starts from one.
-    public static func ball(volume: Int) -> MoldGrid {
-        // The radius in sixteenths of a cell, grown until the ball holds enough; no rounding of a cube root decides it.
-        // The smallest even radius from 18 to the largest that fits, halving the range each time: a ball holds more as it grows.
+    /// A ball resting on the turntable in its middle, of `volume` cells or just over.
+    public static func ball(volume: Int) -> MoldGrid { blob(volume: volume, height: 16) }
+
+    /// What every round starts from: a lump of clay as wide as a ball and three fifths as high, of `volume` cells or just over.
+    /// Not a ball, which would match the ball before it's touched.
+    public static func lump(volume: Int) -> MoldGrid { blob(volume: volume, height: 10) }
+
+    /// A ball squashed to `height` sixteenths of its width.
+    private static func blob(volume: Int, height: Int) -> MoldGrid {
+        // The radius in sixteenths of a cell: the smallest even one from 18 up to the largest that fits, halving the range each
+        // time, as a blob holds more as it grows. No rounding of a cube root decides it.
         var low = 9, high = 8 * (size / 2 - 2)
         while low < high {
             let half = (low + high) / 2
-            if Self.ball(radius: half * 2).volume >= volume { high = half } else { low = half + 1 }
+            if Self.blob(radius: half * 2, height: height).volume >= volume { high = half } else { low = half + 1 }
         }
-        return Self.ball(radius: low * 2)
+        return Self.blob(radius: low * 2, height: height)
     }
 
-    private static func ball(radius: Int) -> MoldGrid {
+    private static func blob(radius: Int, height: Int) -> MoldGrid {
         var grid = MoldGrid()
-        let r = Double(radius) / 16
-        let centerY = Double(floor) - 0.5 + r
+        let r = Double(radius) / 16, squash = Double(height) / 16
+        let centerY = Double(floor) - 0.5 + r * squash
         for z in 1..<(size - 1) {
             for y in floor..<(size - 1) {
                 for x in 1..<(size - 1) {
-                    let dx = Double(x) - middle, dy = Double(y) - centerY, dz = Double(z) - middle
+                    let dx = Double(x) - middle, dy = (Double(y) - centerY) / squash, dz = Double(z) - middle
                     let depth = r - (dx * dx + dy * dy + dz * dz).squareRoot()
                     // A soft edge one cell wide, so the surface is smooth.
                     grid.cells[index(x, y, z)] = UInt8(max(0, min(255, Int((depth * 128).rounded(.down)) + 128)))

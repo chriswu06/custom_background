@@ -13,7 +13,8 @@ public struct MoldMesh: Sendable {
     public init(_ grid: MoldGrid) {
         let n = MoldGrid.size, m = n - 1
         let threshold = Float(MoldGrid.solid)
-        func value(_ x: Int, _ y: Int, _ z: Int) -> Float { Float(grid.cells[MoldGrid.index(x, y, z)]) }
+        let cells = grid.cells
+        func value(_ x: Int, _ y: Int, _ z: Int) -> Float { Float(cells[MoldGrid.index(x, y, z)]) }
         var point = [Int32](repeating: -1, count: m * m * m)
         func cube(_ x: Int, _ y: Int, _ z: Int) -> Int { x + m * (y + m * z) }
 
@@ -21,7 +22,7 @@ public struct MoldMesh: Sendable {
         for z in 0..<m {
             for y in 0..<m {
                 for x in 0..<m {
-                    var corner = [Float](repeating: 0, count: 8)
+                    var corner = SIMD8<Float>()
                     var mask = 0
                     for k in 0..<8 {
                         corner[k] = value(x + (k & 1), y + ((k >> 1) & 1), z + ((k >> 2) & 1))
@@ -30,8 +31,8 @@ public struct MoldMesh: Sendable {
                     guard mask != 0, mask != 255 else { continue }
                     var sum = SIMD3<Float>(repeating: 0), count: Float = 0
                     for k in 0..<8 {
-                        for bit in [1, 2, 4] where k & bit == 0 {
-                            let other = k | bit
+                        for axis in 0..<3 where k & (1 << axis) == 0 {
+                            let other = k | (1 << axis)
                             guard (mask >> k) & 1 != (mask >> other) & 1 else { continue }
                             let t = (threshold - corner[k]) / (corner[other] - corner[k])
                             let a = Self.offset(k), b = Self.offset(other)

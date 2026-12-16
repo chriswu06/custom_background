@@ -415,6 +415,14 @@ The user decided on 2026-12-14 that macOS asks each time; the steps are in `docs
   **The user's decision (later 2026-12-15):** the setting is **on by default**. So by default, any program of the user's can still have
   Underlay parse a file of up to 20 MB with its permissions; links stay refused and the log still names no path. Turning the setting off
   closes it.
+- 2026-12-15 23:27, from 54e0149 up to the commit that added this line (⌥⌘\ and the slide-out panel, Browser tabs side by side, closed pages
+  going silent, Clay's face on alerts, Mold's first offline part). `scripts/security-check.sh` on a copy: nothing failed. Nothing in it
+  starts a program, opens a link, listens, sends anything, logs, or needs a permission or a package. Saved Browser pairs from the file are
+  checked (tested before). **Found and fixed:** `mold.json`, which any program of the user's can write, could crash Underlay: a date key
+  with a year past 9999 overflowed the day count, and very large saved weights trapped turning the score into a whole number (shown with
+  such a file; now years outside 1 to 9999 are ignored and points are clamped before converting, tested). Saving replaces a link in the
+  file's place rather than writing through it (tested). **Not checked:** SceneKit's own drawing of the clay mesh, which only ever comes from
+  Underlay's grid; a huge `mold.json` is read whole, as `habits.json` is.
 
 ### VS Code
 
@@ -1395,6 +1403,18 @@ marked † is proposed and not yet approved.
 - Whether the game is free for everyone with Pro (outfits, the shelf, clay colors and tools) as the only paid part (as proposed); which
   Pro outfits, colors and tools come first (outfits are still undecided under Free and Pro).
 - Windows, web or phone first after the Mac.
+
+**Built so far (2026-12-15):** the first offline part, as the Mold tab, on by default and last in the tab order. The shared rules in
+`UnderlayCore/Mold`: a 48³ grid (the spec's 64 can follow once a replay is timed), push, pinch and stretch as whole-number strokes, the
+ten easy and medium shapes made in code, the 70/30 score, a smooth mesh, and the Daily's five shapes from the date alone (2 easy, 2
+medium, and a medium in the hard place until there are hard shapes). The Daily (60 s a shape, played once, a shape left when Underlay
+quits counts 0, the day's total out of 500, the streak) and Endless (any shape, best score kept) in `mold.json`. The clay on a SceneKit
+turntable with the target see-through over it, in a stand-in bedroom of plain boxes; the start page's six tiles, the four online ones
+locked; Clay's star as an outline; the FINISH screen with the accuracy counting up (still with Reduce Motion). Decided while building:
+the clay starts as a squat lump holding as much as the target, not a ball, which would match the ball untouched; the tools change the
+clay's amount a little rather than keeping it exactly; with ten shapes, the same five can come again on another day, but never the same
+easy ones two days running. Not yet: the thumbs-up question (it needs an account), Clay's own picture on the start page in a build
+without the app's resources, and everything that needs Supabase.
 
 **Needs first:** the first public release, Clay's rig working in the app, Pro and its licenses (for Pro outfits, the shelf, colors and
 tools in the game), about 50 shapes with their models and the bedroom, and the legal check of the ages.

@@ -28,8 +28,10 @@ public struct MoldScore: Codable, Equatable, Sendable {
 
     /// 0 to 100, shown as the accuracy in percent.
     public func points(_ weights: MoldWeights = .start) -> Int {
+        // Saved results can be edited: any number has to come out between 0 and 100 without trapping.
         let total = Double(weights.shape) * shape + Double(weights.outline) * outline
-        return max(0, min(100, Int(total.rounded())))
+        guard total.isFinite else { return 0 }
+        return Int(min(100, max(0, total)).rounded())
     }
 
     public init(clay: MoldGrid, target: MoldGrid) {

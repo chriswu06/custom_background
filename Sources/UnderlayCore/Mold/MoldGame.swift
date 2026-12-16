@@ -13,12 +13,29 @@ public struct MoldRound: Sendable {
 
     public init(shape: MoldShapeID, limit: Int?, started: Date) {
         self.shape = shape
-        target = shape.target
-        // The same amount of clay as the target holds, so the shape can be matched without adding or taking away clay.
-        clay = MoldGrid.ball(volume: target.volume)
+        (target, clay) = Self.start(shape)
         self.limit = limit
         self.started = started
     }
+
+    /// A shape's target and the lump it starts from: the same amount of clay as the target holds, so the shape can be matched
+    /// without adding or taking clay away. Made once for each shape, as they never change.
+    private static func start(_ shape: MoldShapeID) -> (target: MoldGrid, lump: MoldGrid) {
+        let target = shape.target
+        lumps.lock.lock()
+        defer { lumps.lock.unlock() }
+        if let lump = lumps.made[shape] { return (target, lump) }
+        let lump = MoldGrid.lump(volume: target.volume)
+        lumps.made[shape] = lump
+        return (target, lump)
+    }
+
+    private final class Lumps: @unchecked Sendable {
+        let lock = NSLock()
+        var made: [MoldShapeID: MoldGrid] = [:]
+    }
+
+    private static let lumps = Lumps()
 
     public mutating func apply(_ stroke: MoldStroke) {
         clay.apply(stroke)
@@ -151,6 +168,7 @@ public final class MoldGame {
 
     /// Begins today's Daily, or its next shape. Nothing happens once it is finished.
     public func startDaily() {
+        guard phase != .playing else { return }
         checkDay()
         var daily = todaysDaily
         guard let shape = daily.next else { return }
@@ -164,6 +182,7 @@ public final class MoldGame {
 
     /// Begins a shape in Endless: the one given, or another one at random.
     public func startEndless(_ shape: MoldShapeID? = nil) {
+        guard phase != .playing else { return }
         let others = MoldLibrary.shapes.filter { $0 != round?.shape }
         let shape = shape ?? others.randomElement(using: &random) ?? .ball
         begin(shape, limit: nil, mode: .endless)
@@ -225,6 +244,8 @@ public final class MoldGame {
         round = nil
         clayChanges += 1
     }
+
+    public func dismissProblem() { if canSave { problem = nil } }
 
     // MARK: Saving
 

@@ -3,7 +3,7 @@ import simd
 import Testing
 @testable import UnderlayCore
 
-@Suite struct MoldShapeTests {
+@Suite(.serialized) struct MoldShapeTests {
     @Test(arguments: MoldShapeID.allCases)
     func eachShapeStandsOnTheTurntableInsideTheGrid(_ shape: MoldShapeID) {
         let target = shape.target
@@ -35,13 +35,19 @@ import Testing
     }
 }
 
-@Suite struct MoldClayTests {
+@Suite(.serialized) struct MoldClayTests {
     @Test(arguments: MoldShapeID.allCases)
     func theStartingBallHoldsAsMuchClayAsTheTarget(_ shape: MoldShapeID) {
         let target = shape.target.volume
-        let ball = MoldGrid.ball(volume: target).volume
-        #expect(ball >= target)
-        #expect(Double(ball) < Double(target) * 1.08)
+        let lump = MoldGrid.lump(volume: target).volume
+        #expect(lump >= target)
+        #expect(Double(lump) < Double(target) * 1.08)
+    }
+
+    @Test(arguments: MoldShapeID.allCases)
+    func noShapeIsMatchedBeforeTheClayIsTouched(_ shape: MoldShapeID) {
+        let target = shape.target
+        #expect(MoldScore(clay: MoldGrid.lump(volume: target.volume), target: target).points() < 85, "\(shape)")
     }
 
     @Test func pushingPressesTheSurfaceIn() {
@@ -91,7 +97,7 @@ import Testing
     }
 }
 
-@Suite struct MoldScoreTests {
+@Suite(.serialized) struct MoldScoreTests {
     @Test(arguments: MoldShapeID.allCases)
     func theTargetItselfScoresAHundred(_ shape: MoldShapeID) {
         let target = shape.target
@@ -124,7 +130,7 @@ import Testing
     }
 }
 
-@Suite struct MoldMeshTests {
+@Suite(.serialized) struct MoldMeshTests {
     @Test(arguments: [MoldShapeID.ball, .donut, .mug, .star])
     func theSurfaceClosesInTheClayFacingOutward(_ shape: MoldShapeID) {
         let target = shape.target
@@ -148,7 +154,7 @@ import Testing
     }
 }
 
-@Suite struct MoldDailyTests {
+@Suite(.serialized) struct MoldDailyTests {
     @Test func dayNumbersCountFrom1970() {
         #expect(MoldDaily.day("1970-01-01") == 0)
         #expect(MoldDaily.day("2026-01-01") == 20454)
@@ -190,7 +196,7 @@ extension Calendar {
     }
 }
 
-@MainActor @Suite struct MoldGameTests {
+@MainActor @Suite(.serialized) struct MoldGameTests {
     @MainActor final class Box { var now = nycDate(2026, 12, 15, 12, 0) }
 
     let box = Box()
@@ -290,6 +296,36 @@ extension Calendar {
         #expect(records.streak(today: "2026-12-14") == 3)
         #expect(records.streak(today: "2026-12-16") == 0)
         #expect(records.daily["2026-12-14"]?.points == 500)
+    }
+
+    @Test func anEditedFileCantCrashIt() throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let huge = Int.max
+        let result = #"{"shape":"ball","score":{"shape":1e300,"outline":-1e300},"weights":{"shape":\#(huge),"outline":\#(huge)},"timeLeft":1e308}"#
+        let json = #"{"version":1,"endlessBest":{"ball":\#(huge)},"daily":{"99999999999999999-01-01":{"shapes":["ball"],"results":[\#(result)]},"2026-12-14":{"shapes":["ball"],"results":[\#(result)]}}}"#
+        try Data(json.utf8).write(to: file)
+        let game = makeGame()
+        #expect(game.canSave)
+        #expect(game.streak == 1)
+        #expect(game.records.daily["2026-12-14"]?.points == 0)
+        #expect(MoldDaily.day("99999999999999999-01-01") == nil)
+        #expect(MoldScore(shape: .infinity, outline: .nan).points() == 0)
+        #expect(MoldScore(shape: 1, outline: 1).points(MoldWeights(shape: huge, outline: huge)) == 100)
+    }
+
+    @Test func savingReplacesALinkInsteadOfWritingThroughIt() throws {
+        let folder = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Records Underlay can read, so that it would save to them.
+        let other = folder.appending(path: "other.json"), theirs = #"{"version":1,"daily":{},"endlessBest":{}}"#
+        try Data(theirs.utf8).write(to: other)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: other)
+        let game = makeGame()
+        game.startEndless(.cube)
+        game.finish()
+        #expect(game.canSave && game.records.best(.cube) != nil)
+        #expect(try String(contentsOf: other, encoding: .utf8) == theirs)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: file.path(percentEncoded: false))) == nil)
     }
 
     @Test func aFileThatCantBeReadIsLeftAlone() throws {

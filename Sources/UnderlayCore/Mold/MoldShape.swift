@@ -62,8 +62,22 @@ public enum MoldShapeID: String, Codable, CaseIterable, Comparable, Sendable {
         }
     }
 
-    /// The cells the shape fills, standing on the turntable in its middle.
-    public var target: MoldGrid { MoldGrid(shape: contains) }
+    /// The cells the shape fills, standing on the turntable in its middle. Made once for each shape, as it never changes.
+    public var target: MoldGrid {
+        Self.targets.lock.lock()
+        defer { Self.targets.lock.unlock() }
+        if let target = Self.targets.made[self] { return target }
+        let target = MoldGrid(shape: contains)
+        Self.targets.made[self] = target
+        return target
+    }
+
+    private final class Targets: @unchecked Sendable {
+        let lock = NSLock()
+        var made: [MoldShapeID: MoldGrid] = [:]
+    }
+
+    private static let targets = Targets()
 
     /// Whether a point, in cells as `MoldGrid` counts them, is inside the shape. Only + − × ÷ and square roots, which every system
     /// computes alike, so the cells come out the same everywhere.

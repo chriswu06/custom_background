@@ -26,7 +26,8 @@ public enum MoldDaily {
     /// The number of a day, counted from 1970-01-01, for a date given as `YYYY-MM-DD`.
     static func day(_ date: String) -> Int? {
         let parts = date.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        // Dates come from a file any program of the user's can write: a year far out would overflow the count.
+        guard parts.count == 3, (1...9999).contains(parts[0]), (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
         return days(parts[0], parts[1], parts[2])
     }
 

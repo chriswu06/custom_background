@@ -88,6 +88,7 @@ Settings → Appearance changes or removes them.
 | VS Code | The real editor, through VS Code's own local server | VS Code. The first time, you accept Microsoft's terms for the server, which VS Code then downloads. |
 | Claude | Chat, and the list of your Claude Code sessions. "Duet" shows Claude Duet's own web page | [Claude Code](https://code.claude.com) 2.1.259 or later, signed in. For Duet, your Claude account, signed in there |
 | Spotify | Plays and browses Spotify, with lyrics from [LRCLIB](https://lrclib.net) | The Spotify app for playback; for the rest, your own Client ID (Settings → Panels → Spotify lists the steps) and Premium |
+| Mold | Clay's game: sculpt a lump of clay on a turntable until it matches a see-through shape, scored on how closely it does. The Daily is five shapes a day, easy to hard, a minute each, played once; Endless has no timer. Offline for now: 1v1, Multiplayer, friends and leaderboards come with accounts | – |
 | Controls | Wi-Fi, Bluetooth, dark mode, Night Shift, keeping the display awake, brightness, volume, sound devices, display size, the batteries of this Mac, AirPods and Magic accessories, the disk, the Dock, hot corners, Finder, screenshots, key repeat and the trackpad, changed right there; links to the pages only System Settings may change, such as Privacy & Security, FileVault and Focus. A tab that needs the internet offers Wi-Fi and this tab while the Mac is offline | Bluetooth, and control of System Events for dark mode and the Dock: macOS asks the first time |
 
 ## How to use each panel
@@ -133,6 +134,8 @@ source. A story opens in the tab; "‹ Headlines", ⌘[ or Esc goes back.
 are held back during a round.
 
 **Habits.** Tick the circle, or press 1 to 8. The squares are the days before; click one you forgot. The arrow at the end of a row shows a whole year, with the longest streak.
+
+**Mold.** Drag the clay to push it in, with ⌥ to pinch a point out, with ⇧ to stretch a side, or choose the tool with 1 to 3. Drag beside the clay, scroll sideways or press ← → to spin the turntable; T shows or hides the target. Return or Done scores the clay. A Daily shape left when Underlay quits counts 0.
 
 **Screen Time.** "Start" begins the counting, "Stop…" ends it and deletes what was counted.
 
@@ -186,6 +189,7 @@ In a panel:
 | News | ⌘[ or Esc back to the headlines |
 | Focus | Space starts and pauses |
 | Habits | 1 to 8 tick a habit for today |
+| Mold | 1 to 3 tool, ← → spin, T target, Return done or next |
 | Photos | Return opens, ← → , Space plays, Esc back, ⌘C copies, ⌘+ ⌘− ⌘0 size |
 | Clipboard | ↑ ↓, with ⇧ for several, ⌘A all, Return or ⌘C copies, ⌫ deletes |
 | Calculator | ⌘Z brings back a deleted line |
@@ -265,7 +269,7 @@ If you signed in before Underlay had tasks, see [Turning on Google Tasks](docs/g
 - When to leave for an event is off until you choose an address in Settings. Then Apple Maps gets that address and the places of your events in the next
   24 hours. When you click a note, Waze gets both addresses for a drive, and Apple Maps for a walk or public transit.
 - Sign-ins are kept in the macOS Keychain. Settings and notes are on this Mac; coding notes are in their project's folder.
-- Habits are in `~/Library/Application Support/Underlay/habits.json`.
+- Habits are in `~/Library/Application Support/Underlay/habits.json`, and Mold's Daily results and best scores in `mold.json` beside it.
 - Spotify tells Underlay what is playing, what plays next and what you played lately, which is all the panel shows. Underlay keeps none of it.
   A song's Mac alert shows its cover, which Underlay fetches from Spotify's servers as the panel does, and only if you let it ask the Spotify app.
 - Match wallpaper looks at a small copy of your wallpaper on this Mac and keeps nothing. The Clock keeps only the names of the time zones you add.
