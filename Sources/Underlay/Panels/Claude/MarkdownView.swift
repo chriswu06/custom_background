@@ -46,9 +46,9 @@ private struct CodeBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(language.isEmpty ? "Code" : language).font(.caption).foregroundStyle(.secondary)
+                Text(language.isEmpty ? "Code" : language).font(.meta).foregroundStyle(.secondary)
                 Spacer()
-                Button(isCopied ? "Copied" : "Copy", action: copy).buttonStyle(.borderless).font(.caption)
+                Button(isCopied ? "Copied" : "Copy", action: copy).buttonStyle(.borderless).font(.meta)
                     .accessibilityLabel("Copy code")
             }
             .padding(.horizontal, 10)

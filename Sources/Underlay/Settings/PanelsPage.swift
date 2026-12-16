@@ -24,7 +24,7 @@ struct PanelsPage: View {
                     }
                     .onMove(perform: model.movePanels)
                 }
-                Text("Drag to change the order.").font(.caption).foregroundStyle(.secondary).padding(10)
+                Text("Drag to change the order.").font(.meta).foregroundStyle(.secondary).padding(10)
             }
             .frame(width: 210)
             Divider()

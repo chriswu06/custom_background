@@ -69,7 +69,7 @@ private struct LineRow: View {
                 LineField(line: line, model: model, keyboard: keyboard)
                 if let answer = model.answer(of: line.id) { answerButton(answer) }
                 if isHovered || keyboard.current == line.id, model.lines.count > 1 || !line.text.isEmpty {
-                    Button { model.delete(line.id) } label: { Image(systemName: "xmark").font(.caption) }
+                    Button { model.delete(line.id) } label: { Image(systemName: "xmark").font(.meta) }
                         .buttonStyle(.borderless)
                         .help("Delete this line")
                         .accessibilityLabel("Delete this line")
@@ -217,7 +217,7 @@ private struct LineSlider: View {
                 .accessibilityLabel(variable)
                 .accessibilityValue(NumberText.string(value, decimals: 10))
             SliderNumber(label: "Highest \(variable)", value: range.maximum, model: model) { model.setSliderMaximum($0, of: line) }
-            Text("step").font(.caption).foregroundStyle(.secondary)
+            Text("step").font(.meta).foregroundStyle(.secondary)
             SliderNumber(label: "Step of \(variable)", value: range.step, model: model) { model.setSliderStep($0, of: line) }
         }
     }
@@ -238,7 +238,7 @@ private struct SliderNumber: View {
     var body: some View {
         TextField(label, text: $text)
             .textFieldStyle(.plain)
-            .font(.caption.monospacedDigit())
+            .font(.meta.monospacedDigit())
             .multilineTextAlignment(.center)
             .frame(width: 34)
             .padding(.vertical, 2)

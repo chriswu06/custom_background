@@ -37,7 +37,7 @@ struct LeaveByRow: View {
                 }
                 .help("Show the route")
                 Text("From \(start.fullName) to \(note.place.fullName)")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         } else if model.start == nil, LeaveByModel.hasPlace(event) {
             Button("Show when to leave…") {

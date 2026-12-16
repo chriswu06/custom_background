@@ -10,7 +10,7 @@ struct TabWheelView: View {
     var body: some View {
         TabWheelRing(tabs: state.tabs, highlighted: state.pointedAt) {
             if let index = state.pointedAt, state.tabs.indices.contains(index) {
-                Text(state.tabs[index].title).font(.title3.weight(.semibold))
+                Text(state.tabs[index].title).font(.sectionTitle)
             } else {
                 Text(state.hint).font(.callout).foregroundStyle(.secondary)
             }
@@ -54,13 +54,13 @@ struct TabWheelRing<Middle: View>: View {
                 .fill(isChosen ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(.primary.opacity(0.07)))
             VStack(spacing: 4) {
                 Image(systemName: id.symbolName).font(.system(size: 19)).frame(height: 24)
-                Text(id.title).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                Text(id.title).font(.meta.weight(.medium)).lineLimit(1)
             }
             .offset(x: center.x, y: center.y)
             .offset(isDragged ? dragged?.by ?? .zero : .zero)
             HStack(spacing: 1) {
                 if pinned.contains(id) { Image(systemName: "pin.fill").font(.system(size: 8)) }
-                Text("\(index + 1)").font(.system(size: 10, weight: .medium)).monospacedDigit()
+                Text("\(index + 1)").font(.meta.weight(.medium)).monospacedDigit()
             }
             .opacity(0.7)
             .offset(x: rim.x, y: rim.y)

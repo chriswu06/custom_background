@@ -34,7 +34,7 @@ struct AllDayRowView: View {
         ScrollView(.vertical) {
             ZStack(alignment: .topLeading) {
                 Text("all-day")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.meta).foregroundStyle(.secondary)
                     .frame(width: WeekMetrics.gutterWidth - 6, alignment: .trailing)
                 ForEach(eventSegments, id: \.eventID) { segment in
                     if let event = byID[segment.eventID] {

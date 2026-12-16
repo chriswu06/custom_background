@@ -59,7 +59,7 @@ struct NowPlayingView: View {
                 }
                 Text(item.duration.map { "-" + spotifyTime($0 - now) } ?? "")
             }
-            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            .font(.meta).monospacedDigit().foregroundStyle(.secondary)
         }
     }
 
@@ -108,7 +108,7 @@ struct NowPlayingView: View {
                 }
                 Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.meta).foregroundStyle(.secondary)
         }
     }
 }

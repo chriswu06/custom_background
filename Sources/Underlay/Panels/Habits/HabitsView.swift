@@ -28,10 +28,9 @@ struct HabitsView: View {
                             add.frame(maxWidth: model.habits.isEmpty ? 420 : .infinity)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, PanelMetrics.contentInset)
                     .padding(.vertical, 10)
-                    .frame(maxWidth: PanelMetrics.columnWidth)
-                    .frame(maxWidth: .infinity)
+                    .inColumn(PanelMetrics.listWidth + PanelMetrics.contentInset * 2)
                 }
             }
             if let deleted = model.deleted {
@@ -74,7 +73,7 @@ private struct HabitsInvitation: View {
         VStack(spacing: 18) {
             week.accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text("Something small, every day").font(.system(size: 22, weight: .semibold, design: .rounded))
+                Text("Something small, every day").font(.stateTitle)
                 Text("Tick it off on the days you do it. The squares add up to a year, and the streak shows how long it's held.")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -140,7 +139,7 @@ private struct HabitDays: View {
             }
             Spacer().frame(width: HabitColumns.end)
         }
-        .font(.caption)
+        .font(.meta)
         .padding(.horizontal, HabitColumns.padding)
         .accessibilityHidden(true)
     }
@@ -224,7 +223,7 @@ private struct HabitRow: View {
                 Text(habit.days.isEmpty ? "Not done yet" : "Start again today")
             }
         }
-        .font(.caption)
+        .font(.meta)
         .foregroundStyle(.secondary)
         .lineLimit(1)
         .accessibilityElement(children: .combine)
@@ -258,7 +257,7 @@ private struct HabitRow: View {
     private func cell(_ day: String) -> some View {
         let isDone = habit.days.contains(day), isToday = day == model.today, date = model.date(day)
         return Button { model.toggle(habit.id, on: day) } label: {
-            Text(date, format: .dateTime.day()).font(.caption.weight(isDone || isToday ? .semibold : .regular)).monospacedDigit()
+            Text(date, format: .dateTime.day()).font(.meta.weight(isDone || isToday ? .semibold : .regular)).monospacedDigit()
                 .foregroundStyle(isDone ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                 .frame(width: HabitColumns.cell, height: HabitColumns.cell)
                 .background(isDone ? AnyShapeStyle(Color.green.opacity(isToday ? 1 : 0.75)) : AnyShapeStyle(.primary.opacity(0.07)), in: .rect(cornerRadius: 8))
@@ -304,8 +303,8 @@ private struct HabitHistory: View {
 
     private func number(_ value: String, _ name: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
-            Text(name).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.sectionTitle).monospacedDigit()
+            Text(name).font(.meta).foregroundStyle(.secondary)
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)
@@ -324,13 +323,13 @@ private struct HabitHistory: View {
                         square(weeks[index][row]).overlay(alignment: .trailing) {
                             // Every other weekday has its name, as there is no room for all.
                             if index == 0, row % 2 == 1, let day = weeks[1][row] {
-                                Text(HabitDays.name(model.date(day))).font(.system(size: 9)).foregroundStyle(.secondary).fixedSize().offset(x: -18)
+                                Text(HabitDays.name(model.date(day))).font(.meta).foregroundStyle(.secondary).fixedSize().offset(x: -18)
                             }
                         }
                     }
                 }
                 .overlay(alignment: .topLeading) {
-                    if let month = month(weeks[index]) { Text(month).font(.system(size: 10)).foregroundStyle(.secondary).fixedSize().offset(y: -16) }
+                    if let month = month(weeks[index]) { Text(month).font(.meta).foregroundStyle(.secondary).fixedSize().offset(y: -16) }
                 }
             }
         }

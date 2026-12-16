@@ -36,9 +36,9 @@ struct AppearancePage: View {
                 Slider(value: $model.opacity, in: AppSettings.opacityRange) {
                     Text("Translucency")
                 } minimumValueLabel: {
-                    Text("10%").font(.caption)
+                    Text("10%").font(.meta)
                 } maximumValueLabel: {
-                    Text("100%").font(.caption)
+                    Text("100%").font(.meta)
                 }
             } footer: {
                 SettingsNote("For Translucent, after you leave Front. Last tab keeps \(Self.calmTabs). From any other tab it goes back to the calendar, so mail, chats and files aren’t left on the desktop; the web pages show whatever is open in them. The slider sets how solid the background is; Front is always at full strength.")

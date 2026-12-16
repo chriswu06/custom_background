@@ -35,11 +35,11 @@ struct SlideOutTests {
     }
 
     @Test func everyTabHasAnIconOnAsManyRowsAsItTakes() {
-        // 504 points: 16 for the edges and 4 tools of 26 leave 384, room for 13 icons of 26 with 2 between.
-        #expect(SlideOut.columns(width: 504) == 13)
+        // 504 points: 16 for the edges and 5 tools of 26 leave 358, room for 12 icons of 26 with 2 between.
+        #expect(SlideOut.columns(width: 504) == 12)
         #expect(SlideOut.rows(tabs: 27, width: 504) == 3)
-        #expect(SlideOut.rows(tabs: 13, width: 504) == 1)
-        #expect(SlideOut.rows(tabs: 14, width: 504) == 2)
+        #expect(SlideOut.rows(tabs: 12, width: 504) == 1)
+        #expect(SlideOut.rows(tabs: 13, width: 504) == 2)
         #expect(SlideOut.barHeight(tabs: 27, width: 504) == 3 * SlideOut.rowHeight + 4)
         #expect(SlideOut.columns(width: 50) == 1)
         #expect(SlideOut.rows(tabs: 0, width: 504) == 1)

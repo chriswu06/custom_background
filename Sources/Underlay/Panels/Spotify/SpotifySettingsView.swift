@@ -33,7 +33,7 @@ struct SpotifySettingsView: View {
                     Text("Copy the Client ID from the app's settings to here. The client secret isn't needed.")
                     TextField("Client ID", text: $session.clientID, prompt: Text("32 letters and digits"))
                     if !session.clientID.isEmpty, !SpotifySession.isClientID(session.clientID) {
-                        Text("A Client ID has 32 digits and letters from a to f.").font(.caption).foregroundStyle(.orange)
+                        Text("A Client ID has 32 digits and letters from a to f.").font(.meta).foregroundStyle(.orange)
                     }
                 }
                 Text("Whoever creates the app needs Spotify Premium. One app serves at most five people; list the others under User Management on the same site.")

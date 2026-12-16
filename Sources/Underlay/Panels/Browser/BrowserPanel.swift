@@ -62,7 +62,7 @@ private struct BrowserView: View {
                 button("arrow.clockwise", "Reload", key: "r", isOn: model.page != nil, action: model.reload)
             }
             HStack(spacing: 6) {
-                Image(systemName: lock.symbol).font(.caption).foregroundStyle(.secondary).help(lock.text).accessibilityLabel(lock.text)
+                Image(systemName: lock.symbol).font(.meta).foregroundStyle(.secondary).help(lock.text).accessibilityLabel(lock.text)
                 TextField("Search or type an address", text: $model.typed)
                     .textFieldStyle(.plain)
                     .focused($isInAddress)

@@ -97,7 +97,7 @@ private struct SpotifyTitleBar: View {
                 Spacer()
                 if case .contents(let item) = model.screen { SpotifyItemMenu(model: model, item: item, index: nil) }
                 if let playback = model.player.playback {
-                    Image(systemName: playback.isPlaying ? "play.fill" : "pause.fill").font(.caption2).foregroundStyle(.secondary)
+                    Image(systemName: playback.isPlaying ? "play.fill" : "pause.fill").font(.meta).foregroundStyle(.secondary)
                         .accessibilityLabel(playback.isPlaying ? "Playing" : "Paused")
                 }
             }
@@ -133,7 +133,7 @@ private struct SpotifyMenuView: View {
                     VStack(spacing: 1) {
                         Text(item.name).font(.callout.weight(.medium)).lineLimit(1)
                         Text(item.isPlayedAlone && item.kind == .track ? item.subtitle : item.collection ?? "")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.meta).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .frame(height: textHeight - 6)
                 }

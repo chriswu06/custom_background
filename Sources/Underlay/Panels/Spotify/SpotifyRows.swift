@@ -185,13 +185,13 @@ struct SpotifyRowView: View {
             Image(systemName: "arrow.up.arrow.down")
         } else if let item, item.isPlayedAlone {
             if item.uri == model.player.playback?.item?.uri {
-                Image(systemName: "speaker.wave.2.fill").font(.caption).accessibilityLabel("Playing")
+                Image(systemName: "speaker.wave.2.fill").font(.meta).accessibilityLabel("Playing")
             }
-            if let duration = item.duration { Text(spotifyTime(duration)).font(.caption).monospacedDigit().foregroundStyle(.secondary) }
+            if let duration = item.duration { Text(spotifyTime(duration)).font(.meta).monospacedDigit().foregroundStyle(.secondary) }
         } else if case .device(let device) = row {
             if device.isActive { Image(systemName: "checkmark").accessibilityLabel("In use") }
         } else if opensAList {
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "chevron.right").font(.meta.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
         }
     }
 

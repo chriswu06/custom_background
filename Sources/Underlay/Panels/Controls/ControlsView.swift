@@ -197,7 +197,7 @@ struct ControlsView: View {
     private var dockCard: some View {
         ControlsCard(title: "Dock", symbol: "dock.rectangle", tint: tint) {
             HStack(spacing: 8) {
-                Image(systemName: "dock.rectangle").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "dock.rectangle").font(.meta).foregroundStyle(.secondary)
                 // Sent when the slider is let go: each change goes through System Events.
                 DockSizeSlider(size: model.dock.size) { size in model.setDock { $0.size = size } }
                 Image(systemName: "dock.rectangle").font(.title3).foregroundStyle(.secondary)
@@ -304,7 +304,7 @@ struct ControlsView: View {
                             Image(systemName: page.symbolName).foregroundStyle(tint).frame(width: 18)
                             Text(page.title).lineLimit(1)
                             Spacer(minLength: 0)
-                            Image(systemName: "arrow.up.forward").font(.caption).foregroundStyle(.tertiary)
+                            Image(systemName: "arrow.up.forward").font(.meta).foregroundStyle(.tertiary)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 7)
                         .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
@@ -343,10 +343,10 @@ private struct SwitchTile: View {
                     .background(Circle().fill(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.primary.opacity(0.1))))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
-                    Text(state).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(state).font(.meta).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if isLink { Image(systemName: "arrow.up.forward").font(.caption).foregroundStyle(.tertiary) }
+                if isLink { Image(systemName: "arrow.up.forward").font(.meta).foregroundStyle(.tertiary) }
             }
             .padding(.horizontal, 10).padding(.vertical, 10)
             .glassCard(14)
@@ -367,7 +367,7 @@ private struct ControlsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.numeral(14, weight: .semibold))
                 .labelStyle(TintedIcon(tint: tint))
             content
         }
@@ -390,7 +390,7 @@ private struct ControlsCard<Content: View>: View {
 private struct Note: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(text).font(.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
 }
 
 private struct SliderRow: View {
@@ -421,10 +421,10 @@ private struct StepRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
             HStack(spacing: 8) {
-                Text(low).font(.caption).foregroundStyle(.secondary)
+                Text(low).font(.meta).foregroundStyle(.secondary)
                 Slider(value: Binding(get: { Double(step) }, set: { set(Int($0.rounded())) }), in: 0...Double(count - 1), step: 1)
                     .accessibilityLabel(title)
-                Text(high).font(.caption).foregroundStyle(.secondary)
+                Text(high).font(.meta).foregroundStyle(.secondary)
             }
         }
     }
@@ -500,7 +500,7 @@ private struct HotCornersScreen: View {
             }
         } label: {
             Text(action == .none ? "—" : action.title)
-                .font(.caption.weight(action == .none ? .regular : .semibold))
+                .font(.meta.weight(action == .none ? .regular : .semibold))
                 .foregroundStyle(action == .none ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
         }
         .menuStyle(.borderlessButton)

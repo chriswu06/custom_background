@@ -297,8 +297,8 @@ public func frontFrame(_ placement: FrontPlacement, saved: CGRect?, screens: [CG
 public enum SlideOut {
     /// Narrower, panels would have no room for their controls.
     public static let narrowest: CGFloat = 420
-    /// Its row of icons: every tab, then the tab wheel, the bell, Settings and the pin at the right of the first row.
-    public static let iconWidth: CGFloat = 26, spacing: CGFloat = 2, rowHeight: CGFloat = 26, edge: CGFloat = 8, tools = 4
+    /// Its row of icons: every tab, then the tab wheel, Mold, the bell, Settings and the pin at the right of the first row.
+    public static let iconWidth: CGFloat = 26, spacing: CGFloat = 2, rowHeight: CGFloat = 26, edge: CGFloat = 8, tools = 5
 
     /// How many tab icons go in a row of a panel this wide.
     public static func columns(width: CGFloat) -> Int {

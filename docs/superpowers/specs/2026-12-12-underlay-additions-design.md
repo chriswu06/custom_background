@@ -895,8 +895,8 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
   plum. They are fainter in light mode and gone with Reduce Transparency.
 - **The band and its line:** the band at the top fades downward, and the line below it is a hairline in the season's colors, without
   a glow (2026-12-15). A thin rim, brighter at the top, runs around the window.
-- **Type:** panel titles are 20-point bold rounded; weekday names bold; day numbers rounded. Today's name and date are in the color of today, on a small piece of glass of that color (2026-12-14: the user found the disc of build 184 generic).
-- **Tabs** (2026-12-15: the user liked the row but found its style generic): the row lies on a flat strip a shade off the band. Each
+- **Type** (replaced 2026-12-16, see below): panel titles are 20-point bold rounded; weekday names bold; day numbers rounded. Today's name and date are in the color of today, on a small piece of glass of that color (2026-12-14: the user found the disc of build 184 generic).
+- **Tabs** (2026-12-15, replaced 2026-12-16, see below: the user liked the row but found its style generic): the row lies on a flat strip a shade off the band. Each
   tab has a color of its own (Calendar red, Journal ink blue, Notes amber, Focus tomato, Habits green, Claude clay, Clock brass, News
   red, and so on); the chosen tab shows its icon filled, in that color, on a flat chip of it, as macOS's own sidebars do. No gradient,
   no glow.
@@ -918,6 +918,30 @@ Asked for 2026-12-14: prettier and more stylish in every tab, still glass, bolde
     tally marks.
 - **Cards:** notes, habits, weather, calls, the news sources, message attachments and the fields to type in are all the same kind of
   glass: lit from above, a thin rim, a soft shadow. Events are glass chips in their calendar's color.
+
+## One look in every tab (2026-12-16)
+
+Asked for 2026-12-16: clean up what looked made in a hurry, with type worth paying for, the same in every tab.
+
+- **Type** (`Views/Typography.swift`): one family, SF Pro, in a fixed scale: tab title 20 semibold, empty-tab line 17 semibold, heading 15
+  semibold, row title 13 medium, text 13, second line 12, small print 11. Nothing is smaller than 11 (before, 10-point gray text was in 66
+  places). No rounded design anywhere outside Mold. New York only for long text that is read: a journal entry and a headline. Large figures
+  (a time, a temperature, a total, a day number) are SF Pro light with digits of one width; the Clock keeps its compressed figures, but its
+  date and cities are plain SF Pro.
+- **Tabs:** every icon of the bar is gray and the same size; the tab on screen is the text color on a gray chip. No tab colors and no filled
+  symbols in the bar: before, a tab looked chosen in 28 different colors, and filled only if its symbol had a filled form. Tab colors stay
+  inside the tabs, as their accents. Claude's icon is an asterisk, Calculator's plus and minus, Mold's a cube.
+- **Mold** is no longer in the row of tabs: its cube is a button of its own beside the bell, Settings and the handle, in Front and in the
+  slide-out panel; ← → pass it by. Its screen stays as it was until its design comes from Figma.
+- **Layout:** what is in a tab starts at the left edge of its title, 16 points in, instead of a column in the middle of a wide window that
+  lined up with nothing. Lists are at most 880 points wide, text to read 680, cards side by side 1120 (before, each tab had its own: 960,
+  860, 820, 720 and others). What is left of a wide window is at the right and the bottom, the same in every tab, for decorations designed
+  later. Weather has the days in a column of their own beside the weather now and the hours when the window is wide.
+- **Calls:** a call started or answered in Underlay fills the Calls tab: a monogram, the name, the time, and round buttons for Mute, Video
+  Here, FaceTime or Phone, and End. The call is still FaceTime's or Phone's: macOS has no way for another app to carry the sound or camera of
+  a phone or FaceTime call (CallKit on the Mac is only for an app's own internet calls), so the buttons press FaceTime's through
+  Accessibility, and the picture is FaceTime's window, copied with Screen Recording. A phone call answered from the call card keeps that card.
+- **No glow:** Focus lost the glow behind its ring, the gradient on it and the colored shadow under its button.
 
 ## Settings
 

@@ -22,10 +22,13 @@ struct SlideBar: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 0) {
-                    tool("circle.grid.cross", "Tab wheel", action: openWheel)
+                    BarButton(symbol: "circle.grid.cross", label: "Tab wheel", height: SlideOut.rowHeight, action: openWheel)
+                    if overlay.panels.contains(.mold) {
+                        BarButton(symbol: PanelID.mold.symbolName, label: PanelID.mold.title, isSelected: overlay.panel == .mold, height: SlideOut.rowHeight) { select(.mold) }
+                    }
                     NoticeBell(feed: notices, overlay: overlay)
                         .frame(width: SlideOut.iconWidth, height: SlideOut.rowHeight)
-                    tool("gearshape", "Settings", action: openSettings)
+                    BarButton(symbol: "gearshape", label: "Settings", height: SlideOut.rowHeight, action: openSettings)
                     pin
                 }
             }
@@ -36,31 +39,18 @@ struct SlideBar: View {
         .accessibilityLabel("Tabs")
     }
 
-    /// Front's list: the news is out of sight during a work round of the focus timer, unless it is on screen.
-    private var ids: [PanelID] { overlay.isFocusing ? overlay.panels.filter { $0 != .news || $0 == overlay.panel } : overlay.panels }
+    /// Front's row of tabs: the news is out of sight during a work round of the focus timer, unless it is on screen.
+    private var ids: [PanelID] { overlay.panels.filter { $0.isInTabRow && (!overlay.isFocusing || $0 != .news || $0 == overlay.panel) } }
 
     private func badge(_ id: PanelID) -> TabBadge { notices.center.isQuiet ? .none : overlay.badges[id] ?? .none }
-
-    private func tool(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(width: SlideOut.iconWidth, height: SlideOut.rowHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-    }
 
     /// Pinned, the panel stays while you work in another app.
     private var pin: some View {
         Button(action: togglePin) {
             Image(systemName: overlay.isSlidePinned ? "pin.fill" : "pin")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .rotationEffect(.degrees(overlay.isSlidePinned ? 0 : 45))
-                .foregroundStyle(overlay.isSlidePinned ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+                .foregroundStyle(overlay.isSlidePinned ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .frame(width: SlideOut.iconWidth, height: SlideOut.rowHeight)
                 .contentShape(Rectangle())
         }
@@ -80,18 +70,8 @@ private struct SlideTab: View {
 
     var body: some View {
         Button { select(id) } label: {
-            Image(systemName: id.symbolName)
-                .font(.system(size: 12))
-                .symbolVariant(isSelected ? .fill : .none)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(isSelected ? AnyShapeStyle(id.tint) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.9 : 0.6)))
-                .frame(width: SlideOut.iconWidth, height: SlideOut.rowHeight - 2)
-                .background {
-                    let chip = RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    if isSelected { chip.fill(id.tint.opacity(0.17)) } else if isPointedAt { chip.fill(.primary.opacity(0.07)) }
-                }
+            BarIcon(symbol: id.symbolName, isSelected: isSelected, isPointedAt: isPointedAt, height: SlideOut.rowHeight - 2)
                 .overlay(alignment: .topTrailing) { if let text = badge.text { BadgeLabel(text: text).scaleEffect(0.85).allowsHitTesting(false) } }
-                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .frame(height: SlideOut.rowHeight)

@@ -113,7 +113,9 @@ opens that line in VS Code. Project folders are added in Settings → Panels →
 reacts to it or edits it. The bell beside a conversation's name, or a right-click on it in the list, hides or shows its alerts. That
 happens in Messages itself, so it also holds on your iPhone, and Underlay then gives no alert for it either. New conversations, and marking texts as read, are done in the Messages app, which the button at the top opens.
 
-**Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field.
+**Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field. While a call you started or answered here goes on, it fills the tab: who it is, how long it has gone on, and round buttons for Mute,
+FaceTime's picture (Video Here), FaceTime or Phone itself, and End. The sound and the camera are still FaceTime's or Phone's: macOS lets no other app carry a phone or FaceTime
+call, so these buttons press the ones in their window, and those it doesn't offer at that moment are gray.
 
 **Gmail, Slack, Drive, Maps.** These are the services' own pages, and you sign in there. Links to other places open in your browser. The compass button opens the page itself in your browser.
 Windows that a page opens, such as a sign-in or a message, lie over the page inside the tab, with Close at the top; Back closes them too. Adding or switching a Google account in Gmail or Drive ends in the tab itself.
@@ -135,7 +137,7 @@ are held back during a round.
 
 **Habits.** Tick the circle, or press 1 to 8. The squares are the days before; click one you forgot. The arrow at the end of a row shows a whole year, with the longest streak.
 
-**Mold.** Drag the clay to push it in, with ⌥ to pinch a point out, with ⇧ to stretch a side, or choose the tool with 1 to 3. Drag beside the clay, scroll sideways or press ← → to spin the turntable; T shows or hides the target. Return or Done scores the clay. A Daily shape left when Underlay quits counts 0.
+**Mold.** Its cube is beside the bell and Settings, not in the row of tabs, and ← → pass it by. Drag the clay to push it in, with ⌥ to pinch a point out, with ⇧ to stretch a side, or choose the tool with 1 to 3. Drag beside the clay, scroll sideways or press ← → to spin the turntable; T shows or hides the target. Return or Done scores the clay. A Daily shape left when Underlay quits counts 0.
 
 **Screen Time.** "Start" begins the counting, "Stop…" ends it and deletes what was counted.
 

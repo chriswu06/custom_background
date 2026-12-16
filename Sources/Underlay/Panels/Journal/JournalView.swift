@@ -12,7 +12,7 @@ struct JournalView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Journal", overlay: context.overlay, design: .serif) { controls }
+            PanelHeader(title: "Journal", overlay: context.overlay) { controls }
             GeometryReader { area in
                 HStack(spacing: 0) {
                     JournalAgendaView(day: store.day, isToday: store.day == store.today, geometry: geometry, context: context)

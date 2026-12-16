@@ -38,6 +38,19 @@ import Testing
         #expect(list.id(-1, from: .calendar) == .apps)
     }
 
+    @Test func moldIsOutsideTheRowOfTabs() {
+        let list = PanelList(order: [.calendar, .mold, .notes, .apps], disabled: Set(PanelID.allCases).subtracting([.calendar, .mold, .notes, .apps]), built: all)
+        #expect(list.ids.contains(.mold))
+        #expect(list.tabs == [.calendar, .notes, .apps])
+        #expect(list.row(slots: 8, current: .mold) == TabRow(shown: [.calendar, .notes, .apps], more: []))
+        // Mold on screen takes no place from the tabs.
+        #expect(list.row(slots: 2, current: .mold) == TabRow(shown: [.calendar], more: [.notes, .apps]))
+        // ← and → pass it by, and from Mold they go to the ends of the row.
+        #expect(list.id(1, from: .calendar) == .notes)
+        #expect(list.id(1, from: .mold) == .calendar)
+        #expect(list.id(-1, from: .mold) == .apps)
+    }
+
     @Test func aPanelThatIsGoneFallsBackToTheCalendar() {
         let list = PanelList(order: [], disabled: [.apps], built: [.calendar, .apps, .terminal])
         #expect(list.resolve(.terminal) == .terminal)

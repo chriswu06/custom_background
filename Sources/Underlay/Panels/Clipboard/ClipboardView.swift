@@ -165,7 +165,7 @@ private struct ClipboardRow: View {
             ClipboardPreview(item: item, disk: history.disk).frame(width: 52, height: 40)
             VStack(alignment: .leading, spacing: 3) {
                 text.frame(maxWidth: .infinity, alignment: .leading)
-                details.font(.caption).foregroundStyle(.secondary)
+                details.font(.meta).foregroundStyle(.secondary)
             }
             HStack(spacing: 8) {
                 Button { copy() } label: { Image(systemName: "doc.on.doc") }.help("Copy again").accessibilityLabel("Copy again")

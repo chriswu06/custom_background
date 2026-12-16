@@ -60,7 +60,7 @@ private struct SessionTab: View {
             Button(action: show) { Text(title).lineLimit(1).frame(maxWidth: 180) }
                 .accessibilityAddTraits(isShown ? .isSelected : [])
             if let close {
-                Button(action: close) { Image(systemName: "xmark").font(.caption2).foregroundStyle(.secondary) }
+                Button(action: close) { Image(systemName: "xmark").font(.meta).foregroundStyle(.secondary) }
                     .help("Close")
                     .accessibilityLabel("Close \(title)")
             }

@@ -63,7 +63,7 @@ struct ClockView: View {
                 MinuteLevel(minutes: minutes, size: size, fill: ticksEverySecond ? Double(second) / 60 : 1)
                 if let period = reading.period {
                     Text(period)
-                        .font(.system(size: size * 0.16, weight: .semibold).width(.expanded))
+                        .font(.system(size: size * 0.16, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -72,7 +72,7 @@ struct ClockView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             Text(date.formatted(style.weekday(.wide).month(.wide).day()))
-                .font(.system(size: max(size * 0.1, 15), weight: .medium).width(.expanded))
+                .font(.system(size: max(size * 0.08, 15), weight: .regular))
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -105,12 +105,12 @@ struct ClockView: View {
                 .frame(width: 46, height: 46)
                 .accessibilityLabel(isDay ? "Day" : "Night")
             VStack(alignment: .leading, spacing: 1) {
-                Text(WorldClock.name(of: id)).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1)
+                Text(WorldClock.name(of: id)).font(.rowTitle).lineLimit(1)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(reading.time).font(ClockFace.font(27)).monospacedDigit()
-                    if let period = reading.period { Text(period).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(.secondary) }
+                    if let period = reading.period { Text(period).font(.meta.weight(.medium)).foregroundStyle(.secondary) }
                 }
-                Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(note).font(.meta).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -126,7 +126,7 @@ struct ClockView: View {
         return VStack(alignment: .leading, spacing: 6) {
             TextField("City, such as Paris or Tokyo", text: $query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 17, weight: .medium, design: .rounded))
+                .font(.stateTitle)
                 .focused($isTyping)
                 .onSubmit { if let first = found.first { add(first) } }
                 .padding(.bottom, 4)

@@ -28,7 +28,7 @@ struct CallAlertCard: View {
                 .symbolEffect(.pulse, options: .repeating, isActive: call.stage == .ringing)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(call.caller).font(.system(size: 16, weight: .bold, design: .rounded)).lineLimit(1)
+                Text(call.caller).font(.sectionTitle).lineLimit(1)
                 Text(watch.problem ?? call.note).font(.callout).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(minWidth: 140, maxWidth: 300, alignment: .leading)
@@ -64,7 +64,7 @@ struct CallAlertCard: View {
             Image(systemName: "video.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 40, height: 40).background(Circle().fill(Color.green.gradient)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("FaceTime call").font(.system(size: 16, weight: .bold, design: .rounded))
+                Text("FaceTime call").font(.sectionTitle)
                 Text("In FaceTime’s own window").font(.callout).foregroundStyle(.secondary)
             }
             Button("Bring into Underlay") { watch.onAdopt() }

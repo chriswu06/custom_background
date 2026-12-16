@@ -362,18 +362,19 @@ final class PanelHost {
 
     /// Gives the window's tabs as much of its width as the panel's title and controls leave.
     func updateRow() {
-        let others = PanelMetrics.headerRoom + PanelMetrics.besideIcons + PanelMetrics.iconWidth // the last for the tab wheel's button
         let list = reachable
+        let mold = list.ids.contains(.mold) ? PanelMetrics.iconWidth : 0
+        let others = PanelMetrics.headerRoom + PanelMetrics.besideIcons + mold + PanelMetrics.iconWidth // the last for the tab wheel's button
         let row = list.row(slots: Int((view.bounds.width - others) / PanelMetrics.iconWidth), current: state.panel)
         if state.row != row { state.row = row }
-        let slide = SlideOut.barHeight(tabs: list.ids.count, width: view.bounds.width)
+        let slide = SlideOut.barHeight(tabs: list.tabs.count, width: view.bounds.width)
         if slideHeight.constant != slide {
             slideHeight.constant = slide
             if isSliding { updateDecoration() }
         }
-        let icons = list.ids.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
+        let icons = list.tabs.count > 1 ? row.shown.count + (row.more.isEmpty ? 0 : 1) + 1 : 0
         // The slide-out panel's headers have the whole width: its icons are in a row of their own.
-        let width = isSliding ? 0 : CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons
+        let width = isSliding ? 0 : CGFloat(icons) * PanelMetrics.iconWidth + PanelMetrics.besideIcons + mold
         guard width != state.barWidth else { return }
         state.barWidth = width
         decoration.standWidth = state.barWidth - Self.cornerRoom

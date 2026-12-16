@@ -37,7 +37,7 @@ struct TimeGridView: View {
             ForEach(0..<24, id: \.self) { hour in
                 HStack(alignment: .top, spacing: 0) {
                     Text(hourLabel(hour))
-                        .font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+                        .font(.meta.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: gutter - 6, alignment: .trailing)
                         .offset(y: hour == 0 ? 0 : -6)
                     Rectangle().fill(.primary.opacity(0.16)).frame(height: 1)

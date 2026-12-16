@@ -17,12 +17,12 @@ struct SignInView: View {
             case .starting, .signedIn:
                 EmptyView()
             case .needsClient:
-                Text("Choose your Google OAuth client file").font(.title3.weight(.semibold))
+                Text("Choose your Google OAuth client file").font(.sectionTitle)
                 Text("Create a Desktop app client in Google Cloud Console, then download its JSON.")
                     .foregroundStyle(.secondary)
                 Button("Choose client_secret JSON…", action: chooseClient).buttonStyle(.borderedProminent)
             case .signedOut:
-                Text("Connect your Google Calendar").font(.title3.weight(.semibold))
+                Text("Connect your Google Calendar").font(.sectionTitle)
                 Button(account.message == nil ? "Sign in with Google" : "Try Again") {
                     Task { await account.signIn() }
                 }
@@ -68,7 +68,7 @@ struct AccountView: View {
                 .id(ObjectIdentifier(store))
         } else if account.phase != .starting {
             VStack(spacing: 6) {
-                Text("Not signed in").font(.title3.weight(.semibold))
+                Text("Not signed in").font(.sectionTitle)
                 Text("Choose Sign In… from the calendar icon in the menu bar.").foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

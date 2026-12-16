@@ -53,17 +53,29 @@ struct WeatherView: View {
         GeometryReader { space in
             // Reading this redraws when an hour has passed.
             let _ = state.ticks
-            let isTall = space.size.height > 560
             ScrollView {
-                VStack(spacing: isTall ? 20 : 12) {
-                    today.padding(.top, isTall ? 30 : 10)
-                    card { hours }
-                    card { days }
+                // Wide, the days are a column of their own beside the weather now and the hours.
+                Group {
+                    if space.size.width > 980 {
+                        HStack(alignment: .top, spacing: 14) {
+                            VStack(spacing: 14) {
+                                today
+                                card { hours }
+                            }
+                            card { days }.frame(width: 400)
+                        }
+                    } else {
+                        VStack(spacing: 12) {
+                            today
+                            card { hours }
+                            card { days }
+                        }
+                    }
                 }
-                .frame(maxWidth: 720)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, PanelMetrics.contentInset)
+                .padding(.top, 8)
                 .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, minHeight: space.size.height)
+                .inColumn(PanelMetrics.boardWidth + PanelMetrics.contentInset * 2)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -73,9 +85,9 @@ struct WeatherView: View {
         HStack(spacing: 22) {
             if let now = model.current {
                 symbol(now.condition, isDay: now.isDay).font(.system(size: 58)).frame(width: 84)
-                Text(degrees(now.temperature)).font(.system(size: 64, weight: .light, design: .rounded)).fixedSize()
+                Text(degrees(now.temperature)).font(.numeral(64, weight: .thin)).displayTracking(64).fixedSize()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(now.condition.title).font(.title3.weight(.semibold))
+                    Text(now.condition.title).font(.sectionTitle)
                     if let day = model.days.first { Text("↑ \(degrees(day.high))  ↓ \(degrees(day.low))").monospacedDigit() }
                     Text("Feels like \(degrees(now.feelsLike)) · Wind \(wind(now.wind)) · Humidity \(Int(now.humidity.rounded())) %")
                         .font(.callout).foregroundStyle(.secondary)
@@ -119,11 +131,11 @@ struct WeatherView: View {
                 ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
                     let temperature = degrees(index == 0 ? model.current?.temperature ?? hour.temperature : hour.temperature)
                     VStack(spacing: 6) {
-                        Text(index == 0 ? "Now" : hourText(hour.id)).font(.caption).foregroundStyle(.secondary)
+                        Text(index == 0 ? "Now" : hourText(hour.id)).font(.meta).foregroundStyle(.secondary)
                         symbol(hour.condition, isDay: hour.isDay).font(.title3).frame(height: 24)
                         Text(temperature).monospacedDigit()
                         // Kept free where there is none, so that everything is in line.
-                        if hasRain { Text(rain(hour.chanceOfRain) ?? " ").font(.caption2).foregroundStyle(.blue).monospacedDigit() }
+                        if hasRain { Text(rain(hour.chanceOfRain) ?? " ").font(.meta).foregroundStyle(.blue).monospacedDigit() }
                     }
                     .frame(width: 52)
                     .accessibilityElement(children: .ignore)
@@ -143,7 +155,7 @@ struct WeatherView: View {
                 HStack(spacing: 12) {
                     Text(name(day.id)).frame(width: 64, alignment: .leading)
                     symbol(day.condition, isDay: true).font(.title3).frame(width: 30)
-                    Text(rain(day.chanceOfRain) ?? "").font(.caption).foregroundStyle(.blue).monospacedDigit().frame(width: 40, alignment: .leading)
+                    Text(rain(day.chanceOfRain) ?? "").font(.meta).foregroundStyle(.blue).monospacedDigit().frame(width: 40, alignment: .leading)
                     Text(degrees(day.low)).foregroundStyle(.secondary).monospacedDigit().frame(width: 40, alignment: .trailing)
                     TemperatureBar(low: day.low, high: day.high, range: low...max(high, low + 1))
                     Text(degrees(day.high)).monospacedDigit().frame(width: 40, alignment: .trailing)
@@ -161,7 +173,9 @@ struct WeatherView: View {
     /// Open-Meteo asks for it wherever its data is shown.
     private var credit: some View {
         Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
-            .font(.caption).foregroundStyle(.secondary).padding(.bottom, 8)
+            .font(.meta).foregroundStyle(.secondary).padding(.bottom, 8)
+            .padding(.leading, PanelMetrics.contentInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, OpenURLAction { url in
                 // In Front the panel would cover the browser.
                 showTranslucent()

@@ -22,7 +22,7 @@ struct SpotifySide: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(.headline, design: .rounded).weight(.bold)).padding(.horizontal, 8).padding(.bottom, 4)
+            Text(title).font(.sectionTitle).padding(.horizontal, 8).padding(.bottom, 4)
             if kind == .recent, model.recentNeedsSignIn {
                 Text("To see what you played, sign in to Spotify again: Underlay now asks for that too.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 8)
@@ -52,10 +52,10 @@ private struct SideRow: View {
             SpotifyArtwork(item: item, store: artwork, side: 38)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.name).font(.callout.weight(.semibold)).lineLimit(1)
-                Text(item.artists.first ?? item.collection ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(item.artists.first ?? item.collection ?? "").font(.meta).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            if play != nil, isHovered { Image(systemName: "play.fill").font(.caption).foregroundStyle(.secondary) }
+            if play != nil, isHovered { Image(systemName: "play.fill").font(.meta).foregroundStyle(.secondary) }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)

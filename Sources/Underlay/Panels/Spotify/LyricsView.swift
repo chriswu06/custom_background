@@ -27,7 +27,7 @@ struct LyricsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: isRoomy ? 8 : 4) {
-                    Text("These lyrics have no times, so scroll by hand.").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
+                    Text("These lyrics have no times, so scroll by hand.").font(.meta).foregroundStyle(.secondary).padding(.bottom, 4)
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line.isEmpty ? " " : line).font(isRoomy ? .title3 : .body).multilineTextAlignment(.center).id(index)
                     }
@@ -41,7 +41,7 @@ struct LyricsView: View {
 }
 
 private struct LyricsSource: View {
-    var body: some View { Text("Lyrics from LRCLIB").font(.caption).foregroundStyle(.secondary).padding(.top, 10) }
+    var body: some View { Text("Lyrics from LRCLIB").font(.meta).foregroundStyle(.secondary).padding(.top, 10) }
 }
 
 private struct TimedLyricsView: View {

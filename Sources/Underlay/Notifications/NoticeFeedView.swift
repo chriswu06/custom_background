@@ -14,19 +14,18 @@ struct NoticeBell: View {
     let feed: NoticeFeed
     let overlay: OverlayState
     @State private var isOpen = false
+    @State private var isPointedAt = false
 
     var body: some View {
         let count = isOpen ? 0 : feed.center.newCount
         Button { isOpen.toggle() } label: {
-            Image(systemName: count > 0 ? "bell.fill" : "bell")
-                .foregroundStyle(.secondary)
-                .frame(width: PanelMetrics.iconWidth, height: 24)
+            BarIcon(symbol: "bell", isSelected: isOpen, isPointedAt: isPointedAt)
                 .overlay(alignment: .topTrailing) {
                     if let text = TabBadge.count(count).text { BadgeLabel(text: text) }
                 }
-                .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .onHover { isPointedAt = $0 }
         .help("Notifications")
         .accessibilityLabel(count > 0 ? "Notifications, \(count) new" : "Notifications")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -107,7 +106,7 @@ private struct NoticeRow: View {
                         Text(notice.title).fontWeight(isNew ? .semibold : .regular).lineLimit(1)
                         Spacer(minLength: 4)
                         // The button to remove it takes this place.
-                        Text(time).font(.caption).foregroundStyle(.secondary).opacity(isHovered ? 0 : 1)
+                        Text(time).font(.meta).foregroundStyle(.secondary).opacity(isHovered ? 0 : 1)
                     }
                     if !notice.body.isEmpty { Text(notice.body).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
                 }

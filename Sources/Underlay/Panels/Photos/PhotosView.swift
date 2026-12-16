@@ -112,7 +112,7 @@ private struct AlbumList: View {
     @ViewBuilder private func section(_ title: String, _ albums: [PhotoAlbum]) -> some View {
         if !albums.isEmpty {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.meta.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.top, 12)
                 .padding(.horizontal, 8)

@@ -123,10 +123,10 @@ struct WeekView: View {
                 let isToday = geometry.calendar.isDateInToday(day)
                 VStack(spacing: 0) {
                     Text(day.formatted(geometry.dateStyle.weekday(.abbreviated)))
-                        .font(.caption.weight(.bold))
+                        .font(.meta.weight(.bold))
                         .foregroundStyle(isToday ? AnyShapeStyle(Color.today) : AnyShapeStyle(.secondary))
                     Text(day.formatted(geometry.dateStyle.day()))
-                        .font(.system(size: 19, weight: isToday ? .bold : .semibold, design: .rounded))
+                        .font(.numeral(19, weight: isToday ? .semibold : .regular))
                         .foregroundStyle(isToday ? Color.today : .primary)
                         .frame(height: 26)
                 }

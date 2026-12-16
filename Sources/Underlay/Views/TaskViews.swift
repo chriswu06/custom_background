@@ -12,8 +12,8 @@ struct TaskChipView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle").font(.caption2)
-            Text(task.displayTitle).font(.caption.weight(.medium)).lineLimit(1).strikethrough(task.isCompleted)
+            Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle").font(.meta)
+            Text(task.displayTitle).font(.meta.weight(.medium)).lineLimit(1).strikethrough(task.isCompleted)
         }
         .padding(.horizontal, 4)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -34,8 +34,8 @@ struct PendingChipView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "exclamationmark.circle").font(.caption2)
-            Text("^[\(count) pending task](inflect: true)").font(.caption.weight(.medium)).lineLimit(1)
+            Image(systemName: "exclamationmark.circle").font(.meta)
+            Text("^[\(count) pending task](inflect: true)").font(.meta.weight(.medium)).lineLimit(1)
         }
         .padding(.horizontal, 4)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -76,7 +76,7 @@ struct TaskDetailView: View {
                 Text(task.displayTitle).strikethrough(task.isCompleted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .font(.title3.weight(.semibold))
+            .font(.sectionTitle)
             if let day = task.day(in: geometry.calendar) {
                 Text(day.formatted(geometry.dateStyle.weekday(.abbreviated).month(.abbreviated).day())).foregroundStyle(.secondary)
             }
@@ -128,7 +128,7 @@ struct PendingTasksView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Pending tasks").font(.title3.weight(.semibold))
+            Text("Pending tasks").font(.sectionTitle)
             let rows = VStack(alignment: .leading, spacing: 8) {
                 ForEach(store.pendingTasks) { row($0) }
             }
@@ -153,7 +153,7 @@ struct PendingTasksView: View {
                     Text(task.displayTitle)
                     if let day = task.day(in: geometry.calendar) {
                         Text(day.formatted(geometry.dateStyle.month(.abbreviated).day().year()))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.meta).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

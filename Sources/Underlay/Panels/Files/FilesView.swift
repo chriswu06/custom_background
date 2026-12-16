@@ -113,10 +113,10 @@ private struct FileRow: View {
                 Image(nsImage: FileIcons.icon(for: item)).resizable().scaledToFit().frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name).lineLimit(1).truncationMode(.middle)
-                    Text(isMissing ? "Not there now · \(folder)" : folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(isMissing ? "Not there now · \(folder)" : folder).font(.meta).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 8)
-                if let date = item.lastUsed, !isPinned { Text(Self.time(date)).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+                if let date = item.lastUsed, !isPinned { Text(Self.time(date)).font(.meta).foregroundStyle(.secondary).monospacedDigit() }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)

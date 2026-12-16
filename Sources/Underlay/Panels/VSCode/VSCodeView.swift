@@ -94,7 +94,7 @@ struct VSCodeView: View {
                 Button("Try Again") { model.start() }.buttonStyle(.borderedProminent)
                 if !failure.output.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Its last messages:").font(.caption).foregroundStyle(.secondary)
+                        Text("Its last messages:").font(.meta).foregroundStyle(.secondary)
                         ViewThatFits(in: .vertical) {
                             outputText(failure)
                             ScrollView { outputText(failure) }.defaultScrollAnchor(.bottom)
@@ -109,7 +109,7 @@ struct VSCodeView: View {
 
     private func outputText(_ failure: VSCodeFailure) -> some View {
         Text(failure.output.joined(separator: "\n"))
-            .font(.caption.monospaced())
+            .font(.meta.monospaced())
             .multilineTextAlignment(.leading)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +120,7 @@ struct VSCodeView: View {
         VStack(spacing: 14) {
             Image(systemName: PanelID.vscode.symbolName).font(.system(size: 34)).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.sectionTitle)
             Text(text).foregroundStyle(.secondary).textSelection(.enabled).frame(maxWidth: 440)
                 .fixedSize(horizontal: false, vertical: true)
             controls()

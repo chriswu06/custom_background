@@ -27,7 +27,7 @@ struct JournalMonthView: View {
             }
             HStack(spacing: 0) {
                 ForEach(month.weekdays.indices, id: \.self) { index in
-                    Text(month.weekdays[index]).font(.caption2).foregroundStyle(.secondary).frame(width: Self.cell.width)
+                    Text(month.weekdays[index]).font(.meta).foregroundStyle(.secondary).frame(width: Self.cell.width)
                 }
             }
             .accessibilityHidden(true)

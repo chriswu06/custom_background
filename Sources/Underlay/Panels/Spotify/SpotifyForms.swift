@@ -40,7 +40,7 @@ struct PlaylistForm: View {
                 Button("Cancel") { model.back() }.buttonStyle(.bordered)
                 Button(isNew ? "Create" : "Save") { model.saveDraft() }.buttonStyle(.borderedProminent).disabled(model.isSaving)
             }
-            if let adding { Text("“\(adding.name)” is added to it.").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if let adding { Text("“\(adding.name)” is added to it.").font(.meta).foregroundStyle(.secondary).lineLimit(1) }
         }
         .textFieldStyle(.roundedBorder)
         .onSubmit { model.saveDraft() }

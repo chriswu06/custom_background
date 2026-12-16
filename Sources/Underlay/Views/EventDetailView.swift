@@ -11,7 +11,7 @@ struct EventDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(event.displayTitle).font(.title3.weight(.semibold))
+            Text(event.displayTitle).font(.sectionTitle)
                 .fixedSize(horizontal: false, vertical: true)
             Text(event.timeLabel(geometry: store.geometry))
                 .foregroundStyle(.secondary)
@@ -51,7 +51,7 @@ struct EventDetailView: View {
 
     private var guests: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("^[\(event.otherGuests.count) guest](inflect: true)").font(.caption).foregroundStyle(.secondary)
+            Text("^[\(event.otherGuests.count) guest](inflect: true)").font(.meta).foregroundStyle(.secondary)
             ForEach(event.otherGuests, id: \.email) { guest in
                 let status = Self.status(of: guest)
                 HStack(spacing: 6) {

@@ -9,9 +9,6 @@ struct NotesView: View {
 
     @FocusState private var isSearching: Bool
 
-    /// Lines of text get hard to read beyond this.
-    private static let columnWidth: CGFloat = 820
-
     private var hasMessages: Bool { store.notice != nil || !store.issues(state.list).isEmpty }
     private var canAdd: Bool { state.list == .coding || store.canAddGeneralNote }
 
@@ -21,9 +18,9 @@ struct NotesView: View {
             // On the desktop it can't be used, but says why some notes are missing.
             if overlay.isInteractive || !store.search.isEmpty {
                 searchField
-                    .frame(maxWidth: Self.columnWidth)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, PanelMetrics.contentInset)
                     .padding(.bottom, 8)
+                    .inColumn(PanelMetrics.listWidth + PanelMetrics.contentInset * 2)
             }
             ForEach(store.issues(state.list)) { issue in
                 NotesMessageBar(symbol: "exclamationmark.triangle.fill", text: issue.message)
@@ -98,11 +95,11 @@ struct NotesView: View {
                         if items.isEmpty, completed.isEmpty, !hasNew, store.isLoaded { emptyText.padding(.top, 56) }
                         if !completed.isEmpty { completedGroup(completed, hasOpen: !items.isEmpty || hasNew) }
                     }
-                    .frame(maxWidth: Self.columnWidth)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, PanelMetrics.contentInset)
                     .padding(.top, hasMessages ? 8 : 0)
                     .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .top)
+                    .frame(maxWidth: PanelMetrics.listWidth + PanelMetrics.contentInset * 2)
+                    .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .topLeading)
                     // A click beside the notes ends typing.
                     .contentShape(.rect)
                     .onTapGesture { state.endTyping() }
@@ -127,7 +124,7 @@ struct NotesView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.meta.weight(.semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .frame(width: 12)
                 Text("Completed").fontWeight(.medium)
@@ -226,7 +223,7 @@ private struct NotesInvitation: View {
             Slips(isCoding: isCoding).frame(width: 150, height: 104).accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text(isCoding ? "Notes on your code" : "Whatever's on your mind")
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .font(.stateTitle)
                 Text(isCoding
                      ? "Pin a thought to a line of code, and find it here. Notes in your project folders show up too, once the folders are added in Settings → Panels."
                      : "An idea, a list, the thing you shouldn't forget. Tick a note off when it's done.")

@@ -27,13 +27,13 @@ struct ChatView: View {
 
     // MARK: Messages
 
-    /// As in Claude's own app: a greeting in a serif, over a large box to write in.
+    /// A greeting over a large box to write in.
     @ViewBuilder private var greeting: some View {
         VStack(spacing: 10) {
             HStack(spacing: 14) {
                 ClaudeSpark().fill(PanelID.claude.tint).frame(width: 32, height: 32).accessibilityHidden(true)
                 Text(chat.isContinued ? "Your last chat goes on" : Self.hello(at: .now))
-                    .font(.system(size: 32, weight: .regular, design: .serif))
+                    .font(.system(size: 28, weight: .regular)).displayTracking(28)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             if chat.isContinued {
@@ -80,7 +80,7 @@ struct ChatView: View {
                 }
             }
             Text("Answers come from your own Claude Code, without its tools: here it can't see your files or the web.")
-                .font(.caption).foregroundStyle(.tertiary)
+                .font(.meta).foregroundStyle(.tertiary)
             if chat.canContinueLast {
                 Button("Continue your last chat", action: continueLast).buttonStyle(.link).font(.callout)
             }

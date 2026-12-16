@@ -12,20 +12,10 @@ struct CallsView: View {
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(title: "Calls", overlay: context.overlay)
-            if let call = CallMonitor.shared.call { CurrentCall(call: call, monitor: .shared) }
             if let problem = model.problem { ErrorBannerView(message: problem, dismiss: model.dismissProblem) }
             if let problem = CallMonitor.shared.mirror.problem { ErrorBannerView(message: problem) { CallMonitor.shared.mirror.forget() } }
-            if let size = CallMonitor.shared.mirror.size {
-                CallPicture(mirror: CallMonitor.shared.mirror)
-                    .aspectRatio(size, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .padding(.horizontal, PanelMetrics.sidePadding)
-                    .padding(.bottom, 10)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel("The picture of the FaceTime call")
-            } else {
-                history
-            }
+            // A call started here has the whole tab, until a few seconds after it ends.
+            if let call = CallMonitor.shared.call { CallStage(call: call, monitor: .shared) } else { history }
         }
         .onChange(of: contacts.names, initial: true) { model.names = contacts.names }
         .onChange(of: search.focusCount) { isSearching = true }
@@ -92,12 +82,12 @@ struct CallsView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
                 if !people.isEmpty {
-                    Text("Call").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
+                    Text("Call").font(.meta).foregroundStyle(.secondary).padding(.horizontal, 8)
                     ForEach(people) { person in
                         CallRow(symbol: "person.circle", title: person.name ?? person.address, details: person.name == nil ? "" : ContactNames.readable(person.address), time: "", isMissed: false,
                                 address: person.address, preferred: nil, call: model.call)
                     }
-                    if !groups.isEmpty { Text("Recent").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8).padding(.top, 8) }
+                    if !groups.isEmpty { Text("Recent").font(.meta).foregroundStyle(.secondary).padding(.horizontal, 8).padding(.top, 8) }
                 }
                 ForEach(groups) { group in
                     let call = group.latest, title = call.title(model.names)
@@ -141,51 +131,6 @@ struct CallsView: View {
         case .outgoing, .cancelled: "phone.arrow.up.right"
         }
     }
-}
-
-/// The call that was started here.
-private struct CurrentCall: View {
-    let call: CallProgress
-    let monitor: CallMonitor
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: call.kind == .faceTimeVideo ? "video.fill" : "phone.fill").foregroundStyle(call.isPlaced ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(call.title).fontWeight(.semibold).lineLimit(1)
-                status.font(.callout).foregroundStyle(.secondary).monospacedDigit()
-            }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 8)
-            if call.isPlaced {
-                if let isMuted = monitor.isMuted {
-                    Button(isMuted ? "Unmute" : "Mute", systemImage: isMuted ? "mic.slash.fill" : "mic.fill", action: monitor.toggleMute)
-                }
-                if call.kind == .faceTimeVideo, !(monitor.showsVideo && monitor.canShowVideo) {
-                    Button("Show Video Here…", systemImage: "video", action: monitor.turnOnVideo).help("Show FaceTime’s picture in this tab. macOS asks for permission first")
-                }
-                Button("Show Window", systemImage: "macwindow", action: monitor.showWindow).help("Show the call in FaceTime or Phone")
-                if monitor.canHangUp { Button("Hang Up", systemImage: "phone.down.fill", action: monitor.hangUp).tint(.red).buttonStyle(.borderedProminent) }
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .glassCard(10)
-        .padding(.horizontal, PanelMetrics.sidePadding)
-        .padding(.vertical, 6)
-    }
-
-    @ViewBuilder private var status: some View {
-        switch call.phase {
-        case .asking: Text("Confirm the call in FaceTime or Phone if it asks")
-        case .calling: Text("Calling…")
-        case .connected(let start):
-            TimelineView(.periodic(from: start, by: 1)) { time in Text("Connected · \(Self.length(time.date.timeIntervalSince(start)))") }
-        case .ended(let seconds): Text(seconds.map { "Ended · \(Self.length($0))" } ?? "No answer")
-        }
-    }
-
-    private static func length(_ seconds: TimeInterval) -> String { Duration.seconds(max(0, seconds)).formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond)) }
 }
 
 private struct CallRow: View {

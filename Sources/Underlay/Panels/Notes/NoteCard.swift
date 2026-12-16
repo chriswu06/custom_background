@@ -100,7 +100,7 @@ struct NoteCard: View {
                     .foregroundStyle(item.note.text.isEmpty ? .secondary : .primary)
                     .lineLimit(Self.maxLines)
                     .multilineTextAlignment(.leading)
-                if !details.isEmpty { Text(verbatim: details).font(.caption).foregroundStyle(.secondary) }
+                if !details.isEmpty { Text(verbatim: details).font(.meta).foregroundStyle(.secondary) }
             }
             .opacity(isCompleted ? 0.6 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,7 +116,7 @@ struct NoteCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(verbatim: item.project ?? "")
-                    .font(.caption.weight(.medium))
+                    .font(.meta.weight(.medium))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(.quaternary, in: .capsule)

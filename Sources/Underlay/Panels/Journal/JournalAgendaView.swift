@@ -54,7 +54,7 @@ struct JournalAgendaView: View {
     private var title: some View {
         let start = day.start(in: geometry.calendar)
         return VStack(alignment: .leading, spacing: 1) {
-            Text(start.formatted(geometry.dateStyle.weekday(.wide))).font(.system(size: 24, weight: .semibold, design: .serif))
+            Text(start.formatted(geometry.dateStyle.weekday(.wide))).font(.panelTitle)
             Text(start.formatted(geometry.dateStyle.month(.wide).day().year()) + (isToday ? " · Today" : ""))
                 .font(.callout).foregroundStyle(.secondary)
         }
@@ -110,7 +110,7 @@ struct JournalAgendaView: View {
             RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: store.colorHex(for: event))).frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.displayTitle).lineLimit(2).multilineTextAlignment(.leading)
-                Text(time).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(time).font(.meta).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .opacity(event.myResponse == .declined ? 0.45 : 1)

@@ -39,8 +39,8 @@ struct ScreenTimeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(ScreenTimeModel.text(model.total)).font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Text("today").font(.title3).foregroundStyle(.secondary)
+                    Text(ScreenTimeModel.text(model.total)).font(.numeral(40)).displayTracking(40)
+                    Text("today").font(.sectionTitle.weight(.regular)).foregroundStyle(.secondary)
                     Spacer()
                     if model.yesterday >= 60 { Text("Yesterday \(ScreenTimeModel.text(model.yesterday))").foregroundStyle(.secondary).monospacedDigit() }
                 }
@@ -48,10 +48,10 @@ struct ScreenTimeView: View {
                 let apps = model.apps, longest = apps.first?.seconds ?? 1
                 ForEach(apps) { use in row(use, part: use.seconds / longest) }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .frame(maxWidth: 820)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, PanelMetrics.contentInset)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+            .inColumn(PanelMetrics.listWidth + PanelMetrics.contentInset * 2)
         }
     }
 
@@ -60,12 +60,12 @@ struct ScreenTimeView: View {
             Image(nsImage: UsedAppIcons.icon(for: use.app.id)).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text(use.app.name).lineLimit(1)
+                    Text(use.app.name).font(.rowTitle).lineLimit(1)
                     Spacer(minLength: 8)
                     Text(ScreenTimeModel.text(use.seconds)).foregroundStyle(.secondary).monospacedDigit()
                 }
                 GeometryReader { area in
-                    Capsule().fill(Color.accentColor.opacity(0.8)).frame(width: max(5, area.size.width * part))
+                    Capsule().fill(PanelID.screenTime.tint.opacity(0.85)).frame(width: max(5, area.size.width * part))
                 }
                 .frame(height: 5)
                 .accessibilityHidden(true)

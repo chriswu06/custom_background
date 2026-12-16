@@ -48,6 +48,9 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         [.gmail, .slack, .drive, .maps, .browser, .github, .weather, .news, .spotify, .claude].contains(self)
     }
 
+    /// False for Mold, which has a button of its own beside the bell and Settings instead of an icon in the row of tabs. ← and → pass it by.
+    public var isInTabRow: Bool { self != .mold }
+
     /// An SF Symbol.
     public var symbolName: String {
         switch self {
@@ -55,7 +58,7 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .journal: "book.closed"
         case .apps: "square.grid.3x3"
         case .notes: "note.text"
-        case .calculator: "function"
+        case .calculator: "plus.forwardslash.minus"
         case .terminal: "terminal"
         case .messages: "message"
         case .calls: "phone"
@@ -74,11 +77,11 @@ public enum PanelID: String, CaseIterable, Codable, Identifiable, Sendable {
         case .photos: "photo.on.rectangle"
         case .clipboard: "doc.on.clipboard"
         case .vscode: "chevron.left.forwardslash.chevron.right"
-        case .claude: "sparkles"
+        case .claude: "asterisk"
         case .spotify: "music.note"
         case .clock: "clock"
         case .controls: "switch.2"
-        case .mold: "hands.and.sparkles"
+        case .mold: "cube"
         }
     }
 }
@@ -111,20 +114,25 @@ public struct PanelList: Equatable, Sendable {
         return chosen + PanelID.allCases.filter { !chosen.contains($0) }
     }()
 
-    /// The panel `offset` places after `current`, wrapping around.
+    /// The panels with an icon in the row of tabs, in order. Never empty: the calendar is one.
+    public var tabs: [PanelID] { ids.filter(\.isInTabRow) }
+
+    /// The tab `offset` places after `current`, wrapping around. From a panel outside the row, such as Mold, the count starts at the calendar.
     public func id(_ offset: Int, from current: PanelID) -> PanelID {
-        let index = ids.firstIndex(of: resolve(current)) ?? 0
-        let count = ids.count
-        return ids[((index + offset) % count + count) % count]
+        let tabs = tabs
+        guard let index = tabs.firstIndex(of: resolve(current)) else { return offset > 0 ? tabs[0] : tabs[tabs.count - 1] }
+        let count = tabs.count
+        return tabs[((index + offset) % count + count) % count]
     }
 
     /// The icons for `slots` places. If that is too few, the last place is for a menu with the others.
     public func row(slots: Int, current: PanelID) -> TabRow {
-        guard ids.count > slots else { return TabRow(shown: ids, more: []) }
-        var shown = Array(ids.prefix(max(slots - 1, 1)))
+        let tabs = tabs
+        guard tabs.count > slots else { return TabRow(shown: tabs, more: []) }
+        var shown = Array(tabs.prefix(max(slots - 1, 1)))
         let current = resolve(current)
-        if !shown.contains(current) { shown[shown.count - 1] = current }
-        return TabRow(shown: shown, more: ids.filter { !shown.contains($0) })
+        if current.isInTabRow, !shown.contains(current) { shown[shown.count - 1] = current }
+        return TabRow(shown: shown, more: tabs.filter { !shown.contains($0) })
     }
 
     /// What Translucent shows after Front was on `last`.

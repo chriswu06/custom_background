@@ -14,7 +14,7 @@ struct SettingsView: View {
             WindowDragHandle()
                 .frame(height: Self.bandHeight)
                 .overlay(alignment: .leading) {
-                    Text(model.page.title).font(.title3.weight(.semibold))
+                    Text(model.page.title).font(.sectionTitle)
                         .padding(.leading, Self.listWidth + 20)
                         .allowsHitTesting(false)
                         .accessibilityAddTraits(.isHeader)

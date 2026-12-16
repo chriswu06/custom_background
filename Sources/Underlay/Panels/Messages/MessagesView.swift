@@ -124,7 +124,7 @@ private struct PinnedConversation: View {
             VStack(spacing: 4) {
                 Circle().fill(Color.accentColor.opacity(0.28)).frame(width: 46, height: 46)
                     .overlay {
-                        if let initials { Text(initials).font(.system(size: 17, weight: .medium, design: .rounded)) } else {
+                        if let initials { Text(initials).font(.system(size: 15, weight: .semibold)) } else {
                             Image(systemName: conversation.isGroup ? "person.2.fill" : "person.fill").font(.system(size: 17))
                         }
                     }
@@ -134,7 +134,7 @@ private struct PinnedConversation: View {
                     .overlay(alignment: .bottomTrailing) {
                         if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.system(size: 9)).padding(3).background(.regularMaterial, in: .circle) }
                     }
-                Text(title).font(.caption).fontWeight(unread > 0 ? .semibold : .regular).lineLimit(1)
+                Text(title).font(.meta).fontWeight(unread > 0 ? .semibold : .regular).lineLimit(1)
             }
             .padding(.vertical, 7)
             .padding(.horizontal, 2)
@@ -173,9 +173,9 @@ private struct ConversationRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
                         Text(title).fontWeight(unread > 0 ? .semibold : .medium).lineLimit(1)
-                        if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Muted") }
+                        if conversation.isMuted { Image(systemName: "bell.slash.fill").font(.meta).foregroundStyle(.secondary).accessibilityLabel("Muted") }
                         Spacer(minLength: 4)
-                        if let last = conversation.last { Text(MessageTimes.short(last.date)).font(.caption).foregroundStyle(.secondary) }
+                        if let last = conversation.last { Text(MessageTimes.short(last.date)).font(.meta).foregroundStyle(.secondary) }
                     }
                     Text(summary).font(.callout).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
                 }

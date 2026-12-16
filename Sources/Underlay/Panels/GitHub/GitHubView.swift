@@ -136,7 +136,7 @@ private struct GitHubRow: View {
                 .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).lineLimit(1).truncationMode(.tail)
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(detail).font(.meta).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 8)
                 if isDraft { tag("Draft", .secondary) }
@@ -146,7 +146,7 @@ private struct GitHubRow: View {
                 case nil: EmptyView()
                 }
                 if symbol != nil { mark }
-                Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow)).font(.meta).foregroundStyle(.secondary).monospacedDigit()
                     .frame(minWidth: 56, alignment: .trailing)
             }
             .padding(.horizontal, 8)
@@ -177,7 +177,7 @@ private struct GitHubRow: View {
     }
 
     private func tag(_ text: String, _ color: Color) -> some View {
-        Text(text).font(.caption).padding(.horizontal, 6).padding(.vertical, 2).foregroundStyle(color).background(color.opacity(0.15), in: .capsule).fixedSize()
+        Text(text).font(.meta).padding(.horizontal, 6).padding(.vertical, 2).foregroundStyle(color).background(color.opacity(0.15), in: .capsule).fixedSize()
     }
 
     private func openOutside() {

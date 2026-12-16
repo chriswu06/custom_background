@@ -15,7 +15,7 @@ struct NotesSettings: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(project.name)
                         Text((project.path as NSString).abbreviatingWithTildeInPath)
-                            .font(.caption).foregroundStyle(.secondary).truncationMode(.middle)
+                            .font(.meta).foregroundStyle(.secondary).truncationMode(.middle)
                     }
                     .lineLimit(1)
                     .help(project.path)

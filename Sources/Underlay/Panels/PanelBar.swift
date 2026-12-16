@@ -11,42 +11,50 @@ enum PanelMetrics {
     static let handleWidth: CGFloat = 32
     /// What a panel's title and controls need at the left of the bar.
     static let headerRoom: CGFloat = 390
-    /// What is at the right of the panel icons: the bell, the gear, the handle and the edge.
-    static let besideIcons = iconWidth * 2 + handleWidth + sidePadding - 4
-    /// Where lists end in a wide window, so that what belongs together stays close.
+    /// What is at the right of the panel icons: the gap after the strip, the bell, the gear, the handle and the edge. Mold, when it is on, adds an icon.
+    static let besideIcons = 6 + iconWidth * 2 + handleWidth + sidePadding - 4
+    /// Where every tab's content starts: the left edge of its title.
+    static let contentInset: CGFloat = sidePadding + 4
+    /// The widest a list gets, so that a row's name and its time stay close in a wide window.
+    static let listWidth: CGFloat = 880
+    /// The widest a block of text gets, so that a line is easy to follow.
+    static let readingWidth: CGFloat = 680
+    /// The widest a tab of cards side by side gets, such as Weather.
+    static let boardWidth: CGFloat = 1120
+    /// Mold's, kept as it was until its own design is done.
     static let columnWidth: CGFloat = 960
 }
 
 extension View {
-    /// In the middle, and no wider than a list should be.
-    func inColumn() -> some View { frame(maxWidth: PanelMetrics.columnWidth).frame(maxWidth: .infinity) }
+    /// Lines up with the title, and is no wider than `width`. The room left at the right of a wide window is the same in every tab.
+    func inColumn(_ width: CGFloat = PanelMetrics.listWidth) -> some View {
+        frame(maxWidth: width, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
-/// The top row of a panel: its title, then its controls at the right, next to the panel bar.
+/// The top row of a panel: its title, then its controls at the right, next to the panel bar. Every tab's title is the same.
 struct PanelHeader<Controls: View>: View {
     let title: String
     let overlay: OverlayState
-    /// Serif for the tabs that are for reading and writing, like the journal and the news.
-    var design: Font.Design = .rounded
     @ViewBuilder let controls: Controls
 
     var body: some View {
         HStack(spacing: 8) {
             // The controls give way first: a cut title like "Termi…" says nothing.
-            Text(title).font(.system(size: design == .serif ? 21 : 20, weight: .bold, design: design)).lineLimit(1).layoutPriority(1)
+            Text(title).font(.panelTitle).displayTracking(20).lineLimit(1).layoutPriority(1)
             Spacer()
             controls.opacity(overlay.isInteractive ? 1 : 0)
         }
         .buttonStyle(.borderless)
-        .padding(.leading, PanelMetrics.sidePadding + 4)
+        .padding(.leading, PanelMetrics.contentInset)
         .padding(.trailing, overlay.barWidth + 8)
         .frame(height: PanelMetrics.headerHeight)
     }
 }
 
 extension PanelHeader where Controls == EmptyView {
-    init(title: String, overlay: OverlayState, design: Font.Design = .rounded) {
-        self.init(title: title, overlay: overlay, design: design) { EmptyView() }
+    init(title: String, overlay: OverlayState) {
+        self.init(title: title, overlay: overlay) { EmptyView() }
     }
 }
 
@@ -65,13 +73,13 @@ struct PanelNoticeRow: View {
                 .help("Dismiss")
                 .accessibilityLabel("Dismiss")
         }
-        .padding(.horizontal, PanelMetrics.sidePadding + 4)
+        .padding(.horizontal, PanelMetrics.contentInset)
         .padding(.vertical, 6)
         .background(.primary.opacity(0.08))
     }
 }
 
-/// The button for the tab wheel, the panel icons, the bell, the gear and the handle that moves the window. The host draws it over every panel, in Front only.
+/// The button for the tab wheel, the panel icons, then Mold, the bell, the gear and the handle that moves the window. The host draws it over every panel, in Front only.
 struct PanelBar: View {
     let overlay: OverlayState
     let notices: NoticeFeed
@@ -82,35 +90,23 @@ struct PanelBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if overlay.panels.count > 1 {
-                Button(action: openWheel) {
-                    Image(systemName: "circle.grid.cross")
-                        .foregroundStyle(.secondary)
-                        .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Tab wheel")
-                .accessibilityLabel("Tab wheel")
+            if overlay.panels.count(where: \.isInTabRow) > 1 {
+                BarButton(symbol: "circle.grid.cross", label: "Tab wheel", action: openWheel)
                 HStack(spacing: 0) {
                     ForEach(overlay.row.shown) { PanelTab(id: $0, isSelected: $0 == overlay.panel, badge: badge($0), favorites: favorites, select: select) }
                     if !overlay.row.more.isEmpty { MoreTabs(ids: overlay.row.more, badge: badge, select: select) }
                 }
-                .background(TabGlass())
+                .background(TabStrip())
+                .padding(.trailing, 6)
+            }
+            if overlay.panels.contains(.mold) {
+                BarButton(symbol: PanelID.mold.symbolName, label: PanelID.mold.title, isSelected: overlay.panel == .mold) { select(.mold) }
             }
             NoticeBell(feed: notices, overlay: overlay)
-            Button(action: openSettings) {
-                Image(systemName: "gearshape")
-                    .foregroundStyle(.secondary)
-                    .frame(width: PanelMetrics.iconWidth, height: 24)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .help("Settings")
-            .accessibilityLabel("Settings")
+            BarButton(symbol: "gearshape", label: "Settings", action: openSettings)
             WindowDragHandle()
-                .frame(width: PanelMetrics.handleWidth, height: 24)
-                .overlay(Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).allowsHitTesting(false))
+                .frame(width: PanelMetrics.handleWidth, height: PanelMetrics.tabHeight)
+                .overlay(BarIcon(symbol: "line.3.horizontal").allowsHitTesting(false))
                 .help("Drag to move")
         }
         .padding(.trailing, PanelMetrics.sidePadding - 4)
@@ -119,6 +115,51 @@ struct PanelBar: View {
 
     /// None in a work round of the focus timer.
     private func badge(_ id: PanelID) -> TabBadge { notices.center.isQuiet ? .none : overlay.badges[id] ?? .none }
+}
+
+/// An icon of the bar: every one is the same size and gray, and the tab on screen is the text color on a gray chip, so that the row is one
+/// control and no tab is louder than another.
+struct BarIcon: View {
+    let symbol: String
+    var isSelected = false
+    var isPointedAt = false
+    var height: CGFloat = PanelMetrics.tabHeight
+
+    var body: some View {
+        // The slide-out panel's icons are a little narrower than Front's.
+        let width = height == PanelMetrics.tabHeight ? PanelMetrics.iconWidth : SlideOut.iconWidth
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+            .foregroundStyle(isSelected || isPointedAt ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .frame(width: width, height: height)
+            .background {
+                if isSelected || isPointedAt {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(.primary.opacity(isSelected ? 0.12 : 0.06))
+                        .padding(2)
+                }
+            }
+            .contentShape(.rect)
+    }
+}
+
+/// A tool of the bar that isn't a tab: the tab wheel, Mold, Settings.
+struct BarButton: View {
+    let symbol: String
+    let label: String
+    var isSelected = false
+    var height: CGFloat = PanelMetrics.tabHeight
+    let action: () -> Void
+    @State private var isPointedAt = false
+
+    var body: some View {
+        Button(action: action) { BarIcon(symbol: symbol, isSelected: isSelected, isPointedAt: isPointedAt, height: height) }
+            .buttonStyle(.plain)
+            .onHover { isPointedAt = $0 }
+            .help(label)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
 }
 
 /// The tabs that have no room in the row.
@@ -135,7 +176,7 @@ private struct MoreTabs: View {
                 Button { select(id) } label: { Label(text.map { $0.isEmpty ? "\(id.title) •" : "\(id.title) (\($0))" } ?? id.title, systemImage: id.symbolName) }
             }
         } label: {
-            Image(systemName: "ellipsis")
+            BarIcon(symbol: "ellipsis")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -156,22 +197,8 @@ private struct PanelTab: View {
 
     var body: some View {
         Button { select(id) } label: {
-            // The chosen tab as the system draws one: filled, in its own color, on a flat chip of that color.
-            Image(systemName: id.symbolName)
-                .symbolVariant(isSelected ? .fill : .none)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(isSelected ? AnyShapeStyle(id.tint) : AnyShapeStyle(.primary.opacity(isPointedAt ? 0.9 : 0.62)))
-                .frame(width: PanelMetrics.iconWidth, height: PanelMetrics.tabHeight)
-                .background {
-                    let chip = RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    if isSelected {
-                        chip.fill(id.tint.opacity(0.17)).padding(1.5)
-                    } else if isPointedAt {
-                        chip.fill(.primary.opacity(0.07)).padding(1.5)
-                    }
-                }
+            BarIcon(symbol: id.symbolName, isSelected: isSelected, isPointedAt: isPointedAt)
                 .overlay(alignment: .topTrailing) { if let text = badge.text { BadgeLabel(text: text).allowsHitTesting(false) } }
-                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isPointedAt = $0 }
@@ -212,7 +239,7 @@ struct WindowDragHandle: NSViewRepresentable {
 }
 
 /// The bar of tabs: a flat strip, a shade off the header, so that the row reads as one control.
-private struct TabGlass: View {
+private struct TabStrip: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {

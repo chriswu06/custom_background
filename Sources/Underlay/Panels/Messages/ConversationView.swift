@@ -71,7 +71,7 @@ struct ConversationView: View {
                         let previous = index > 0 ? messages[index - 1] : nil
                         if isApart(message, previous) {
                             Text("\(MessageTimes.day(message.date)) \(MessageTimes.clock(message.date))")
-                                .font(.caption).foregroundStyle(.secondary).padding(.top, 12).padding(.bottom, 4)
+                                .font(.meta).foregroundStyle(.secondary).padding(.top, 12).padding(.bottom, 4)
                         }
                         MessageRow(model: model, message: message, names: model.names,
                                    sender: conversation.isGroup && message.sender != nil && (previous?.sender != message.sender || previous?.content.isEvent == true || isApart(message, previous)),
@@ -175,12 +175,12 @@ private struct MessageRow: View {
 
     var body: some View {
         if message.content.isEvent {
-            Text(event).font(.caption).foregroundStyle(.secondary).padding(.vertical, 4)
+            Text(event).font(.meta).foregroundStyle(.secondary).padding(.vertical, 4)
         } else {
             VStack(alignment: isMine ? .trailing : .leading, spacing: 2) {
-                if sender { Text(MessageTimes.firstName(message.sender, names)).font(.caption).foregroundStyle(.secondary).padding(.leading, 10).padding(.top, 4) }
+                if sender { Text(MessageTimes.firstName(message.sender, names)).font(.meta).foregroundStyle(.secondary).padding(.leading, 10).padding(.top, 4) }
                 if let reply = message.reply {
-                    Text("\(MessageTimes.firstName(reply.sender, names)): \(reply.text)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(MessageTimes.firstName(reply.sender, names)): \(reply.text)").font(.meta).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.horizontal, 8).overlay(alignment: .leading) { Capsule().fill(.tertiary).frame(width: 2) }.padding(.horizontal, 6)
                 }
                 ForEach(message.attachments) { AttachmentView(attachment: $0, isMine: isMine, openMessages: openMessages, context: context) }
@@ -198,7 +198,7 @@ private struct MessageRow: View {
                     .contextMenu { menu }
                 }
                 if !message.reactions.isEmpty { reactions }
-                if !note.isEmpty { Text(note).font(.caption2).foregroundStyle(message.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).padding(.horizontal, 10) }
+                if !note.isEmpty { Text(note).font(.meta).foregroundStyle(message.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).padding(.horizontal, 10) }
             }
             .padding(isMine ? .leading : .trailing, 34)
             .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)
@@ -296,7 +296,7 @@ private struct MessageRow: View {
                 .modifier(Bubble(isMine: true))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.accentColor))
             HStack(spacing: 8) {
-                if isSending { ProgressView().controlSize(.mini) } else { Text("Messages comes to the front for a moment.").font(.caption2).foregroundStyle(.secondary) }
+                if isSending { ProgressView().controlSize(.mini) } else { Text("Messages comes to the front for a moment.").font(.meta).foregroundStyle(.secondary) }
                 Button("Cancel") { model.edit(nil) }
                 Button("Save", action: model.saveEdit).buttonStyle(.borderedProminent)
             }
@@ -356,7 +356,7 @@ private struct MessageRow: View {
     private var reactions: some View {
         HStack(spacing: 3) {
             ForEach(Array(message.reactions.enumerated()), id: \.offset) { _, reaction in
-                Text(Self.symbol(reaction.kind)).font(.caption)
+                Text(Self.symbol(reaction.kind)).font(.meta)
                     .padding(.horizontal, 5).padding(.vertical, 2)
                     .background(reaction.sender == nil ? AnyShapeStyle(Color.accentColor.opacity(0.3)) : AnyShapeStyle(.quaternary), in: .capsule)
                     .help(MessageTimes.firstName(reaction.sender, names))
@@ -404,9 +404,9 @@ private struct OutgoingRow: View {
                     Text("Maybe not sent. Look in Messages before you send it again.").foregroundStyle(.orange)
                     Button("OK") { dismiss(outgoing.id) }.controlSize(.mini)
                 }
-                .font(.caption2)
+                .font(.meta)
             } else {
-                Text("Sending…").font(.caption2).foregroundStyle(.secondary).padding(.horizontal, 10)
+                Text("Sending…").font(.meta).foregroundStyle(.secondary).padding(.horizontal, 10)
             }
         }
         .padding(.leading, 60)
@@ -436,7 +436,7 @@ private struct AttachmentView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(attachment.name).lineLimit(1).truncationMode(.middle)
                         Text(attachment.isHere ? Int64(attachment.size).formatted(.byteCount(style: .file)) : "Not on this Mac. Open it in Messages")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.meta).foregroundStyle(.secondary)
                     }
                 }
                 .modifier(Bubble(isMine: isMine))

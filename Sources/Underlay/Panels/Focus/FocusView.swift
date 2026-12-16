@@ -58,19 +58,17 @@ struct FocusView: View {
     private func ring(left: TimeInterval, side: CGFloat) -> some View {
         let width = side * 0.06, done = progress(left)
         return ZStack {
-            Circle().fill(RadialGradient(colors: [color.opacity(timer.isRunning ? 0.22 : 0.08), .clear], center: .center, startRadius: side * 0.1, endRadius: side * 0.62))
-                .padding(-side * 0.12)
             Circle().stroke(.primary.opacity(0.09), lineWidth: width)
             // What is left, so that the ring empties.
             Circle().trim(from: done, to: 1)
-                .stroke(color.gradient, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .opacity(timer.isRunning || timer.run == .waiting ? 1 : 0.45)
             VStack(spacing: side * 0.015) {
                 phaseLabel(size: max(side * 0.052, 12))
-                Text(Self.time(left)).font(.system(size: side * 0.25, weight: .medium, design: .rounded)).monospacedDigit()
+                Text(Self.time(left)).font(.numeral(side * 0.25)).displayTracking(side * 0.25)
                     .contentTransition(.numericText(countsDown: true))
-                Text(detail).font(.system(size: max(side * 0.05, 11))).foregroundStyle(.secondary)
+                Text(detail).font(.system(size: max(side * 0.05, 11))).monospacedDigit().foregroundStyle(.secondary)
             }
         }
         .padding(width / 2)
@@ -147,8 +145,7 @@ struct FocusView: View {
                 Image(systemName: main.symbol).font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 68, height: 68)
-                    .background(color.gradient, in: .circle)
-                    .shadow(color: color.opacity(0.35), radius: 10, y: 4)
+                    .background(color, in: .circle)
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
@@ -162,7 +159,7 @@ struct FocusView: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 44, height: 44).background(.primary.opacity(0.08), in: .circle)
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.meta).foregroundStyle(.secondary)
             }
             .contentShape(.rect)
         }

@@ -84,7 +84,7 @@ struct EventEditorView: View {
                     Text(draft.isRecurringInstance ? "Part of a series (change the repeat in Google Calendar)"
                                                    : "Custom repeat (edit in Google Calendar)")
                     if let rules = original?.recurrence {
-                        Text(rules.joined(separator: "\n")).font(.caption).textSelection(.enabled)
+                        Text(rules.joined(separator: "\n")).font(.meta).textSelection(.enabled)
                     }
                 }
                 .foregroundStyle(.secondary)

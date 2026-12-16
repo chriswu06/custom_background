@@ -66,12 +66,12 @@ struct EventBlockView: View {
     @ViewBuilder private var content: some View {
         switch style {
         case .allDay:
-            Text(event.displayTitle).font(.caption.weight(.medium)).lineLimit(1)
+            Text(event.displayTitle).font(.meta.weight(.medium)).lineLimit(1)
         case .timed where !isTwoLine:
             HStack(spacing: 4) {
-                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(event.displayTitle).font(.meta.weight(.semibold)).lineLimit(1)
                     .layoutPriority(isGhost ? 0 : 1)
-                Text(isGhost ? timeRange : startTime).font(.caption2).opacity(0.85).lineLimit(1)
+                Text(isGhost ? timeRange : startTime).font(.meta).opacity(0.85).lineLimit(1)
                     .layoutPriority(isGhost ? 1 : 0)
                 if let note {
                     ViewThatFits(in: .horizontal) {
@@ -82,8 +82,8 @@ struct EventBlockView: View {
             }
         case .timed:
             VStack(alignment: .leading, spacing: 0) {
-                Text(event.displayTitle).font(.caption.weight(.semibold)).lineLimit(note != nil && !hasRoom ? 1 : 2)
-                Text(timeRange).font(.caption2).opacity(0.85).lineLimit(1)
+                Text(event.displayTitle).font(.meta.weight(.semibold)).lineLimit(note != nil && !hasRoom ? 1 : 2)
+                Text(timeRange).font(.meta).opacity(0.85).lineLimit(1)
                 if let note {
                     let time = note.time(in: store.geometry)
                     // In a narrow column the time to leave is what has to stay.
@@ -101,7 +101,7 @@ struct EventBlockView: View {
 
     private func noteLabel(_ note: LeaveByModel.Note, _ text: String) -> some View {
         Text("\(Image(systemName: leaveBy?.mode.symbolName ?? "car.fill")) \(text)")
-            .font(.caption2.weight(note.isDue ? .bold : .medium)).lineLimit(1)
+            .font(.meta.weight(note.isDue ? .bold : .medium)).lineLimit(1)
             .contentShape(.rect)
             .onTapGesture { if let route = leaveBy?.route(to: event) { leaveBy?.openRoute(route) } }
             .help("Show the route")

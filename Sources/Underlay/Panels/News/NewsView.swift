@@ -11,7 +11,7 @@ struct NewsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "News", overlay: overlay, design: .serif) {
+            PanelHeader(title: "News", overlay: overlay) {
                 if !overlay.isFocusing, !model.isEmpty, !isReading {
                     Button { Task { await model.refresh(always: true) } } label: { Image(systemName: "arrow.clockwise") }
                         .disabled(model.isLoading)
@@ -50,7 +50,7 @@ struct NewsView: View {
                 chip("All", isOn: !model.groups.contains { $0.id == state.group }) { state.group = nil }
                 ForEach(model.groups) { group in chip(group.title, isOn: state.group == group.id) { state.group = group.id } }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, PanelMetrics.contentInset)
             .padding(.vertical, 8)
         }
         .scrollIndicators(.never)
@@ -71,9 +71,9 @@ struct NewsView: View {
         list {
             ForEach(model.groups) { group in
                 VStack(alignment: .leading, spacing: 0) {
-                    // A section of a paper: its name in the serif, over a rule in the tab's red.
+                    // A section of a paper: its name over a rule in the tab's red.
                     HStack(alignment: .firstTextBaseline) {
-                        Text(group.title).font(.system(size: 22, weight: .bold, design: .serif)).accessibilityAddTraits(.isHeader)
+                        Text(group.title).font(.sectionTitle).accessibilityAddTraits(.isHeader)
                         Spacer()
                         Button("More") { state.group = group.id }.buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
                             .accessibilityLabel("More from \(group.title)")
@@ -93,17 +93,17 @@ struct NewsView: View {
     private func list(@ViewBuilder _ content: () -> some View) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22, content: content)
-                .padding(.horizontal, 14)
+                // Rows draw their hover 10 points out, so that their text lines up with the title.
+                .padding(.horizontal, PanelMetrics.contentInset - 10)
                 .padding(.vertical, 12)
-                .frame(maxWidth: 820, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .inColumn(PanelMetrics.readingWidth + PanelMetrics.contentInset * 2)
         }
     }
 
     @ViewBuilder private func stories(_ stories: [NewsModel.Story], of group: NewsModel.Group) -> some View {
         ForEach(stories) { HeadlineRow(story: $0, showsSource: group.isMixed, context: context, read: state.reader.open) }
         if let problem = group.problem {
-            Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, 4)
+            Label(problem, systemImage: "exclamationmark.triangle").font(.meta).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, 4)
         } else if stories.isEmpty {
             Text(model.isLoading ? "Loading…" : "No headlines.").font(.callout).foregroundStyle(.tertiary).padding(.horizontal, 10).padding(.top, 4)
         }
@@ -123,12 +123,12 @@ private struct HeadlineRow: View {
         Button { read(url) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(story.headline.title).font(.system(size: 17, weight: .medium, design: .serif)).lineLimit(2).multilineTextAlignment(.leading)
-                    if showsSource { Text(story.source).font(.caption).foregroundStyle(.secondary) }
+                    Text(story.headline.title).font(.reading(16, weight: .medium)).lineLimit(2).multilineTextAlignment(.leading)
+                    if showsSource { Text(story.source).font(.meta).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
                 if let date = story.headline.date {
-                    Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow)).font(.caption).foregroundStyle(.secondary).monospacedDigit().fixedSize()
+                    Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow)).font(.meta).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                 }
             }
             .padding(.horizontal, 10)
@@ -205,7 +205,7 @@ private struct NewsSources: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("What do you want to read about?").font(.system(size: 26, weight: .bold, design: .serif))
+                    Text("What do you want to read about?").font(.stateTitle)
                     Text("Up to twelve topics and sources. Nothing is loaded before that. Then their headlines are here, looked up every four hours while you have the tab open.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -290,7 +290,7 @@ private struct NewsCanWait: View {
         VStack(spacing: 16) {
             Folded().frame(width: 120, height: 84).accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text("The headlines can wait").font(.system(size: 26, weight: .bold, design: .serif))
+                Text("The headlines can wait").font(.stateTitle)
                 Text("You're in a work round. They're back in the break.").foregroundStyle(.secondary)
             }
         }

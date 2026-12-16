@@ -85,7 +85,7 @@ struct BrowserPageContent: View {
     private func message(_ title: String, _ text: String, @ViewBuilder controls: () -> some View) -> some View {
         VStack(spacing: 14) {
             Image(systemName: "globe").font(.system(size: 34)).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.sectionTitle)
             Text(text).foregroundStyle(.secondary).textSelection(.enabled).frame(maxWidth: 440).fixedSize(horizontal: false, vertical: true)
             controls()
         }
