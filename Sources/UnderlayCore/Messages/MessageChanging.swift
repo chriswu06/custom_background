@@ -13,12 +13,18 @@ public enum MessageChangeError: Error, Equatable, Sendable {
     case failed
     /// It was done, but doesn't show up.
     case unconfirmed
+    /// Messages has a text of its own waiting in the field to write in, which an answer would mix with.
+    case busy
+    /// The answer went out, but as a text of its own instead of a reply to the one chosen.
+    case notThreaded
 }
 
-/// Reacts to texts and edits them, and hides the alerts of conversations.
+/// Reacts to texts, answers and edits them, and hides the alerts of conversations.
 public protocol MessageChanging: Sendable {
-    /// The same reaction again takes it back.
+    /// The same reaction again takes it back. Any emoji can be one.
     func react(_ kind: MessageReaction.Kind, to place: MessagePlace) async throws(MessageChangeError)
+    /// Sends `text` as a reply to the text at `place`, in its thread. `.unconfirmed` if it may have gone out; any other error means it certainly didn't.
+    func reply(_ text: String, to place: MessagePlace) async throws(MessageChangeError)
     func edit(_ place: MessagePlace, to text: String) async throws(MessageChangeError)
     /// In the conversation of the text at `place`, which proves that Messages shows that one.
     func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError)

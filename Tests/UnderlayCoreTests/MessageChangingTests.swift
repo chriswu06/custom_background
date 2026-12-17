@@ -8,6 +8,7 @@ private let sam = "+15550100001"
 private actor FakeChanger: MessageChanging {
     private(set) var reactions: [(kind: MessageReaction.Kind, id: String)] = []
     private(set) var edits: [(id: String, text: String)] = []
+    private(set) var replies: [(id: String, text: String)] = []
     private(set) var alerts: [(hidden: Bool, id: String)] = []
     private var error: MessageChangeError?
     private var onChange: (@Sendable () -> Void)?
@@ -25,6 +26,12 @@ private actor FakeChanger: MessageChanging {
 
     func edit(_ place: MessagePlace, to text: String) async throws(MessageChangeError) {
         edits.append((place.id, text))
+        if let error { throw error }
+        onChange?()
+    }
+
+    func reply(_ text: String, to place: MessagePlace) async throws(MessageChangeError) {
+        replies.append((place.id, text))
         if let error { throw error }
         onChange?()
     }
@@ -113,6 +120,86 @@ private actor FakeChanger: MessageChanging {
         model.editedText = "  "
         await model.sendEdit()
         #expect(await changer.edits.isEmpty)
+    }
+
+    @Test func reactsWithAnyEmoji() async {
+        await changer.prepare { [lab] in lab.react(1, to: 1, 2006, emoji: "🫠") }
+        await model.change(to: .emoji("🫠"), "M1")
+        #expect(message("M1").myReaction == .emoji("🫠") && model.changeProblem == nil)
+        #expect(await changer.reactions.map(\.kind) == [.emoji("🫠")])
+        // The same one again takes it back.
+        await changer.prepare { [lab] in lab.react(1, to: 1, 3006, emoji: "🫠") }
+        await model.change(to: .emoji("🫠"), "M1")
+        #expect(message("M1").myReaction == nil && model.changeProblem == nil)
+    }
+
+    // MARK: Replies
+
+    @Test func replies() async {
+        model.reply(to: "M1")
+        #expect(model.replyingTo == "M1" && model.replyTarget?.text == "hello")
+        model.draft = " sure, see you "
+        #expect(model.canSend)
+        await changer.prepare { [lab] in lab.message(1, "sure, see you", ["thread_originator_guid": "M1"]) }
+        await model.sendDraft()
+        #expect(await changer.replies.map { "\($0.id) \($0.text)" } == ["M1 sure, see you"])
+        #expect(model.replyingTo == nil && model.draft.isEmpty && model.openOutgoing.isEmpty && model.changeProblem == nil && model.changing == nil)
+        let sent = model.messages!.first { $0.text == "sure, see you" }
+        #expect(sent?.reply?.id == "M1" && sent?.reply?.text == "hello")
+    }
+
+    @Test func aReplyThatWasNotSentIsWrittenAgain() async {
+        model.reply(to: "M1")
+        model.draft = "sure"
+        await changer.prepare(.busy)
+        await model.sendDraft()
+        #expect(model.changeProblem == .busy && model.replyingTo == "M1" && model.draft == "sure" && model.openOutgoing.isEmpty && model.changing == nil)
+    }
+
+    @Test func aReplyThatMayHaveGoneIsNotWrittenAgain() async {
+        model.reply(to: "M1")
+        model.draft = "sure"
+        await changer.prepare(.unconfirmed)
+        await model.sendDraft()
+        #expect(model.draft.isEmpty && model.replyingTo == nil)
+        #expect(model.openOutgoing.map(\.isUnconfirmed) == [true] && model.openOutgoing.first?.reply?.id == "M1")
+    }
+
+    @Test func saysWhenMessagesSentItOutsideTheThread() async {
+        model.reply(to: "M1")
+        model.draft = "sure"
+        await changer.prepare { [lab] in lab.message(1, "sure") }
+        await model.sendDraft()
+        #expect(model.changeProblem == .notThreaded && model.openOutgoing.isEmpty)
+    }
+
+    @Test func aReplyIsOnlyText() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "underlay-reply-\(UUID().uuidString).txt")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        model.attach([file])
+        model.reply(to: "M1")
+        // A file alone is no reply.
+        #expect(!model.canSend)
+        model.draft = "this one"
+        await changer.prepare { [lab] in lab.message(1, "this one", ["thread_originator_guid": "M1"]) }
+        await model.sendDraft()
+        #expect(model.draftFiles == [file] && model.changeProblem == nil)
+    }
+
+    @Test func whatCanBeRepliedTo() async {
+        lab.message(1, "by SMS", ["service": "SMS"])
+        await model.look()
+        let sms = model.messages!.first { $0.text == "by SMS" }!.id
+        model.reply(to: sms)
+        #expect(model.replyingTo == nil)
+        model.reply(to: "M2")
+        model.edit("M2")
+        // Editing ends it, and so does another conversation.
+        #expect(model.replyingTo == nil)
+        model.reply(to: "M1")
+        model.open(nil)
+        #expect(model.replyingTo == nil)
     }
 
     @Test func whatCanBeChanged() async {

@@ -26,6 +26,7 @@ struct ConversationView: View {
                 if let problem = model.fileProblem { ErrorBannerView(message: problem, dismiss: model.dismissProblem) }
                 if let messages = model.messages { texts(messages, conversation) } else { Spacer() }
                 if !model.draftFiles.isEmpty { files }
+                if let target = model.replyTarget { replyBar(target) }
                 composer(conversation)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,7 +76,7 @@ struct ConversationView: View {
                         }
                         MessageRow(model: model, message: message, names: model.names,
                                    sender: conversation.isGroup && message.sender != nil && (previous?.sender != message.sender || previous?.content.isEvent == true || isApart(message, previous)),
-                                   showsState: message.id == lastMine, openMessages: openMessages, context: context)
+                                   showsState: message.id == lastMine, openMessages: openMessages, context: context, reply: reply)
                     }
                     ForEach(model.openOutgoing) { OutgoingRow(outgoing: $0, dismiss: model.dismiss) }
                 }
@@ -102,7 +103,15 @@ struct ConversationView: View {
 
     // MARK: Writing
 
+    /// The answer is written in the usual field.
+    private func reply(_ id: ChatMessage.ID) {
+        model.reply(to: id)
+        if let field = input.view { field.window?.makeFirstResponder(field) }
+    }
+
     private func attach(_ files: [URL]) {
+        // A reply is only text.
+        guard model.replyingTo == nil else { return }
         model.attach(files)
         // The text to go with it.
         if let field = input.view { field.window?.makeFirstResponder(field) }
@@ -130,15 +139,42 @@ struct ConversationView: View {
         .padding(.top, 6)
     }
 
+    /// What the text being written answers, above the field.
+    private func replyBar(_ target: ChatMessage) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrowshape.turn.up.left").foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(target.sender == nil ? "Reply to your text" : "Reply to \(MessageTimes.firstName(target.sender, model.names))").font(.meta).foregroundStyle(.secondary)
+                Text(target.summary).font(.callout).lineLimit(1).truncationMode(.tail)
+            }
+            Spacer(minLength: 0)
+            if !model.draftFiles.isEmpty { Text("Files go with your next text").font(.meta).foregroundStyle(.secondary) }
+            Button { model.reply(to: nil) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                .buttonStyle(.plain)
+                .help("Write a text of its own instead")
+                .accessibilityLabel("Don’t reply")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .overlay(alignment: .leading) { Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 6) }
+        .glassCard(10)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
+    }
+
     private func composer(_ conversation: Conversation) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        let isReplying = model.replyingTo != nil
+        return HStack(alignment: .bottom, spacing: 8) {
             Button { FilePanels.chooseFiles(for: input.view?.window, several: true, folders: false) { if let files = $0 { attach(files) } } } label: {
                 Image(systemName: "paperclip").font(.system(size: 16)).frame(width: 26, height: 30).contentShape(.rect)
             }
             .buttonStyle(.borderless)
-            .help("Attach pictures or files. You can also drop them here or paste them")
+            .disabled(isReplying)
+            .help(isReplying ? "A reply is only text" : "Attach pictures or files. You can also drop them here or paste them")
             .accessibilityLabel("Attach pictures or files")
-            ChatInput(text: $model.draft, placeholder: "Message \(model.title(conversation))", submit: model.send, attach: attach) { input.view = $0 }
+            ChatInput(text: $model.draft, placeholder: isReplying ? "Reply" : "Message \(model.title(conversation))",
+                      submit: model.send, attach: attach) { input.view = $0 }
                 .id(conversation.id)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
@@ -147,8 +183,8 @@ struct ConversationView: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(model.canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                 .disabled(!model.canSend)
-                .help("Send")
-                .accessibilityLabel("Send")
+                .help(isReplying ? "Send the reply. Messages comes to the front for a moment." : "Send")
+                .accessibilityLabel(isReplying ? "Send Reply" : "Send")
                 .padding(.bottom, 3)
         }
         .padding(.horizontal, 16)
@@ -166,9 +202,13 @@ private struct MessageRow: View {
     let showsState: Bool
     let openMessages: () -> Void
     let context: PanelContext
+    let reply: (ChatMessage.ID) -> Void
 
     @State private var isHovered = false
     @State private var choosesReaction = false
+    /// Every emoji, instead of the row of reactions.
+    @State private var showsAllEmoji = false
+    @AppStorage(RecentEmoji.key) private var recentList = ""
     @FocusState private var isWriting: Bool
 
     private var isMine: Bool { message.sender == nil }
@@ -222,9 +262,10 @@ private struct MessageRow: View {
                     .foregroundStyle(.secondary)
                     .opacity(isHovered || choosesReaction ? 1 : 0.45)
                     .disabled(model.changing != nil)
-                    .help(model.canEdit(message) ? "React or edit" : "React")
-                    .accessibilityLabel(model.canEdit(message) ? "React or edit" : "React")
+                    .help(model.canEdit(message) ? "React, reply or edit" : "React or reply")
+                    .accessibilityLabel(model.canEdit(message) ? "React, reply or edit" : "React or reply")
                     .popover(isPresented: $choosesReaction, arrowEdge: .top) { choices }
+                    .onChange(of: choosesReaction) { if !choosesReaction { showsAllEmoji = false } }
             }
         }
         .frame(width: 22, height: 22)
@@ -236,10 +277,22 @@ private struct MessageRow: View {
                 Button("\(Self.symbol(kind))  \(kind == message.myReaction ? "Take Back" : kind.command ?? "")") { model.react(kind, to: message.id) }
             }
             .disabled(model.changing != nil)
+            if case .emoji(let emoji)? = message.myReaction {
+                Button("\(emoji)  Take Back") { model.react(.emoji(emoji), to: message.id) }.disabled(model.changing != nil)
+            }
+            Button("Other Emoji…") {
+                showsAllEmoji = true
+                choosesReaction = true
+            }
+            .disabled(model.changing != nil)
         } else {
             Text(message.isIMessage ? "Can’t react to this message" : "Reactions work only in iMessage")
         }
         Divider()
+        if model.canReply(to: message) {
+            Button("Reply") { reply(message.id) }
+            Divider()
+        }
         if isMine, message.isIMessage {
             Button(model.canEdit(message) ? "Edit" : "Edit (only for 15 minutes after sending)") { model.edit(message.id) }
                 .disabled(!model.canEdit(message) || model.changing != nil)
@@ -251,14 +304,30 @@ private struct MessageRow: View {
         .disabled(message.text.isEmpty)
     }
 
-    private var choices: some View {
+    @ViewBuilder private var choices: some View {
+        if showsAllEmoji {
+            EmojiPicker(chosen: { if case .emoji(let emoji)? = message.myReaction { emoji } else { nil } }()) { emoji in
+                choosesReaction = false
+                RecentEmoji.add(emoji)
+                model.react(.emoji(emoji), to: message.id)
+            }
+            .padding(8)
+        } else {
+            reactionRow
+        }
+    }
+
+    private var reactionRow: some View {
         let mine = message.myReaction
-        // An emoji from Messages can be taken back here too.
-        let kinds = MessageReaction.Kind.standard + (mine.map { $0.command != nil && !MessageReaction.Kind.standard.contains($0) ? [$0] : [] } ?? [])
+        // An emoji from Messages can be taken back here too, and those used lately are at hand.
+        let mineExtra = mine.map { $0.command != nil && !MessageReaction.Kind.standard.contains($0) ? [$0] : [] } ?? []
+        let recent = RecentEmoji.list(recentList).prefix(4).map { MessageReaction.Kind.emoji($0) }.filter { kind in !mineExtra.contains(kind) }
+        let kinds = MessageReaction.Kind.standard + mineExtra + recent
         return HStack(spacing: 2) {
             ForEach(kinds, id: \.self) { kind in
                 Button {
                     choosesReaction = false
+                    if case .emoji(let emoji) = kind { RecentEmoji.add(emoji) }
                     model.react(kind, to: message.id)
                 } label: {
                     Text(Self.symbol(kind)).font(.system(size: 18)).frame(width: 32, height: 32)
@@ -266,17 +335,30 @@ private struct MessageRow: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .help(kind == mine ? "Take it back" : kind.command ?? "")
-                .accessibilityLabel(kind.command ?? "")
+                .help(kind == mine ? "Take it back" : Self.name(kind))
+                .accessibilityLabel(Self.name(kind))
                 .accessibilityAddTraits(kind == mine ? .isSelected : [])
             }
+            Button { showsAllEmoji = true } label: {
+                Image(systemName: "plus").font(.system(size: 14, weight: .medium)).frame(width: 32, height: 32).background(.quaternary, in: .circle).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help("Any other emoji")
+            .accessibilityLabel("Other emoji")
+            Divider().frame(height: 20).padding(.horizontal, 4)
+            Button("Reply") {
+                choosesReaction = false
+                reply(message.id)
+            }
+            .buttonStyle(.borderless)
+            .padding(.trailing, model.canEdit(message) ? 0 : 6)
             if model.canEdit(message) {
-                Divider().frame(height: 20).padding(.horizontal, 4)
                 Button("Edit") {
                     choosesReaction = false
                     model.edit(message.id)
                 }
                 .buttonStyle(.borderless)
+                .padding(.leading, 6)
                 .padding(.trailing, 6)
             }
         }
@@ -366,6 +448,12 @@ private struct MessageRow: View {
         .padding(.horizontal, 6)
     }
 
+    /// What it is called, such as "Heart" or "melting face".
+    private static func name(_ kind: MessageReaction.Kind) -> String {
+        if case .emoji(let emoji) = kind { return EmojiCatalog.find(emoji)?.name ?? emoji }
+        return kind.command ?? ""
+    }
+
     private static func symbol(_ kind: MessageReaction.Kind) -> String {
         switch kind {
         case .love: "❤️"
@@ -395,6 +483,10 @@ private struct OutgoingRow: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
+            if let reply = outgoing.reply {
+                Text(reply.text).font(.meta).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.horizontal, 8).overlay(alignment: .leading) { Capsule().fill(.tertiary).frame(width: 2) }.padding(.horizontal, 6)
+            }
             Group {
                 if outgoing.file != nil { Label(outgoing.text, systemImage: "paperclip").lineLimit(1).truncationMode(.middle) } else { Text(outgoing.text) }
             }

@@ -123,6 +123,17 @@ public actor DemoMessages: MessagesSource, MessageSending, MessageChanging {
         }
     }
 
+    public func reply(_ text: String, to place: MessagePlace) async throws(MessageChangeError) {
+        try? await Task.sleep(for: .milliseconds(600))
+        guard let chat = chats.firstIndex(where: { $0.messages.contains { $0.id == place.id } }),
+              let target = chats[chat].messages.first(where: { $0.id == place.id }) else { throw .notFound }
+        var message = Self.message(next, text, from: nil, at: .now)
+        message.reply = .init(id: target.id, text: target.summary, sender: target.sender)
+        chats[chat].messages.append(message)
+        next += 1
+        changes += 1
+    }
+
     public func setAlerts(hidden: Bool, showing place: MessagePlace) async throws(MessageChangeError) {
         try? await Task.sleep(for: .milliseconds(400))
         guard let chat = chats.firstIndex(where: { $0.messages.contains { $0.id == place.id } }) else { throw .notFound }

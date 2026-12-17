@@ -66,7 +66,7 @@ Settings → Appearance changes or removes them.
 | Apps | Opens the apps on this Mac | – |
 | Notes | General notes, and coding notes tied to a line in a project ([file format](docs/notes-format.md)) | VS Code, to open a note's line |
 | Journal | One entry per day, beside that day's calendar | – |
-| Messages | Reads your conversations, sends texts, pictures and files, reacts and edits through the Messages app. Attach with the paperclip, by dropping or by pasting; react with the smiley or a right-click on a text | Full Disk Access; Contacts, for names; control of Messages, asked for with the first text you send; and Accessibility for reactions and edits |
+| Messages | Reads your conversations, sends texts, pictures and files, reacts with any emoji, replies in a thread and edits through the Messages app. Attach with the paperclip, by dropping or by pasting; react or reply with the smiley or a right-click on a text | Full Disk Access; Contacts, for names; control of Messages, asked for with the first text you send; and Accessibility for reactions, replies and edits |
 | Calls | Recent and missed calls, and starting one through Phone or FaceTime, whose window is hidden once the call is placed. When a call comes in, Underlay's own alert and a card in Front show who it is with Answer and Decline, and Mute and End during a phone call; they press the buttons of macOS's own call alert. Answering opens the Calls tab, with a FaceTime call's picture in it | Full Disk Access and Contacts, as for Messages. For phone calls, your iPhone with "Calls on Other Devices" turned on. For answering from Front, Accessibility and FaceTime's alerts |
 | Gmail | Gmail's own web page, with the number of unread mails on the tab | Your Google account, signed in there |
 | Slack | Slack's own web page, with a badge on the tab | Your Slack workspace, signed in there |
@@ -110,7 +110,9 @@ opens that line in VS Code. Project folders are added in Settings → Panels →
 **Journal.** One page per day. ‹ Today › moves by a day, and the date opens a month to choose from. It saves by itself. ⌘F searches the page.
 
 **Messages.** ↑ and ↓ go through the conversations. Return sends, ⇧Return starts a new line. The paperclip, dropping or pasting attaches files. A right-click on a text, or the smiley beside it,
-reacts to it or edits it. The bell beside a conversation's name, or a right-click on it in the list, hides or shows its alerts. That
+reacts to it, replies to it or edits it. Besides the six reactions, + (or Other Emoji… in the right-click menu) has every emoji, by group or searched by name, in the skin tone
+chosen with the hand; those you used last come first and next to the six. Reply puts what you answer above the field; the next text you send goes into that thread, and × makes it a text of its own
+again. A reply is only text. For a reply, and for an emoji Messages doesn't list among those used lately, Messages comes to the front for a moment, as for an edit. The bell beside a conversation's name, or a right-click on it in the list, hides or shows its alerts. That
 happens in Messages itself, so it also holds on your iPhone, and Underlay then gives no alert for it either. New conversations, and marking texts as read, are done in the Messages app, which the button at the top opens.
 
 **Calls.** The list shows recent calls, "Missed" only those. The three buttons of a row call by phone, FaceTime audio or FaceTime video. To call someone new, type a name or a number in the field. While a call you started or answered here goes on, it fills the tab: who it is, how long it has gone on, and round buttons for Mute,
@@ -237,7 +239,7 @@ None is needed to start. Each is asked for when you use what needs it. Settings 
 | Full Disk Access | Reading Messages and the call history | Those two panels stay empty; calling still works |
 | Contacts | Names in Messages and Calls | Numbers and addresses instead of names |
 | Control of Messages | Sending texts and files | You can only read |
-| Accessibility | Reacting to and editing texts; muting, hanging up and FaceTime's picture in the Calls panel | Those don't work |
+| Accessibility | Reacting to, replying to and editing texts; muting, hanging up and FaceTime's picture in the Calls panel | Those don't work |
 | Screen Recording | FaceTime's picture in the Calls tab, which is off at first | The video stays in FaceTime |
 | Camera | Your own picture in the Calls tab during a video call, asked the first time you click Video Here | A gray tile in its place |
 | Location | Weather where you are, and your place in Maps. Waze asks for it by name | You look up a city |

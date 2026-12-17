@@ -13,6 +13,8 @@ public final class MessagesModel {
         /// Or the file's name.
         public let text: String
         public var file: URL?
+        /// The text it answers, if it is a reply.
+        public internal(set) var reply: ChatMessage.Reply?
         /// The newest message before it.
         let after: Int
         /// It never appeared, so nobody knows.
@@ -37,6 +39,8 @@ public final class MessagesModel {
     public private(set) var muting: Conversation.ID?
     /// The text being edited.
     public private(set) var editing: ChatMessage.ID?
+    /// The text that what is written now answers, in its thread.
+    public private(set) var replyingTo: ChatMessage.ID?
     public var editedText = ""
     public var names = ContactNames.none
     public var search = ""
@@ -148,6 +152,7 @@ public final class MessagesModel {
         fileProblem = nil
         changeProblem = nil
         editing = nil
+        replyingTo = nil
         limit = Self.pageSize
         markSeen()
         Task { try? await readOpen() }
@@ -200,7 +205,13 @@ public final class MessagesModel {
         if files[openID]?.isEmpty == true { files[openID] = nil }
     }
 
-    public var canSend: Bool { status == .ready && open != nil && (!draftFiles.isEmpty || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+    public var canSend: Bool {
+        guard status == .ready, open != nil else { return false }
+        let hasText = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // A reply is only text. Attached files wait for the next text.
+        if replyingTo != nil { return hasText && changing == nil && muting == nil }
+        return !draftFiles.isEmpty || hasText
+    }
 
     /// The open conversation's texts on their way.
     public var openOutgoing: [Outgoing] { outgoing.filter { $0.conversation == openID } }
@@ -212,6 +223,7 @@ public final class MessagesModel {
 
     func sendDraft() async {
         guard canSend, let conversation = open else { return }
+        if let replyingTo { return await sendReply(to: replyingTo, in: conversation) }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines), attached = draftFiles
         drafts[conversation.id] = nil
         files[conversation.id] = nil
@@ -288,6 +300,58 @@ public final class MessagesModel {
         changeProblem = nil
     }
 
+    // MARK: Replies
+
+    /// As in Messages, in iMessage only. It has to be told apart in the window of Messages, like a text that is reacted to.
+    public func canReply(to message: ChatMessage) -> Bool { canReact(to: message) }
+
+    /// The text that is being answered, while it is in the open conversation.
+    public var replyTarget: ChatMessage? { replyingTo.flatMap { id in messages?.first { $0.id == id } } }
+
+    /// What is written next answers this text, or nil for a text of its own again. The draft stays.
+    public func reply(to id: ChatMessage.ID?) {
+        guard let id else { return replyingTo = nil }
+        guard let message = messages?.first(where: { $0.id == id }), canReply(to: message) else { return }
+        replyingTo = id
+        editing = nil
+    }
+
+    /// Messages types it into its own field for replies and sends it, so it shows in the thread on every device.
+    private func sendReply(to id: ChatMessage.ID, in conversation: Conversation) async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let changer, changing == nil, muting == nil, !text.isEmpty, let messages, let target = messages.first(where: { $0.id == id }), canReply(to: target),
+              let place = MessagePlace(id, in: messages) else { return }
+        let after: Int
+        do throws(AppleDatabaseError) { after = try await source.newest() } catch { return status = .unavailable(error) }
+        drafts[conversation.id] = nil
+        replyingTo = nil
+        problem = nil
+        changeProblem = nil
+        var sent = Outgoing(conversation: conversation.id, text: text, file: nil, after: after)
+        sent.reply = .init(id: target.id, text: target.summary, sender: target.sender)
+        outgoing.append(sent)
+        changing = id
+        do throws(MessageChangeError) { try await changer.reply(text, to: place) } catch {
+            changing = nil
+            // Without an answer it may be on its way, and must not be sent twice.
+            if error != .unconfirmed {
+                outgoing.removeAll { $0.id == sent.id }
+                giveBack(text, to: conversation.id)
+                if openID == conversation.id {
+                    changeProblem = error
+                    replyingTo = id
+                }
+                return
+            }
+        }
+        changing = nil
+        await confirm(sent, in: conversation)
+        // Messages may have sent it as a text of its own.
+        guard let page = try? await source.messages(in: conversation, limit: Self.pageSize),
+              let mine = page.messages.last(where: { $0.sender == nil && $0.row > after && $0.text == text }) else { return }
+        if mine.reply?.id != id, openID == conversation.id { changeProblem = .notThreaded }
+    }
+
     // MARK: Reactions and edits
 
     /// A reaction to an SMS would go out as a text of its own, so there is none for those.
@@ -312,6 +376,7 @@ public final class MessagesModel {
     public func edit(_ id: ChatMessage.ID?) {
         guard changing == nil else { return }
         editing = id
+        if id != nil { replyingTo = nil }
         editedText = messages?.first { $0.id == id }?.text ?? ""
     }
 

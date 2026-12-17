@@ -31,7 +31,7 @@ struct PermissionsPage: View {
             Section {
                 row("Accessibility", isOn: hasAccessibility, page: "Privacy_Accessibility", again: Permissions.askAgainForAccessibility)
             } footer: {
-                SettingsNote("For reactions and edits in the Messages panel, and for muting, hanging up and FaceTime’s picture in the Calls panel. Underlay makes them in the Messages, FaceTime and Phone apps. Nothing else uses it.")
+                SettingsNote("For reactions, replies and edits in the Messages panel, and for muting, hanging up and FaceTime’s picture in the Calls panel. Underlay makes them in the Messages, FaceTime and Phone apps. Nothing else uses it.")
             }
             Section {
                 row("Screen Recording", isOn: hasScreen, page: "Privacy_ScreenCapture", again: Permissions.askAgainForScreen)
